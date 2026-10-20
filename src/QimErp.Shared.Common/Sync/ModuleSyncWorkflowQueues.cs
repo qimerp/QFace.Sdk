@@ -12,6 +12,7 @@ public static class ModuleSyncWorkflowQueues
     public const string CustomerSyncParent = "qimerp-accounting-ar-customer-sync";
     public const string VendorSyncParent = "qimerp-accounting-ap-vendor-sync";
     public const string PersonErasureParent = "qimerp-corehr-person-erasure";
+    public const string TaxCodeSyncParent = "qimerp-accounting-gl-tax-code-sync";
 
     public static string Suffix(string parentQueueBase, string? currentQueue) =>
         currentQueue?.StartsWith(parentQueueBase, StringComparison.Ordinal) == true

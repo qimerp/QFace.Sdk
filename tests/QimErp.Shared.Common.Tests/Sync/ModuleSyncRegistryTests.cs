@@ -99,6 +99,31 @@ public class ModuleSyncRegistryTests
     }
 
     [Fact]
+    public void FilterByInstalled_TaxCode_ApAndArWhenSelected()
+    {
+        var both = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.TaxCode,
+            [ModuleKeys.CoreAccounting, ModuleKeys.AccountsPayable, ModuleKeys.AccountsReceivable]);
+        both.Should().HaveCount(2);
+        both.Should().ContainSingle(s => s.ModuleKey == ModuleKeys.AccountsPayable
+            && s.TaskQueue == "qimerp-accounting-ap-tax-code-sync"
+            && s.ActivitySuffix == "AccountsPayable");
+        both.Should().ContainSingle(s => s.ModuleKey == ModuleKeys.AccountsReceivable
+            && s.TaskQueue == "qimerp-accounting-ar-tax-code-sync"
+            && s.ActivitySuffix == "AccountsReceivable");
+
+        var apOnly = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.TaxCode,
+            [ModuleKeys.CoreAccounting, ModuleKeys.AccountsPayable]);
+        apOnly.Should().ContainSingle(s => s.ModuleKey == ModuleKeys.AccountsPayable);
+
+        var glOnly = ModuleSyncRegistry.FilterByInstalled(SyncType.TaxCode, [ModuleKeys.CoreAccounting]);
+        glOnly.Should().BeEmpty();
+
+        ModuleSyncWorkflowQueues.TaxCodeSyncParent.Should().Be("qimerp-accounting-gl-tax-code-sync");
+    }
+
+    [Fact]
     public void FilterByInstalled_AssignmentChanged_PayrollOnlyWhenSelected()
     {
         var withPayroll = ModuleSyncRegistry.FilterByInstalled(

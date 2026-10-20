@@ -283,6 +283,9 @@ public static class ModuleSyncRegistry
         new(SyncType.Customer, ModuleKeys.Inventory, "qimerp-inventory-customer-sync", "Inventory"),
         new(SyncType.Vendor, ModuleKeys.Inventory, "qimerp-inventory-vendor-sync", "Inventory"),
 
+        new(SyncType.TaxCode, ModuleKeys.AccountsPayable, "qimerp-accounting-ap-tax-code-sync", "AccountsPayable"),
+        new(SyncType.TaxCode, ModuleKeys.AccountsReceivable, "qimerp-accounting-ar-tax-code-sync", "AccountsReceivable"),
+
         new(SyncType.PersonErasure, ModuleKeys.CoreHR, ModuleSyncWorkflowQueues.PersonErasureParent, "CoreHR"),
         // DATA-23: CashManagement local Employee copy participates in PersonErasure fan-out.
         new(SyncType.PersonErasure, ModuleKeys.CashManagement, "qimerp-accounting-cash-management-employee-sync", "CashManagement"),

@@ -42,6 +42,19 @@ public class TaxationShared : GuidAuditableEntity
             .WithTaxGroup();
     }
 
+    /// <summary>Builds a transient (never persisted) tax for <see cref="TaxationProcessor"/> from a GL tax code copy.</summary>
+    public static TaxationShared ForLineComputation(Guid id, string name, decimal ratePercent, string type,
+        string taxGroup, int sequence)
+    {
+        var tax = Create(name, ratePercent)
+            .WithType(type)
+            .WithTaxGroup(taxGroup)
+            .WithSequence(sequence)
+            .AddDistribution(string.Empty, string.Empty);
+        tax.Id = id;
+        return tax;
+    }
+
     // Fluent methods for property assignment
     public TaxationShared WithComputationMethod(string method = TaxationConstants.TaxComputationMethod.Percentage)
     {
