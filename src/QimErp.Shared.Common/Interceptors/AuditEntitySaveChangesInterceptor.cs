@@ -780,8 +780,13 @@ public class AuditEntitySaveChangesInterceptor(
             logger.LogDebug("[CaptureWorkflowEvents] Checking status change for {EntityType} {EntityId}. EntityState={EntityState}, OldStatus={OldStatus}, NewStatus={NewStatus}",
                 entity.EntityType, GetEntityId(entity), entry.State, oldStatus, newStatus);
 
+            var statusEventTenantId = !string.IsNullOrWhiteSpace(tenantId)
+                ? tenantId
+                : entity is AuditableEntity tenantedEntity ? tenantedEntity.TenantId ?? string.Empty : string.Empty;
+
             WorkflowStatusChangedEvent statusChangeEvent = new()
             {
+                TenantId = statusEventTenantId,
                 EntityType = entity.EntityType,
                 EntityId = GetEntityId(entity),
                 OldStatus = oldStatus,
@@ -965,6 +970,7 @@ public class AuditEntitySaveChangesInterceptor(
             {
                 events.Add(new WorkflowCompletedEvent
                 {
+                    TenantId = statusEventTenantId,
                     EntityType = entity.EntityType,
                     EntityId = GetEntityId(entity),
                     EntityName = GetEntityDisplayName(entity),
@@ -995,8 +1001,14 @@ public class AuditEntitySaveChangesInterceptor(
             {
                 var entityId = OutboxEntityId.FromEntity(entry.Entity);
                 var version = OutboxEntityId.ReadVersion(entry.Entity);
+                var eventTenantId = !string.IsNullOrWhiteSpace(entry.Entity.TenantId) ? entry.Entity.TenantId : tenantId;
                 foreach (var domainEvent in domainEvents)
-                    domainOutbox.Add(domainEvent, entityId, version);
+                {
+                    if (string.IsNullOrWhiteSpace(domainEvent.TenantId))
+                        domainOutbox.Add(domainEvent.GetType().Name, eventTenantId, entityId, version, domainEvent);
+                    else
+                        domainOutbox.Add(domainEvent, entityId, version);
+                }
 
                 logger.LogDebug(
                     "Enqueued {EventCount} domain event(s) from {EntityType} to OutboxMessages",
