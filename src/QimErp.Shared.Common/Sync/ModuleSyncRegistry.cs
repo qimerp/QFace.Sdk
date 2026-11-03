@@ -192,13 +192,6 @@ public static class ModuleSyncRegistry
         new("EnsureEmployeeInPayroll", "qimerp-payroll-tenant-setup"),
         new("EnsureEmployeeInLearning", "qimerp-learning-tenant-setup"),
         new("EnsureEmployeeInPerformance", "qimerp-performance-tenant-setup"),
-        new("EnsureEmployeeInTalent", "qimerp-talent-tenant-setup"),
-        new("EnsureEmployeeInWorkforcePlanning", "qimerp-workforceplanning-tenant-setup"),
-        new("EnsureEmployeeInBenefit", "qimerp-benefit-tenant-setup"),
-        new("EnsureEmployeeInEmployeeEngagement", "qimerp-engagement-tenant-setup"),
-        new("EnsureEmployeeInLeave", "qimerp-leave-tenant-setup"),
-        new("EnsureEmployeeInRecruitment", "qimerp-recruitment-tenant-setup"),
-        new("EnsureEmployeeInSurveys", "qimerp-surveys-tenant-setup"),
         new("EnsureEmployeeInProject", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInCashManagement", "qimerp-accounting-cash-management-employee-sync"),
 
@@ -258,11 +251,6 @@ public static class ModuleSyncRegistry
         new(SyncType.AdminData, ModuleKeys.CoreHR, "qimerp-corehr-employee-admin-sync", "Employee"),
         new(SyncType.AdminData, ModuleKeys.Payroll, "qimerp-payroll-admin-sync", "Payroll"),
         new(SyncType.AdminData, ModuleKeys.CoreAccounting, "qimerp-accounting-admin-sync", "Accounting"),
-        new(SyncType.AdminData, ModuleKeys.EmployeeEngagement, "qimerp-employeeengagement-admin-sync", "EmployeeEngagement"),
-        new(SyncType.AdminData, ModuleKeys.Recruitment, "qimerp-recruitment-admin-sync", "Recruitment"),
-        new(SyncType.AdminData, ModuleKeys.Surveys, "qimerp-surveys-admin-sync", "Surveys"),
-        new(SyncType.AdminData, ModuleKeys.Leave, "qimerp-leave-admin-sync", "Leave"),
-        new(SyncType.AdminData, ModuleKeys.Benefits, "qimerp-benefit-admin-sync", "Benefit"),
         new(SyncType.AdminData, ModuleKeys.Performance, "qimerp-performance-admin-sync", "Performance"),
         new(SyncType.AdminData, ModuleKeys.Project, "qimerp-operations-project-admin-sync", "Project"),
 
@@ -276,7 +264,6 @@ public static class ModuleSyncRegistry
 
         new(SyncType.TenantReference, ModuleKeys.CoreHR, "qimerp-corehr-tenant-reference-sync", "CoreHR"),
         new(SyncType.TenantReference, ModuleKeys.Payroll, "qimerp-payroll-tenant-reference-sync", "Payroll"),
-        new(SyncType.TenantReference, ModuleKeys.Leave, "qimerp-leave-tenant-reference-sync", "Leave"),
         new(SyncType.TenantReference, ModuleKeys.CoreAccounting, "qimerp-accounting-tenant-reference-sync", "Accounting"),
 
         new(SyncType.StockIssue, ModuleKeys.Inventory, "qimerp-inventory-stock-issue-sync", "Inventory"),

@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using QimErp.Shared.Common.Contracts;
+using QimErp.Shared.Common.Filters;
 using QimErp.Shared.Common.Options;
 using QimErp.Shared.Common.Services.Auth;
 
@@ -55,8 +56,19 @@ public sealed class EmployeeSyncProjectionClient(
         client.DefaultRequestHeaders.Remove("X-Internal-Api-Key");
         client.DefaultRequestHeaders.Add("X-Internal-Api-Key", apiKey);
 
-        var path =
-            $"internal/employees/{employeeId:D}/{resource}?tenantId={Uri.EscapeDataString(tenantId.Trim())}";
+        var trimmedTenant = tenantId.Trim();
+        var routePath = $"/internal/employees/{employeeId:D}/{resource}";
+        var signedAt = DateTimeOffset.UtcNow;
+        client.DefaultRequestHeaders.Remove(InternalServiceSignature.TenantHeader);
+        client.DefaultRequestHeaders.Remove(InternalServiceSignature.TimestampHeader);
+        client.DefaultRequestHeaders.Remove(InternalServiceSignature.SignatureHeader);
+        client.DefaultRequestHeaders.Add(InternalServiceSignature.TenantHeader, trimmedTenant);
+        client.DefaultRequestHeaders.Add(InternalServiceSignature.TimestampHeader, signedAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+        client.DefaultRequestHeaders.Add(
+            InternalServiceSignature.SignatureHeader,
+            InternalServiceSignature.Sign(apiKey, trimmedTenant, "GET", routePath, signedAt));
+
+        var path = $"{routePath.TrimStart('/')}?tenantId={Uri.EscapeDataString(trimmedTenant)}";
         var response = await client.GetAsync(path, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;

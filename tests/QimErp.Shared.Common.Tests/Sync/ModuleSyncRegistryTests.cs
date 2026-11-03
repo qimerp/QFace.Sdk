@@ -173,14 +173,38 @@ public class ModuleSyncRegistryTests
             .Should().Be("EnsureAdminDataInPayroll");
     }
 
-    [Fact]
-    public void TryResolveAdminBackfillStep_Benefit_ResolvesToBenefitAdminSync()
+    [Theory]
+    [InlineData("EnsureAdminDataInBenefit")]
+    [InlineData("EnsureAdminDataInLeave")]
+    [InlineData("EnsureAdminDataInRecruitment")]
+    [InlineData("EnsureAdminDataInSurveys")]
+    [InlineData("EnsureAdminDataInEmployeeEngagement")]
+    public void TryResolveAdminBackfillStep_ConsolidatedCoreHrModules_AreNoLongerRegistered(string step)
     {
-        var subscription = ModuleSyncRegistry.TryResolveAdminBackfillStep("EnsureAdminDataInBenefit");
+        ModuleSyncRegistry.TryResolveAdminBackfillStep(step).Should().BeNull();
+    }
+
+    [Fact]
+    public void TryResolveAdminBackfillStep_Payroll_ResolvesToPayrollAdminSync()
+    {
+        var subscription = ModuleSyncRegistry.TryResolveAdminBackfillStep("EnsureAdminDataInPayroll");
 
         subscription.Should().NotBeNull();
-        subscription!.ModuleKey.Should().Be(ModuleKeys.Benefits);
-        subscription.ActivitySuffix.Should().Be("Benefit");
+        subscription!.ModuleKey.Should().Be(ModuleKeys.Payroll);
+    }
+
+    [Theory]
+    [InlineData("EnsureEmployeeInTalent")]
+    [InlineData("EnsureEmployeeInWorkforcePlanning")]
+    [InlineData("EnsureEmployeeInBenefit")]
+    [InlineData("EnsureEmployeeInEmployeeEngagement")]
+    [InlineData("EnsureEmployeeInLeave")]
+    [InlineData("EnsureEmployeeInRecruitment")]
+    [InlineData("EnsureEmployeeInSurveys")]
+    public void ResolveSetupStepQueue_RemovedEnsureEmployeeSteps_ThrowKeyNotFound(string step)
+    {
+        var act = () => ModuleSyncRegistry.ResolveSetupStepQueue(step);
+        act.Should().Throw<KeyNotFoundException>();
     }
 
     [Fact]
