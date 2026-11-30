@@ -5,6 +5,46 @@ namespace QFace.Sdk.AI.Models;
 /// </summary>
 public class AIOptions
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool TenantProviderBound { get; private set; }
+
+    /// <summary>Binds the runtime options to the explicitly selected tenant provider.</summary>
+    public AIOptions BindToTenantProvider()
+    {
+        var selection = DefaultLLMProvider?.ToUpperInvariant();
+        var key = selection switch
+        {
+            "OPENAI" or "OLLAMA" => OpenAI.ApiKey,
+            "ANTHROPIC" => Anthropic.ApiKey,
+            "GOOGLEGEMINI" => GoogleGemini.ApiKey,
+            "DEEPSEEK" => DeepSeek.ApiKey,
+            _ => null
+        };
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("The selected workspace AI provider is unavailable.");
+
+        var result = (AIOptions)MemberwiseClone();
+        result.TenantProviderBound = true;
+        if (selection is not ("OPENAI" or "OLLAMA"))
+            result.OpenAI = new OpenAIOptions();
+        if (selection != "ANTHROPIC")
+            result.Anthropic = new AnthropicOptions();
+        if (selection != "GOOGLEGEMINI")
+            result.GoogleGemini = new GoogleGeminiOptions();
+        if (selection != "DEEPSEEK")
+            result.DeepSeek = new DeepSeekOptions();
+        return result;
+    }
+
+    internal string? TenantModel => DefaultLLMProvider?.ToUpperInvariant() switch
+    {
+        "OPENAI" or "OLLAMA" => OpenAI.DefaultModel,
+        "ANTHROPIC" => Anthropic.DefaultModel,
+        "GOOGLEGEMINI" => GoogleGemini.DefaultModel,
+        "DEEPSEEK" => DeepSeek.DefaultModel,
+        _ => null
+    };
+
     /// <summary>
     /// Default LLM provider to use (OpenAI, Anthropic, GoogleGemini)
     /// </summary>

@@ -31,6 +31,7 @@ public static class AIExtensions
 
         // Register LLM providers
         services.AddSingleton<ILLMProvider, OpenAIProvider>();
+        services.AddSingleton<ILLMProvider, OllamaProvider>();
         services.AddSingleton<ILLMProvider, AnthropicProvider>();
         services.AddSingleton<ILLMProvider, GoogleGeminiProvider>();
         services.AddSingleton<ILLMProvider, DeepSeekProvider>();
