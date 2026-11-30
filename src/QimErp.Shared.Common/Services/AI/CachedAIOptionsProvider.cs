@@ -3,18 +3,13 @@ using Microsoft.Extensions.Options;
 using QFace.Sdk.AI.Models;
 using QFace.Sdk.AI.Services;
 using QimErp.Shared.Common.Constants;
+using QimErp.Shared.Common.Middlewares;
 using QimErp.Shared.Common.Services.Auth;
 using QimErp.Shared.Common.Services.Cache;
+using QimErp.Shared.Common.Services.MultiTenancy;
 
 namespace QimErp.Shared.Common.Services.AI;
 
-/// <summary>
-/// IAIOptionsProvider resolution order: (1) the calling tenant's own provider config, if one
-/// has been saved via IAM's tenant AI-provider settings endpoint, (2) this host's local AI:*
-/// config, (3) the shared Redis fallback seeded by IAM's PlatformAIConfigSeedService.
-/// Registered as a singleton but resolves scoped services (ISharedDistributedCacheService,
-/// ICurrentUserService) via a DI scope per call.
-/// </summary>
 public sealed class CachedAIOptionsProvider(
     IOptions<AIOptions> localOptions,
     IServiceScopeFactory scopeFactory,
@@ -30,14 +25,8 @@ public sealed class CachedAIOptionsProvider(
     public async Task<AIOptions> GetOptionsAsync(CancellationToken cancellationToken = default)
     {
         var tenantId = ResolveTenantId();
-        if (!string.IsNullOrEmpty(tenantId))
-        {
-            var tenantOptions = await TryGetTenantOptionsAsync(tenantId);
-            if (tenantOptions is not null)
-            {
-                return tenantOptions;
-            }
-        }
+        if (!string.IsNullOrWhiteSpace(tenantId))
+            return await GetTenantOptionsAsync(tenantId, cancellationToken);
 
         var local = localOptions.Value;
         if (HasAnyProviderKey(local))
@@ -48,48 +37,42 @@ public sealed class CachedAIOptionsProvider(
         return await GetGlobalOptionsAsync();
     }
 
-    private string? ResolveTenantId()
+    private string ResolveTenantId()
     {
-        try
-        {
-            using var scope = scopeFactory.CreateScope();
-            var currentUserService = scope.ServiceProvider.GetRequiredService<ICurrentUserService>();
-            return currentUserService.GetTenantId();
-        }
-        catch (Exception ex)
-        {
-            logger.LogDebug(ex, "Could not resolve tenant context for AI options — falling back to platform default");
-            return null;
-        }
+        using var scope = scopeFactory.CreateScope();
+        var actorTenant = TenantContextMiddleware.NormalizeTenantId(
+            scope.ServiceProvider.GetService<ICurrentUserService>()?.GetTenantId());
+        var ambientTenant = TenantContextMiddleware.NormalizeTenantId(
+            scope.ServiceProvider.GetService<ITenantContext>()?.TenantId);
+        if (string.IsNullOrWhiteSpace(actorTenant))
+            return ambientTenant ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(ambientTenant) && !string.Equals(actorTenant, ambientTenant, StringComparison.Ordinal))
+            throw new InvalidOperationException("Conflicting workspace context for AI drafting.");
+
+        return actorTenant;
     }
 
-    private async Task<AIOptions?> TryGetTenantOptionsAsync(string tenantId)
+    private async Task<AIOptions> GetTenantOptionsAsync(string tenantId, CancellationToken cancellationToken)
     {
-        if (_cache.TryGetValue(tenantId, out var fresh) && DateTimeOffset.UtcNow - fresh.CachedAt < FreshWindow)
-        {
-            return fresh.Options;
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        using var scope = scopeFactory.CreateScope();
+        var cache = scope.ServiceProvider.GetRequiredService<ISharedDistributedCacheService>();
+        var policy = await cache.GetAsync<TenantAIEffectivePolicy>(SharedCacheKeys.TenantAIEffectivePolicy(tenantId));
+        if (policy is null || !policy.Enabled)
+            throw new InvalidOperationException("AI drafting is not enabled for this workspace.");
 
-        try
+        var key = policy.UseTenantProvider switch
         {
-            using var scope = scopeFactory.CreateScope();
-            var cache = scope.ServiceProvider.GetRequiredService<ISharedDistributedCacheService>();
-            var entry = await cache.GetAsync<AIOptions>(SharedCacheKeys.TenantAIProviderConfig(tenantId));
+            true => SharedCacheKeys.TenantAIProviderConfig(tenantId),
+            false => SharedCacheKeys.OperatorAIProviderConfig(),
+            null => throw new InvalidOperationException("The selected workspace AI provider is unavailable.")
+        };
+        var options = await cache.GetAsync<AIOptions>(key);
+        if (options is null)
+            throw new InvalidOperationException("The selected workspace AI provider is unavailable.");
 
-            if (entry is not null)
-            {
-                _cache[tenantId] = (entry, DateTimeOffset.UtcNow);
-            }
-
-            // null here means "tenant has no override configured" — the caller falls through
-            // to the local/global default, which is the correct behavior, not a failure.
-            return entry;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to read tenant AI provider config from cache for tenant {TenantId}", tenantId);
-            return _cache.TryGetValue(tenantId, out var stale) ? stale.Options : null;
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return options.BindToTenantProvider();
     }
 
     private async Task<AIOptions> GetGlobalOptionsAsync()

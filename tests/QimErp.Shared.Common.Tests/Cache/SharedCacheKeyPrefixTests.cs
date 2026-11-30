@@ -5,7 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using QFace.Sdk.AI.Models;
+using QFace.Sdk.AI.Providers;
+using QFace.Sdk.AI.Services;
 using QFace.Sdk.RedisCache.Extensions;
 using QFace.Sdk.RedisCache.Services.Providers;
 using QimErp.Shared.Common.Constants;
@@ -13,6 +16,7 @@ using QimErp.Shared.Common.Contracts;
 using QimErp.Shared.Common.Integrations.GoogleWorkspace;
 using QimErp.Shared.Common.Integrations.Microsoft365;
 using QimErp.Shared.Common.Services.AI;
+using QimErp.Shared.Common.Services.Auth;
 using QimErp.Shared.Common.Services.Cache;
 using QimErp.Shared.Common.Services.MultiTenancy;
 using QimErp.Shared.Common.Services.TenantSetup;
@@ -85,6 +89,114 @@ public class SharedCacheKeyPrefixTests
     }
 
     [Fact]
+    public async Task TenantAi_UsesExplicitPolicyAndNeverFallsBackToLegacyDefaults()
+    {
+        var redis = new InMemoryRedisProvider();
+        using var platform = BuildService(redis, keyPrefix: "");
+        using var consumer = BuildService(redis, keyPrefix: "corehr:", tenantId: TenantId);
+        var shared = Shared(platform);
+        var local = new AIOptions();
+        local.OpenAI.ApiKey = "legacy-local";
+        var legacy = new AIOptions();
+        legacy.OpenAI.ApiKey = "legacy-global";
+        var managed = new AIOptions();
+        managed.OpenAI.ApiKey = "operator-default";
+        var overridden = new AIOptions();
+        overridden.OpenAI.ApiKey = "tenant-override";
+        var lifetime = TimeSpan.FromMinutes(5);
+        await shared.SetAsync(SharedCacheKeys.PlatformAIProviderConfig(), legacy, lifetime);
+        await shared.SetAsync(SharedCacheKeys.OperatorAIProviderConfig(), managed, lifetime);
+
+        var provider = new CachedAIOptionsProvider(
+            Microsoft.Extensions.Options.Options.Create(local), consumer.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachedAIOptionsProvider>.Instance);
+        Func<Task> resolve = () => provider.GetOptionsAsync();
+
+        await resolve.Should().ThrowAsync<InvalidOperationException>();
+        var key = SharedCacheKeys.TenantAIEffectivePolicy(TenantId);
+        await shared.SetAsync(key, new TenantAIEffectivePolicy(true, null), lifetime);
+        await resolve.Should().ThrowAsync<InvalidOperationException>();
+        await shared.SetAsync(key, new TenantAIEffectivePolicy(true, false), lifetime);
+        (await provider.GetOptionsAsync()).OpenAI.ApiKey.Should().Be("operator-default");
+
+        await shared.SetAsync(key, new TenantAIEffectivePolicy(true, true), lifetime);
+        await resolve.Should().ThrowAsync<InvalidOperationException>();
+        await shared.SetAsync(SharedCacheKeys.TenantAIProviderConfig(TenantId), overridden, lifetime);
+        (await provider.GetOptionsAsync()).OpenAI.ApiKey.Should().Be("tenant-override");
+
+        await shared.SetAsync(key, new TenantAIEffectivePolicy(false, true), lifetime);
+        await resolve.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData(null, "AI drafting is not enabled for this workspace.")]
+    [InlineData("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "Conflicting workspace context for AI drafting.")]
+    public async Task TenantAi_TreatsAmbientWorkerScopesAsTenantRequests(string? actorTenant, string message)
+    {
+        var redis = new InMemoryRedisProvider();
+        using var consumer = BuildService(redis, keyPrefix: "corehr:", tenantId: actorTenant,
+            ambientTenant: TenantId);
+        var local = new AIOptions();
+        local.OpenAI.ApiKey = "legacy-local";
+        var provider = new CachedAIOptionsProvider(
+            Microsoft.Extensions.Options.Options.Create(local), consumer.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachedAIOptionsProvider>.Instance);
+
+        Func<Task> resolve = () => provider.GetOptionsAsync();
+
+        await resolve.Should().ThrowAsync<InvalidOperationException>().WithMessage(message);
+    }
+
+    [Theory]
+    [InlineData("Anthropic", null)]
+    [InlineData(null, "alternate-model")]
+    public async Task BoundTenantAi_RejectsProviderAndModelOverrides(string? provider, string? model)
+    {
+        var options = new AIOptions();
+        options.OpenAI.ApiKey = "selected-key";
+        options.Anthropic.ApiKey = "unselected-key";
+        var bound = options.BindToTenantProvider();
+        bound.Anthropic.ApiKey.Should().BeEmpty();
+        options.Anthropic.ApiKey.Should().Be("unselected-key");
+        var source = new Mock<IAIOptionsProvider>();
+        source.Setup(p => p.GetOptionsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(bound);
+        var registered = new Mock<ILLMProvider>();
+        registered.SetupGet(p => p.ProviderName).Returns("OpenAI");
+        var factory = new LLMProviderFactory([registered.Object], Microsoft.Extensions.Options.Options.Create(options),
+            NullLogger<LLMProviderFactory>.Instance);
+        var llm = new LLMService(factory, source.Object, NullLogger<LLMService>.Instance);
+        Func<Task> generate = () => llm.GenerateChatCompletionAsync(new LLMRequest { Provider = provider, Model = model });
+
+        await generate.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("The requested provider or model is not configured for this workspace.");
+        registered.Verify(p => p.GenerateChatCompletionAsync(It.IsAny<LLMRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("https://ai.example.test/v1", "ai.example.test", true)]
+    [InlineData("https://ai.example.test/v1", null, false)]
+    [InlineData("https://unapproved.example.test/v1", "ai.example.test", false)]
+    [InlineData("http://ai.example.test/v1", "ai.example.test", false)]
+    [InlineData("https://ai.example.test:8443/v1", "ai.example.test", false)]
+    [InlineData("https://ai.example.test/v1?ignored=true", "ai.example.test", false)]
+    [InlineData("https://127.0.0.1/v1", "ai.example.test", false)]
+    public async Task ManagedOllama_KeepsCredentialsInItsOwnValidatedTransport(string origin, string? allowedHost, bool allowed)
+    {
+        var options = new AIOptions { DefaultLLMProvider = "Ollama" };
+        options.OpenAI.ApiKey = "managed-key";
+        options.OpenAI.BaseUrl = origin;
+        var source = new Mock<IAIOptionsProvider>();
+        source.Setup(p => p.GetOptionsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(options);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ManagedOllama:AllowedHosts:0"] = allowedHost }).Build();
+        var ollama = new OllamaProvider(source.Object, configuration);
+        var openAI = new OpenAIProvider(source.Object, NullLogger<OpenAIProvider>.Instance);
+
+        (await ollama.IsAvailableAsync()).Should().Be(allowed);
+        (await openAI.IsAvailableAsync()).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task PrivateKeys_StayNamespacedPerService()
     {
         var redis = new InMemoryRedisProvider();
@@ -120,7 +232,7 @@ public class SharedCacheKeyPrefixTests
         cacheParameters.Should().OnlyContain(t => t == typeof(ISharedDistributedCacheService));
     }
 
-    private static ServiceProvider BuildService(InMemoryRedisProvider redis, string keyPrefix)
+    private static ServiceProvider BuildService(InMemoryRedisProvider redis, string keyPrefix, string? tenantId = null, string? ambientTenant = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["RedisCache:KeyPrefix"] = keyPrefix })
@@ -131,6 +243,20 @@ public class SharedCacheKeyPrefixTests
         services.AddSingleton<IRedisProvider>(redis);
         services.AddScoped<IDistributedCacheService, RedisCacheService>();
         services.AddScoped<ISharedDistributedCacheService, SharedRedisCacheService>();
+        if (tenantId is not null)
+        {
+            var currentUser = new Mock<ICurrentUserService>();
+            currentUser.Setup(actor => actor.GetTenantId()).Returns(tenantId);
+            services.AddSingleton(currentUser.Object);
+        }
+
+        if (ambientTenant is not null)
+        {
+            var tenantContext = new Mock<ITenantContext>();
+            tenantContext.SetupGet(scope => scope.TenantId).Returns(ambientTenant);
+            services.AddSingleton(tenantContext.Object);
+        }
+
         return services.BuildServiceProvider();
     }
 
