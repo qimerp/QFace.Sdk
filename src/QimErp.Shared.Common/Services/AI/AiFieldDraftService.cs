@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QFace.Sdk.AI.Models;
+using QFace.Sdk.AI.Providers;
 using QFace.Sdk.AI.Services;
 
 namespace QimErp.Shared.Common.Services.AI;
@@ -61,8 +62,16 @@ public interface IAiFieldDraftService
 public sealed class AiFieldDraftService(
     ILLMService llm,
     IAIOptionsProvider optionsProvider,
-    ILogger<AiFieldDraftService> logger) : IAiFieldDraftService
+    ILogger<AiFieldDraftService> logger,
+    IEnumerable<ILLMProvider> providers) : IAiFieldDraftService
 {
+    public AiFieldDraftService(
+        ILLMService llm,
+        IAIOptionsProvider optionsProvider,
+        ILogger<AiFieldDraftService> logger) : this(llm, optionsProvider, logger, [])
+    {
+    }
+
     public const int MaxPromptLength = 2000;
     public const int MaxTextLength = 2000;
     public const string ValidationFailedStatus = "400";
@@ -170,6 +179,11 @@ public sealed class AiFieldDraftService(
         try
         {
             options = await optionsProvider.GetOptionsAsync(ct);
+            if (options.DefaultLLMProvider == "Ollama")
+            {
+                var ollama = providers.FirstOrDefault(provider => provider.ProviderName == "Ollama");
+                return ollama is not null && await ollama.IsAvailableAsync();
+            }
         }
         catch (InvalidOperationException ex)
         {

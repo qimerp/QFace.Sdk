@@ -1,7 +1,10 @@
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using QFace.Sdk.AI.Models;
+using QFace.Sdk.AI.Providers;
 using QFace.Sdk.AI.Services;
 using QimErp.Shared.Common.Services.AI;
 using Xunit;
@@ -46,6 +49,62 @@ public sealed class AiFieldDraftServiceTests
         result.Code.Should().Be("503");
         result.Error!.Code.Should().Be("Ai.NotConfigured");
         (await service.IsConfiguredAsync()).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("managed.example", true, true, true)]
+    [InlineData("unapproved.example", true, true, false)]
+    [InlineData("managed.example", false, true, false)]
+    [InlineData("managed.example", true, false, false)]
+    public async Task Managed_drafts_require_a_tenant_policy_and_the_registered_approved_provider(
+        string allowedHost, bool tenantEnabled, bool providerRegistered, bool expected)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ManagedOllama:AllowedHosts:0"] = allowedHost }).Build();
+        var options = _options.Setup(o => o.GetOptionsAsync(It.IsAny<CancellationToken>()));
+        if (tenantEnabled)
+        {
+            options.ReturnsAsync(new AIOptions
+            {
+                DefaultLLMProvider = "Ollama",
+                OpenAI = new OpenAIOptions
+                {
+                    ApiKey = "managed-test-key",
+                    BaseUrl = "https://managed.example/v1",
+                    DefaultModel = "managed-draft",
+                    MaxTokens = 100,
+                }
+            }.BindToTenantProvider());
+        }
+        else
+        {
+            options.ThrowsAsync(new InvalidOperationException("AI drafting is disabled for this workspace."));
+        }
+
+        var services = new ServiceCollection()
+            .AddSingleton(_llm.Object)
+            .AddSingleton(_options.Object)
+            .AddSingleton<Microsoft.Extensions.Logging.ILogger<AiFieldDraftService>>(
+                NullLogger<AiFieldDraftService>.Instance)
+            .AddAiFieldDrafting();
+        if (providerRegistered)
+            services.AddSingleton<ILLMProvider>(new OllamaProvider(_options.Object, configuration));
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAiFieldDraftService>();
+        _llm.Setup(l => l.GenerateChatCompletionAsync(It.IsAny<LLMRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LLMResponse { Content = "Draft generated" });
+
+        (await service.IsConfiguredAsync()).Should().Be(expected);
+        var result = await service.DraftAsync(Catalogue, new AiFieldDraftRequest("journal-description", "Accrue rent"));
+
+        result.IsSuccess.Should().Be(expected);
+        if (expected)
+            result.Data.Text.Should().Be("Draft generated");
+        else
+            result.Error!.Code.Should().Be("Ai.NotConfigured");
+        _llm.Verify(l => l.GenerateChatCompletionAsync(It.IsAny<LLMRequest>(), It.IsAny<CancellationToken>()),
+            expected ? Times.Once() : Times.Never());
     }
 
     [Fact]
