@@ -32,8 +32,8 @@ public class OpenAIProvider : ILLMProvider
     /// <inheritdoc />
     public async Task<bool> InitializeAsync()
     {
-        var options = (await _optionsProvider.GetOptionsAsync()).OpenAI;
-        if (string.IsNullOrEmpty(options.ApiKey))
+        var options = await _optionsProvider.GetOptionsAsync();
+        if (!IsOpenAIConfigured(options))
         {
             _logger.LogWarning("OpenAI API key is not configured");
             return false;
@@ -49,22 +49,23 @@ public class OpenAIProvider : ILLMProvider
     /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
-        var providerOptions = (await _optionsProvider.GetOptionsAsync(cancellationToken)).OpenAI;
-        if (string.IsNullOrEmpty(providerOptions.ApiKey))
+        var options = await _optionsProvider.GetOptionsAsync(cancellationToken);
+        if (!IsOpenAIConfigured(options))
         {
             throw new InvalidOperationException("OpenAI provider is not initialized");
         }
 
+        var providerOptions = options.OpenAI;
         try
         {
             var model = request.Model ?? providerOptions.DefaultModel;
             var client = CreateOpenAIClient(providerOptions);
             var chatClient = client.GetChatClient(model);
             var messages = BuildChatMessages(request);
-            var options = BuildCompletionOptions(request, providerOptions);
+            var completionOptions = BuildCompletionOptions(request, providerOptions);
 
             var completion = await CompleteWithRateLimitRetryAsync(
-                () => chatClient.CompleteChatAsync(messages, options, cancellationToken),
+                () => chatClient.CompleteChatAsync(messages, completionOptions, cancellationToken),
                 cancellationToken);
 
             var content = completion.Value.Content.Count > 0
@@ -101,9 +102,13 @@ public class OpenAIProvider : ILLMProvider
     /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
     {
-        var options = (await _optionsProvider.GetOptionsAsync()).OpenAI;
-        return !string.IsNullOrEmpty(options.ApiKey);
+        var options = await _optionsProvider.GetOptionsAsync();
+        return IsOpenAIConfigured(options);
     }
+
+    private static bool IsOpenAIConfigured(AIOptions options)
+        => !string.Equals(options.DefaultLLMProvider, OllamaProvider.Name, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrEmpty(options.OpenAI.ApiKey);
 
     private static OpenAIClient CreateOpenAIClient(OpenAIOptions options)
     {
