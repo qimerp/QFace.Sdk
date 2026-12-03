@@ -3,7 +3,7 @@
   "generation": 1,
   "highWater": 1,
   "manifestKey": "email-templates/releases/rel-1111111111111111111111111111111111111111/manifest.json",
-  "manifestSha256": "ee2989b919aa7ee863d8804facaf610640933fe1b9590d029d8a2346a3a12406",
+  "manifestSha256": "bea26541526ea1d197d12392f2a45fe7b0cbb362132bc56a97890b08df5ab59b",
   "priorReleaseId": null,
   "releaseId": "rel-1111111111111111111111111111111111111111",
   "schemaVersion": 1,

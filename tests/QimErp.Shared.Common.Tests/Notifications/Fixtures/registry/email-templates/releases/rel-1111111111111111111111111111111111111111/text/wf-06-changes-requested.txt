@@ -1,14 +1,14 @@
-Changes requested: {{ItemTitle}}
+Changes requested: {{ItemCode}}
 
 Hi {{FirstName}},
-Your request was sent back so you can make changes.
+{{ItemTitle}} was sent back for changes.
 
 Stage: {{Stage}}
 
-Edit and resubmit: {{ActionUrl}}
+View request: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

@@ -1,15 +1,16 @@
-Reminder: {{ItemTitle}} is awaiting your approval
+Reminder: an approval needs your review
 
 Hi {{FirstName}},
-A request is still waiting for your approval.
+{{ItemTitle}} is still waiting for your approval.
 
 Due: {{DueDate}}
 Stage: {{Stage}}
+When: {{OccurredAt}}
 
 Review request: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because an approval in {{TenantName}} needs your review.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

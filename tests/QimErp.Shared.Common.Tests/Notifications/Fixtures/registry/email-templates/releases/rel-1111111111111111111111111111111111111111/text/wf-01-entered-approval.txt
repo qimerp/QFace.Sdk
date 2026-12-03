@@ -1,4 +1,4 @@
-{{ItemTitle}} entered approval
+{{ItemCode}} entered approval
 
 Hi {{FirstName}},
 {{ItemTitle}} entered approval and is now with its first approver.
@@ -10,7 +10,7 @@ Reference: {{Reference}}
 View progress: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

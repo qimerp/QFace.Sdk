@@ -1,15 +1,14 @@
 Provisional leave cover assignment
 
 Hi {{FirstName}},
-You've been named as provisional cover while {{RequesterName}} is on leave.
+You've been named as provisional cover while {{EmployeeName}} is on leave.
 
-Employee: {{EmployeeName}}
 Dates: {{Dates}}
 
 View cover: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
