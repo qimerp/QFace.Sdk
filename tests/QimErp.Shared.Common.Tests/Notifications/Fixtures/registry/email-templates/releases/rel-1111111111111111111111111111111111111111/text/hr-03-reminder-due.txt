@@ -1,17 +1,18 @@
-Reminder: {{TaskTitle}} is due {{DueDate}}
+Reminder: {{TaskTitle}}
 
 Hi {{FirstName}},
-A friendly reminder that an onboarding task is due soon.
+{{ActorName}} sent a reminder about an onboarding task for {{EmployeeName}}.
 
+{{Message}}
+
+Task: {{TaskTitle}}
 Due: {{DueDate}}
-Stage: {{Stage}}
 Employee: {{EmployeeName}}
-When: {{OccurredAt}}
 
 Open task: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

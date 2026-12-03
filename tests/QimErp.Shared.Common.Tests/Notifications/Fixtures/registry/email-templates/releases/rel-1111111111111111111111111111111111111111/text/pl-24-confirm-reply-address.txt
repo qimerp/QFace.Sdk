@@ -1,0 +1,18 @@
+Confirm this reply address
+
+Hello,
+{{TenantName}} wants replies to its QIM ERP emails to come to this address. Enter this code in QIM ERP to confirm.
+
+Code: {{Code}}
+Do not share this code.
+
+Code expires: {{ExpiresAt}}
+
+If you were not expecting this, ignore this email. Nothing changes unless the code is entered.
+
+—
+This is a security notice about your QIM ERP account. We send it even if you turned off other emails.
+QIM ERP by Q-FACE Solutions Ltd · Ridge, Accra, Ghana
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
+Report suspicious activity: mailto:security@qimerp.com
