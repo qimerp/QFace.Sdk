@@ -68,7 +68,6 @@ public class InvoiceShippedLineData
     // A fractional quantity breaks any consumer still deserializing this as int.
     public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
-    public decimal UnitCost { get; set; }
 }
 
 /// <summary>
