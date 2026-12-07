@@ -5,6 +5,14 @@ namespace QimErp.Shared.Common.Database.Configurations;
 public abstract class AuditableEntityConfiguration<TEntity> : IEntityTypeConfiguration<TEntity>
     where TEntity : AuditableEntity
 {
+    /// <summary>
+    /// When true, skips SDK indexes that are a leading prefix of another SDK index on the same table.
+    /// Changes the model, so the consumer must add a migration that drops them (by hand, CONCURRENTLY).
+    /// </summary>
+    protected virtual bool OmitPrefixDuplicateIndexes => false;
+
+    private protected virtual bool HasSdkIndexLedByDataStatus => false;
+
     public virtual void Configure(EntityTypeBuilder<TEntity> builder)
     {
         builder.Property(e => e.Version)
@@ -22,7 +30,8 @@ public abstract class AuditableEntityConfiguration<TEntity> : IEntityTypeConfigu
         builder.Property(e => e.PreviousDataStatus).HasConversion(new EnumToStringConverter<DataState>());
         
         builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.DataStatus });
-        builder.HasIndex(e => e.DataStatus);
+        if (!(OmitPrefixDuplicateIndexes && HasSdkIndexLedByDataStatus))
+            builder.HasIndex(e => e.DataStatus);
         builder.HasIndex(e => e.Created);
         builder.HasIndex(e => e.LastModified);
     }

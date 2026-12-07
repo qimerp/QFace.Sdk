@@ -24,6 +24,18 @@ public sealed class OutboxOptions
     public int MaxAttempts { get; set; } = 10;
 
     /// <summary>
+    /// Processed rows older than this are deleted by the relay; zero (the default) disables the purge. Dead rows are kept.
+    /// Leave it off for any service that reads processed rows as history (CoreHr checks processed EmployeeHired rows).
+    /// </summary>
+    public TimeSpan ProcessedRetention { get; set; } = TimeSpan.Zero;
+
+    public TimeSpan PurgeInterval { get; set; } = TimeSpan.FromHours(1);
+
+    public int PurgeBatchSize { get; set; } = 1000;
+
+    public int PurgeMaxBatchesPerRun { get; set; } = 20;
+
+    /// <summary>
     /// EventType → transports. Example: <c>"EmployeeChangedEvent": ["temporal"]</c>.
     /// When an event type is absent, <see cref="DefaultTransports"/> is used.
     /// </summary>
