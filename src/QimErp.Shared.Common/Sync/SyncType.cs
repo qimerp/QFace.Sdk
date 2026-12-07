@@ -23,4 +23,8 @@ public enum SyncType
     PersonErasure,
     /// <summary>Platform company profile → Accounting document header copy.</summary>
     CompanyProfile,
+    /// <summary>Inventory stock movement → Core GL valuation journal.</summary>
+    InventoryValuationGl,
+    /// <summary>POS shift close / office refund → Core GL revenue, tax and tender journal.</summary>
+    PosSalesGl,
 }
