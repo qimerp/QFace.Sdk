@@ -255,6 +255,7 @@ public class AuditEntitySaveChangesInterceptor(
     private async Task RunPreSaveAsync(DbContext context, CancellationToken cancellationToken)
     {
         StampOutboxOrigin(context);
+        GuardTenantOwnedRowsAreNotGlobal(context);
         SetTenantIdOnEntities(context);
         SetCompanyIdOnEntities(context);
         GuardCrossCompanyWrites(context);
@@ -336,6 +337,20 @@ public class AuditEntitySaveChangesInterceptor(
         }
 
         return Guid.CreateVersion7();
+    }
+
+    private static void GuardTenantOwnedRowsAreNotGlobal(DbContext context)
+    {
+        foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified
+                && entry.Entity is ITenantOwnedEntity
+                && entry.Entity.IsGlobal)
+            {
+                throw new InvalidOperationException(
+                    $"SaveChanges aborted: {entry.Entity.GetType().Name} is tenant-owned and cannot be saved as a global row.");
+            }
+        }
     }
 
     private void SetTenantIdOnEntities(DbContext context)

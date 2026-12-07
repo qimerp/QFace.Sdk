@@ -9,7 +9,7 @@ using QimErp.Shared.Common.Outbox.Actors;
 namespace QimErp.Shared.Common.Outbox;
 
 /// <summary>
-/// Boots a dedicated Akka system: poller → consistent-hash pool of dispatch workers (Appendix 1).
+/// Boots a dedicated Akka system: poller → consistent-hash pool of dispatch workers (Appendix 1), plus the processed-row purge.
 /// </summary>
 internal sealed class OutboxRelayHostedService(
     IServiceProvider rootServices,
@@ -48,6 +48,16 @@ internal sealed class OutboxRelayHostedService(
                 options,
                 rootServices.GetRequiredService<ILoggerFactory>())),
             "outbox-poller");
+
+        if (options.Value.ProcessedRetention > TimeSpan.Zero)
+        {
+            _system.ActorOf(
+                Props.Create(() => new OutboxPurgeActor(
+                    scopes,
+                    options,
+                    rootServices.GetRequiredService<ILoggerFactory>())),
+                "outbox-purge");
+        }
 
         logger.LogInformation(
             "Outbox relay started. Workers={Workers}, PollInterval={PollInterval}",

@@ -10,6 +10,8 @@ namespace QimErp.Shared.Common.Workflow.Configurations;
 public abstract class WorkflowEnabledEntityConfiguration<TEntity> : AuditableEntityConfiguration<TEntity>
     where TEntity : WorkflowEnabledEntity
 {
+    private protected override bool HasSdkIndexLedByDataStatus => true;
+
     public override void Configure(EntityTypeBuilder<TEntity> builder)
     {
         // DATA-20: inherit Version concurrency token from AuditableEntityConfiguration.
@@ -18,8 +20,12 @@ public abstract class WorkflowEnabledEntityConfiguration<TEntity> : AuditableEnt
         builder.Property(e => e.WorkflowStatus).HasConversion(new EnumToStringConverter<WorkflowStatus>());
 
         builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.WorkflowStatus });
-        builder.HasIndex(e => e.WorkflowStatus);
-        builder.HasIndex(e => new { e.DataStatus, e.WorkflowStatus });
+        if (!OmitPrefixDuplicateIndexes)
+        {
+            builder.HasIndex(e => e.WorkflowStatus);
+            builder.HasIndex(e => new { e.DataStatus, e.WorkflowStatus });
+        }
+
         builder.HasIndex(e => new { e.WorkflowStatus, e.Created });
         builder.HasIndex(e => new { e.WorkflowStatus, e.LastModified });
         builder.HasIndex(e => new { e.DataStatus, e.WorkflowStatus, e.Created });
