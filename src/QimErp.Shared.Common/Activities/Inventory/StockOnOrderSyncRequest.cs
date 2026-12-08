@@ -35,4 +35,5 @@ public class PurchaseOrderOnOrderLineData
     public Guid? PurchaseOrderLineId { get; set; }
     /// <summary>Null when the sender did not sync a price; never read it as zero cost.</summary>
     public decimal? UnitPrice { get; set; }
+    public string? MeasurementCode { get; set; }
 }

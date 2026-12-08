@@ -1,0 +1,16 @@
+Onboarding task done: {{TaskTitle}}
+
+Hi {{FirstName}},
+{{CompletedBy}} completed a task on {{EmployeeName}}'s onboarding.
+
+Task: {{TaskTitle}}
+Employee: {{EmployeeName}}
+Completed by: {{CompletedBy}}
+
+Open onboarding: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

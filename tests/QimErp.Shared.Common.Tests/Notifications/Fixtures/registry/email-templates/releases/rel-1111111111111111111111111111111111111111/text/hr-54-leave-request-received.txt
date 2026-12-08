@@ -1,0 +1,16 @@
+Your leave request was received
+
+Hi {{FirstName}},
+Your leave request is waiting for review. We will let you know when it is decided.
+
+Leave type: {{LeaveType}}
+Dates: {{Dates}}
+Reference: {{Reference}}
+
+Open time off: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

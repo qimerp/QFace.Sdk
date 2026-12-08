@@ -1,4 +1,5 @@
 using QimErp.Shared.Common.Activities.CompanyProfile;
+using QimErp.Shared.Common.Activities.Inventory;
 using QimErp.Shared.Common.TenantSetup;
 
 namespace QimErp.Shared.Common.Sync;
@@ -291,6 +292,11 @@ public static class ModuleSyncRegistry
         new(SyncType.Customer, ModuleKeys.Inventory, "qimerp-inventory-customer-sync", "Inventory"),
         new(SyncType.Customer, ModuleKeys.Project, "qimerp-inventory-customer-sync", "Project"),
         new(SyncType.Vendor, ModuleKeys.Inventory, "qimerp-inventory-vendor-sync", "Inventory"),
+
+        new(SyncType.InventoryValuationGl, ModuleKeys.CoreAccounting, ModuleSyncWorkflowQueues.InventoryValuationGlParent, "Gl"),
+        new(SyncType.PosSalesGl, ModuleKeys.CoreAccounting, PosSalesGlPosting.ActivityTaskQueue, "Gl"),
+        new(SyncType.InventoryVendorReturn, ModuleKeys.CoreAccounting, InventoryVendorReturnSync.ActivityTaskQueue, "Finance"),
+        new(SyncType.InventoryLandedCostGl, ModuleKeys.CoreAccounting, InventoryLandedCostGlPosting.ActivityTaskQueue, "Finance"),
 
         new(SyncType.PersonErasure, ModuleKeys.CoreHR, ModuleSyncWorkflowQueues.PersonErasureParent, "CoreHR"),
         new(SyncType.PersonErasure, ModuleKeys.CoreAccounting, "qimerp-finance-cash-management-employee-sync", "CashManagement"),

@@ -3,7 +3,7 @@ using System.Diagnostics.Metrics;
 namespace QimErp.Shared.Common.Outbox;
 
 /// <summary>
-/// DATA-32 outbox drift signals (enqueued / published / processed / failed / batch size / pending sample / unclaimable sample).
+/// DATA-32 outbox drift signals (enqueued / published / processed / failed / purged / batch size / pending sample / unclaimable sample).
 /// </summary>
 public static class OutboxMetrics
 {
@@ -18,6 +18,8 @@ public static class OutboxMetrics
         Meter.CreateCounter<long>("outbox.messages.processed", description: "Backstop processor dispatches succeeded");
     private static readonly Counter<long> Failed =
         Meter.CreateCounter<long>("outbox.messages.failed", description: "Outbox publish or dispatch failures");
+    private static readonly Counter<long> Purged =
+        Meter.CreateCounter<long>("outbox.messages.purged", description: "Processed outbox rows deleted by retention");
     private static readonly Histogram<long> BatchSize =
         Meter.CreateHistogram<long>("outbox.batch.size", description: "Pending ids claimed per processor sweep");
 
@@ -58,6 +60,12 @@ public static class OutboxMetrics
     {
         if (count > 0)
             Failed.Add(count);
+    }
+
+    public static void RecordPurged(long count)
+    {
+        if (count > 0)
+            Purged.Add(count);
     }
 
     public static void RecordUnclaimable(long pending)

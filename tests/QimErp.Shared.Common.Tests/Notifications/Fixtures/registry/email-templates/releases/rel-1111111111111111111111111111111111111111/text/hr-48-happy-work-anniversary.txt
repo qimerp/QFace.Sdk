@@ -1,0 +1,12 @@
+Happy work anniversary
+
+Hi {{FirstName}},
+Today you complete {{ServiceLength}} with {{TenantName}}. Thank you for your work.
+
+Open QIM ERP: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
