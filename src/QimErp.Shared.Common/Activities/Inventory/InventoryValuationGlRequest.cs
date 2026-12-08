@@ -14,7 +14,8 @@ public enum InventoryValuationOffset
     InventoryAdjustment,
     DamageWriteOff,
     TransferClearing,
-    Consumption
+    Consumption,
+    TransitLoss
 }
 
 /// <summary>Operations → Finance GL: one posted journal per stock movement, idempotent by <see cref="MovementId"/>.</summary>

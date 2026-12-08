@@ -17,7 +17,8 @@ public static class PosSalesGlPosting
 public enum PosSalesGlSource
 {
     ShiftClose = 1,
-    OfficeRefund
+    OfficeRefund,
+    LateOfflineSale
 }
 
 public enum PosTender
@@ -47,7 +48,7 @@ public class PosSalesGlPostingRequest
     public string CompanyId { get; set; } = string.Empty;
     public List<string>? SelectedModules { get; set; }
 
-    /// <summary>Shift session id for <see cref="PosSalesGlSource.ShiftClose"/>, refund id for <see cref="PosSalesGlSource.OfficeRefund"/>.</summary>
+    /// <summary>Shift session id for <see cref="PosSalesGlSource.ShiftClose"/>, refund id for <see cref="PosSalesGlSource.OfficeRefund"/>, sale id for <see cref="PosSalesGlSource.LateOfflineSale"/>.</summary>
     public Guid PostingId { get; set; }
 
     public PosSalesGlSource Source { get; set; }

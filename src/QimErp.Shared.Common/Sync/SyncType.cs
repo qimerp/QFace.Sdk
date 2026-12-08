@@ -27,4 +27,8 @@ public enum SyncType
     InventoryValuationGl,
     /// <summary>POS shift close / office refund → Core GL revenue, tax and tender journal.</summary>
     PosSalesGl,
+    /// <summary>Inventory vendor return → Finance AP purchase-order returns and draft debit memo.</summary>
+    InventoryVendorReturn,
+    /// <summary>Inventory landed cost → Core GL landed cost journal.</summary>
+    InventoryLandedCostGl,
 }
