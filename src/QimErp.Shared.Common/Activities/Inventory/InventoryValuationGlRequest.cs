@@ -36,12 +36,13 @@ public class InventoryValuationGlRequest
     /// <summary>Absolute quantity (≥ 0); direction is carried by <see cref="Direction"/>.</summary>
     public decimal Quantity { get; set; }
 
-    /// <summary>Value booked on the inventory account; ≥ 0, 2 dp.</summary>
+    /// <summary>Value booked on the inventory account, 2 dp; a negative value flips the journal sides.</summary>
     public decimal InventoryValue { get; set; }
 
-    /// <summary>Value booked on the offset account; ≥ 0, 2 dp. The difference to <see cref="InventoryValue"/> posts to purchase price variance.</summary>
+    /// <summary>Value booked on the offset account, 2 dp; ≥ 0 for <see cref="InventoryValuationOffset.GoodsReceivedNotInvoiced"/>. The difference to <see cref="InventoryValue"/> posts to purchase price variance.</summary>
     public decimal OffsetValue { get; set; }
 
+    /// <summary>Empty means the tenant's base currency.</summary>
     public string CurrencyCode { get; set; } = string.Empty;
 
     /// <summary>Null or empty posts to the Inventory system account; a non-empty id that is not an active tenant Asset posting account fails the posting.</summary>
@@ -51,6 +52,10 @@ public class InventoryValuationGlRequest
     public string? OffsetAccountId { get; set; }
 
     public Guid? PurchaseOrderLineId { get; set; }
+
+    /// <summary>Required with <see cref="InventoryValuationOffset.GoodsReceivedNotInvoiced"/>: the purchase order that holds <see cref="PurchaseOrderLineId"/>.</summary>
+    public Guid? PurchaseOrderId { get; set; }
+
     public string SourceDocType { get; set; } = string.Empty;
     public string SourceDocId { get; set; } = string.Empty;
     public string? SourceDocNumber { get; set; }
