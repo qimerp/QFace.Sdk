@@ -295,6 +295,8 @@ public static class ModuleSyncRegistry
 
         new(SyncType.InventoryValuationGl, ModuleKeys.CoreAccounting, ModuleSyncWorkflowQueues.InventoryValuationGlParent, "Gl"),
         new(SyncType.PosSalesGl, ModuleKeys.CoreAccounting, PosSalesGlPosting.ActivityTaskQueue, "Gl"),
+        new(SyncType.InventoryVendorReturn, ModuleKeys.CoreAccounting, InventoryVendorReturnSync.ActivityTaskQueue, "Finance"),
+        new(SyncType.InventoryLandedCostGl, ModuleKeys.CoreAccounting, InventoryLandedCostGlPosting.ActivityTaskQueue, "Finance"),
 
         new(SyncType.PersonErasure, ModuleKeys.CoreHR, ModuleSyncWorkflowQueues.PersonErasureParent, "CoreHR"),
         new(SyncType.PersonErasure, ModuleKeys.CoreAccounting, "qimerp-finance-cash-management-employee-sync", "CashManagement"),
