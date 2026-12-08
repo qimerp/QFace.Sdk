@@ -24,6 +24,9 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
     private static readonly MethodInfo EmployeeFilterBuilder =
         typeof(TenantCompanyQueryFilterConvention).GetMethod(nameof(BuildEmployeeFilter), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+    private static readonly MethodInfo TenantClauseBuilder =
+        typeof(TenantCompanyQueryFilterConvention).GetMethod(nameof(BuildTenantClause), BindingFlags.NonPublic | BindingFlags.Static)!;
+
     public void ProcessModelFinalizing(
         IConventionModelBuilder modelBuilder,
         IConventionContext<IConventionModelBuilder> conventionContext)
@@ -33,51 +36,156 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
             if (!typeof(AuditableEntity).IsAssignableFrom(entityType.ClrType))
                 continue;
 
-            if (entityType.IsOwned() || entityType.BaseType is not null || entityType.FindPrimaryKey() is null)
+            if (entityType.IsOwned() || entityType.FindPrimaryKey() is null)
                 continue;
 
-            if (entityType.ClrType == typeof(AppSetting) && context is IAppSettingMetadataQueryContext metadata)
+            if (entityType.BaseType is not null)
             {
-                var metadataFilter = BuildAppSettingFilter(metadata);
-                if (entityType.GetQueryFilter() is { } prior)
-                {
-                    var metadataParameter = metadataFilter.Parameters[0];
-                    var priorBody = new ParameterRebinder(prior.Parameters[0], metadataParameter).Visit(prior.Body)!;
-                    metadataFilter = Expression.Lambda(Expression.AndAlso(metadataFilter.Body, priorBody), metadataParameter);
-                }
-                SetFilter(entityType, metadataFilter);
+                GuardTenantOwnedMarkerIsOnRoot(entityType);
                 continue;
             }
 
-            var tenantWide = typeof(ITenantWideEntity).IsAssignableFrom(entityType.ClrType);
             var existing = entityType.GetQueryFilter();
+            var filter = BuildFilter(entityType, existing);
 
-            if (existing is null)
-            {
-                var builder = tenantWide
-                    ? TenantFilterBuilder
-                    : typeof(EmployeeBase).IsAssignableFrom(entityType.ClrType)
-                        ? EmployeeFilterBuilder
-                        : FullFilterBuilder;
-                SetFilter(entityType, (LambdaExpression)builder.MakeGenericMethod(entityType.ClrType).Invoke(null, [context])!);
-                continue;
-            }
+            if (typeof(ITenantOwnedEntity).IsAssignableFrom(entityType.ClrType))
+                filter = RequireCurrentTenant(entityType, filter);
 
-            // A filter that already references CompanyId owns its own company scoping — do not AND the generic clause on.
-            if (tenantWide || ReferencesCompanyId(existing))
-                continue;
-
-            // The 17 Accounting configurations replace the global filter outright; without this AND,
-            // Bills, Vendors, Journals, Fixed Assets and MoMo keep no company scoping at all.
-            var clause = (LambdaExpression)CompanyClauseBuilder
-                .MakeGenericMethod(entityType.ClrType)
-                .Invoke(null, [context])!;
-
-            var parameter = existing.Parameters[0];
-            var clauseBody = new ParameterRebinder(clause.Parameters[0], parameter).Visit(clause.Body)!;
-
-            SetFilter(entityType, Expression.Lambda(Expression.AndAlso(existing.Body, clauseBody), parameter));
+            if (!ReferenceEquals(filter, existing))
+                SetFilter(entityType, filter);
         }
+    }
+
+    private LambdaExpression BuildFilter(IConventionEntityType entityType, LambdaExpression? existing)
+    {
+        if (entityType.ClrType == typeof(AppSetting) && context is IAppSettingMetadataQueryContext metadata)
+        {
+            var metadataFilter = BuildAppSettingFilter(metadata);
+            if (existing is not null)
+            {
+                var metadataParameter = metadataFilter.Parameters[0];
+                var priorBody = new ParameterRebinder(existing.Parameters[0], metadataParameter).Visit(existing.Body)!;
+                metadataFilter = Expression.Lambda(Expression.AndAlso(metadataFilter.Body, priorBody), metadataParameter);
+            }
+            return metadataFilter;
+        }
+
+        var tenantWide = typeof(ITenantWideEntity).IsAssignableFrom(entityType.ClrType);
+
+        if (existing is null)
+        {
+            var builder = tenantWide
+                ? TenantFilterBuilder
+                : typeof(EmployeeBase).IsAssignableFrom(entityType.ClrType)
+                    ? EmployeeFilterBuilder
+                    : FullFilterBuilder;
+            return (LambdaExpression)builder.MakeGenericMethod(entityType.ClrType).Invoke(null, [context])!;
+        }
+
+        // A filter that already references CompanyId owns its own company scoping — do not AND the generic clause on.
+        if (tenantWide || ReferencesCompanyId(existing))
+            return existing;
+
+        // The 17 Accounting configurations replace the global filter outright; without this AND,
+        // Bills, Vendors, Journals, Fixed Assets and MoMo keep no company scoping at all.
+        var clause = (LambdaExpression)CompanyClauseBuilder
+            .MakeGenericMethod(entityType.ClrType)
+            .Invoke(null, [context])!;
+
+        return AndAlso(existing, clause);
+    }
+
+    /// <summary>
+    /// Only ever narrows: a top-level conjunct <c>IsGlobal || X</c> becomes <c>X</c>, and
+    /// <c>TenantId == CurrentTenantId</c> is ANDed on when no top-level conjunct already says so.
+    /// </summary>
+    private LambdaExpression RequireCurrentTenant(IConventionEntityType entityType, LambdaExpression filter)
+    {
+        var parameter = filter.Parameters[0];
+        var body = DropGlobalArmFromConjuncts(filter.Body, parameter);
+        var narrowed = Expression.Lambda(body, parameter);
+
+        if (HasCurrentTenantConjunct(body, parameter))
+            return narrowed;
+
+        var tenantClause = (LambdaExpression)TenantClauseBuilder
+            .MakeGenericMethod(entityType.ClrType)
+            .Invoke(null, [context])!;
+
+        return AndAlso(narrowed, tenantClause);
+    }
+
+    private static Expression DropGlobalArmFromConjuncts(Expression node, ParameterExpression parameter)
+    {
+        if (node.NodeType == ExpressionType.AndAlso)
+        {
+            var and = (BinaryExpression)node;
+            var left = DropGlobalArmFromConjuncts(and.Left, parameter);
+            var right = DropGlobalArmFromConjuncts(and.Right, parameter);
+            return left == and.Left && right == and.Right ? and : Expression.AndAlso(left, right);
+        }
+
+        if (node.NodeType == ExpressionType.OrElse)
+        {
+            var or = (BinaryExpression)node;
+            if (IsGlobalFlag(or.Left, parameter))
+                return or.Right;
+            if (IsGlobalFlag(or.Right, parameter))
+                return or.Left;
+        }
+
+        return node;
+    }
+
+    private static bool IsGlobalFlag(Expression node, ParameterExpression parameter) =>
+        node is MemberExpression { Member.Name: nameof(AuditableEntity.IsGlobal) } member
+        && member.Expression == parameter;
+
+    private bool HasCurrentTenantConjunct(Expression node, ParameterExpression parameter)
+    {
+        if (node.NodeType == ExpressionType.AndAlso)
+        {
+            var and = (BinaryExpression)node;
+            return HasCurrentTenantConjunct(and.Left, parameter) || HasCurrentTenantConjunct(and.Right, parameter);
+        }
+
+        return node is BinaryExpression { NodeType: ExpressionType.Equal } equal
+               && equal.Left is MemberExpression { Member.Name: nameof(AuditableEntity.TenantId) } tenant
+               && tenant.Expression == parameter
+               && equal.Right is MemberExpression { Member.Name: nameof(ITenantQueryFilterContext.CurrentTenantId) } current
+               && current.Member.DeclaringType == typeof(ITenantQueryFilterContext)
+               && IsThisDbContext(current.Expression);
+    }
+
+    private bool IsThisDbContext(Expression? instance)
+    {
+        var value = instance switch
+        {
+            ConstantExpression constant => constant.Value,
+            MemberExpression { Expression: ConstantExpression closure, Member: FieldInfo field } => field.GetValue(closure.Value),
+            _ => null,
+        };
+
+        return value is not null && ReferenceEquals(value, context);
+    }
+
+    private static void GuardTenantOwnedMarkerIsOnRoot(IConventionEntityType entityType)
+    {
+        var root = entityType.GetRootType();
+        if (typeof(ITenantOwnedEntity).IsAssignableFrom(entityType.ClrType)
+            && !typeof(ITenantOwnedEntity).IsAssignableFrom(root.ClrType))
+        {
+            throw new InvalidOperationException(
+                $"{entityType.ClrType.Name} implements {nameof(ITenantOwnedEntity)} but its root entity type " +
+                $"{root.ClrType.Name} does not; the query filter lives on the root, so declare the marker there.");
+        }
+    }
+
+    private static LambdaExpression AndAlso(LambdaExpression left, LambdaExpression right)
+    {
+        var parameter = left.Parameters[0];
+        var rightBody = new ParameterRebinder(right.Parameters[0], parameter).Visit(right.Body)!;
+        return Expression.Lambda(Expression.AndAlso(left.Body, rightBody), parameter);
     }
 
     // Conventions cannot overwrite an Explicit HasQueryFilter; the mutable metadata API can.
@@ -150,6 +258,14 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
     {
         Expression<Func<TEntity, bool>> clause = e =>
             ctx.CompanyFilterActive == false || ctx.AllowedCompanyIds.Contains(e.CompanyId);
+
+        return clause;
+    }
+
+    private static LambdaExpression BuildTenantClause<TEntity>(IScopedQueryFilterContext ctx)
+        where TEntity : AuditableEntity
+    {
+        Expression<Func<TEntity, bool>> clause = e => e.TenantId == ctx.CurrentTenantId;
 
         return clause;
     }
