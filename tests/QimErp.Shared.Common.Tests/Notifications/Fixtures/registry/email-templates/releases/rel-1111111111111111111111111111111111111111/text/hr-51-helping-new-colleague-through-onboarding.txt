@@ -1,0 +1,15 @@
+You are helping a new colleague through onboarding
+
+Hi {{FirstName}},
+You are helping {{EmployeeName}} through onboarding. It started on {{StartDate}}.
+
+Employee: {{EmployeeName}}
+Start date: {{StartDate}}
+
+Open onboarding: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

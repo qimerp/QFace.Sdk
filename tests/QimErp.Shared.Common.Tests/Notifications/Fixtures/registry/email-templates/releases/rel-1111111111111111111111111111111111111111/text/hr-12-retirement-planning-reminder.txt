@@ -1,16 +1,15 @@
 Your retirement planning reminder
 
 Hi {{FirstName}},
-It's time to start planning for your retirement.
+Your planned retirement date is {{RetirementDate}}. HR will be in touch about your handover and retirement arrangements.
 
-Due: {{DueDate}}
-Employee: {{EmployeeName}}
-Contact: {{Contact}}
+Retirement date: {{RetirementDate}}
+Days to go: {{DaysLeft}}
 
-Open retirement checklist: {{ActionUrl}}
+Open your profile: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

@@ -133,6 +133,69 @@ public sealed class OutboxStore
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Deletes this origin's processed, non-dead rows older than <paramref name="retention"/>, at most <paramref name="maxBatches"/> batches; returns the number deleted.</summary>
+    public async Task<int> PurgeProcessedAsync(
+        TimeSpan retention,
+        int batchSize,
+        int maxBatches,
+        CancellationToken cancellationToken)
+    {
+        if (retention <= TimeSpan.Zero || batchSize <= 0 || maxBatches <= 0)
+            return 0;
+
+        var total = 0;
+        for (var batch = 0; batch < maxBatches; batch++)
+        {
+            var deleted = CanUsePostgresClaim()
+                ? await _db.Database.ExecuteSqlAsync(PurgeSql(_origin, retention, batchSize), cancellationToken)
+                : await PurgeWithLinqAsync(retention, batchSize, cancellationToken);
+
+            total += deleted;
+            if (deleted < batchSize)
+                break;
+        }
+
+        return total;
+    }
+
+    internal static FormattableString PurgeSql(OutboxOrigin origin, TimeSpan retention, int batchSize)
+    {
+        var originFilter = origin.IsDeployed
+            ? "(\"Origin\" = {2} OR \"Origin\" IS NULL)"
+            : "\"Origin\" = {2}";
+        return FormattableStringFactory.Create(
+            $$"""
+            DELETE FROM "OutboxMessages"
+             WHERE "Id" IN (
+                   SELECT "Id" FROM "OutboxMessages"
+                    WHERE "ProcessedAt" IS NOT NULL
+                      AND "DeadAt" IS NULL
+                      AND "ProcessedAt" < now() - ({0} * interval '1 second')
+                      AND {{originFilter}}
+                    LIMIT {1}
+                    FOR UPDATE SKIP LOCKED)
+            """,
+            retention.TotalSeconds,
+            batchSize,
+            origin.Value);
+    }
+
+    private async Task<int> PurgeWithLinqAsync(TimeSpan retention, int batchSize, CancellationToken cancellationToken)
+    {
+        var cutoff = DateTimeOffset.UtcNow - retention;
+        var rows = await _db.Set<OutboxMessage>().OwnedBy(_origin)
+            .Where(m => m.ProcessedAt != null && m.DeadAt == null && m.ProcessedAt < cutoff)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+
+        if (rows.Count == 0)
+            return 0;
+
+        _db.Set<OutboxMessage>().RemoveRange(rows);
+        await _db.SaveChangesAsync(cancellationToken);
+        return rows.Count;
+    }
+
     private bool CanUsePostgresClaim()
     {
         var provider = _db.Database.ProviderName ?? string.Empty;

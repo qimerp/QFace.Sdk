@@ -1,15 +1,15 @@
-Your leave request was approved
+Your leave request was {{Decision}}
 
 Hi {{FirstName}},
-Your leave request was approved.
+Your leave request was {{Decision}}.
 
-Stage: {{Stage}}
+Leave type: {{LeaveType}}
 Dates: {{Dates}}
 
-Open request: {{ActionUrl}}
+Open time off: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

@@ -1,20 +1,21 @@
 Withholding certificate {{CertificateNumber}} is ready
 
-Hello,
+Hi {{FirstName}},
 Your withholding tax certificate is ready.
 
-Document: {{DocumentName}} ({{DocumentMeta}})
+{{Message}}
 
-Amount: {{Amount}}
-Period: {{Period}}
-Reference: {{Reference}}
+Document: {{CertificateNumber}}.pdf (PDF · issued by {{TenantName}})
+
+Type: {{KindLabel}}
+Amount: {{AmountLabel}}
+Period: {{PeriodLabel}}
 
 Download certificate: {{ActionUrl}}
 
-Questions about this? Reply to this email and the {{TenantName}} procurement team will help.
+Questions about this certificate? Contact {{TenantName}} directly.
 
 —
-Sent by {{TenantName}} through QIM ERP. Questions? Reply to {{ReplyToEmail}}.
-{{TenantName}} · {{TenantAddress}} · TIN {{TenantTin}} · sent with QIM ERP
-View in browser: {{ViewInBrowserUrl}}
+Sent by {{TenantName}} through QIM ERP.
+{{TenantName}} · sent with QIM ERP
 Privacy: https://qimerp.com/privacy

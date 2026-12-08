@@ -1,0 +1,17 @@
+Set up two-step verification
+
+Hi {{FirstName}},
+Your workspace asks every account to use two-step verification. Set it up the next time you sign in.
+
+Workspace: {{WorkspaceUrl}}
+
+Set up two-step verification: {{ActionUrl}}
+
+If you didn’t expect this email, you can ignore it, or tell us at security@qimerp.com.
+
+—
+This is a security notice about your QIM ERP account. We send it even if you turned off other emails.
+QIM ERP by Q-FACE Solutions Ltd · Ridge, Accra, Ghana
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
+Report suspicious activity: mailto:security@qimerp.com

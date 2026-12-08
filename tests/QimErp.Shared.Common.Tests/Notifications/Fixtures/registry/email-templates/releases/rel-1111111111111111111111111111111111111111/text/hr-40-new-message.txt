@@ -1,0 +1,17 @@
+A new message for you
+
+Hi {{FirstName}},
+{{SenderName}} sent you a message: {{MessageSubject}}.
+
+From: {{SenderName}}
+Subject: {{MessageSubject}}
+
+For your privacy, the message is only shown after you sign in to QIM ERP.
+
+Open conversation: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
