@@ -31,4 +31,6 @@ public enum SyncType
     InventoryVendorReturn,
     /// <summary>Inventory landed cost → Core GL landed cost journal.</summary>
     InventoryLandedCostGl,
+    /// <summary>Inventory product create/change/delete → Finance AP product snapshot.</summary>
+    ProductCatalog,
 }
