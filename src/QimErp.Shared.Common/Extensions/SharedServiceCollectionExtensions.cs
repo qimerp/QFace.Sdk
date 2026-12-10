@@ -537,6 +537,7 @@ public static class SharedServiceCollectionExtensions
 
     public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, Security.JwtSecretGuardStartupFilter>();
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<JwtSettings>>().Value);
         JwtSettings jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>() ?? throw new InvalidOperationException("JWT settings not found.");
