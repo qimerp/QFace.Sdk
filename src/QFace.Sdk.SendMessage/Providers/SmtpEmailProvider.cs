@@ -105,17 +105,17 @@ public class SmtpEmailProvider : IEmailProvider
                 await smtp.AuthenticateAsync(_config.SmtpUser, _config.SmtpPassword);
             }
 
-            _logger.LogInformation("Sending email to {ToEmail} | Subject: {Subject}", toEmail, subject);
+            _logger.LogInformation("Sending email to {RecipientCount} recipients", toEmail.Count);
             await smtp.SendAsync(email);
             await smtp.DisconnectAsync(true);
 
-            _logger.LogInformation("Email sent successfully to {ToEmail}", toEmail);
+            _logger.LogInformation("Email sent to {RecipientCount} recipients", toEmail.Count);
             return true;
         }
         catch (SmtpCommandException ex)
         {
             // Permanent recipient/address rejection (e.g. 550 unknown user) — soft fail, no retry
-            _logger.LogError("SMTP recipient error {StatusCode}: {Message}", ex.StatusCode, ex.Message);
+            _logger.LogError("SMTP recipient error {StatusCode}", ex.StatusCode);
             return false;
         }
         catch (SmtpProtocolException ex)
@@ -133,7 +133,7 @@ public class SmtpEmailProvider : IEmailProvider
         catch (Exception ex)
         {
             // Parse errors, config issues, unexpected — soft fail
-            _logger.LogError(ex, "Unexpected error sending email to {ToEmail}", toEmail);
+            _logger.LogError(ex, "Unexpected error sending email to {RecipientCount} recipients", toEmail.Count);
             return false;
         }
     }

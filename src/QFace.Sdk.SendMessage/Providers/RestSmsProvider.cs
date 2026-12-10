@@ -34,7 +34,7 @@ public class RestSmsProvider: ISmsProvider
 {
     try
     {
-        _logger.LogInformation("Sending SMS to {PhoneNumbers}", string.Join(", ", phoneNumbers));
+        _logger.LogInformation("Sending SMS to {RecipientCount} recipients", phoneNumbers.Count);
 
         var requestMessage = new HttpRequestMessage(HttpMethod.Post, _endpoint);
         requestMessage.Headers.TryAddWithoutValidation("Host", "api.smsonlinegh.com");
@@ -56,13 +56,9 @@ public class RestSmsProvider: ISmsProvider
         var response = await _httpClient.SendAsync(requestMessage);
         var responseContent = await response.Content.ReadAsStringAsync();
 
-        // Always log the raw API response for debugging
-        _logger.LogInformation("SMS API Response: {ResponseContent}", responseContent);
-
         if (!response.IsSuccessStatusCode)
         {
-            _logger.LogWarning("HTTP request failed. Status: {StatusCode}. Response: {ResponseContent}",
-                response.StatusCode, responseContent);
+            _logger.LogWarning("SMS request failed with status {StatusCode}", response.StatusCode);
             return (false, responseContent);
         }
 
@@ -73,9 +69,6 @@ public class RestSmsProvider: ISmsProvider
 
             // Check if handshake was successful first
             var handshakeLabel = parsed?.Handshake?.Label;
-            _logger.LogInformation("Handshake debug - Label: '{Label}', IsHSHK_OK: {IsMatch}", 
-                handshakeLabel, handshakeLabel == "HSHK_OK");
-            
             if (handshakeLabel != "HSHK_OK")
             {
                 _logger.LogWarning("SMS API handshake failed. Label: {Label}", handshakeLabel ?? "Unknown");
@@ -117,7 +110,7 @@ public class RestSmsProvider: ISmsProvider
     }
     catch (Exception ex)
     {
-        _logger.LogError(ex, "Exception sending SMS: {Message}", ex.Message);
+        _logger.LogError(ex, "Exception sending SMS");
         return (false, ex.Message);
     }
 }

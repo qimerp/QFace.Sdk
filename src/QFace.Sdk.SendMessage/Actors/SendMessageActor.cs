@@ -74,26 +74,25 @@ public class SendMessageActor : BaseActor
     {
         try
         {
-            _logger.LogInformation("Starting email send to {ToEmails} | Subject: {Subject}", 
-                JsonSerializer.Serialize(command.ToEmails), command.Subject);
+            _logger.LogInformation("Starting email send to {RecipientCount} recipients", command.ToEmails.Count);
 
             if (string.IsNullOrEmpty(command.Template))
             {
                 _emailProvider.SendEmailAsync(command.ToEmails, command.Subject, command.Body)
                     .GetAwaiter().GetResult();
-                _logger.LogInformation("Email sent successfully to {ToEmails}", JsonSerializer.Serialize(command.ToEmails));
+                _logger.LogInformation("Email sent to {RecipientCount} recipients", command.ToEmails.Count);
             }
             else
             {
                 var formattedBody = ReplacePlaceholders(command.Template, command.Replacements);
                 _emailProvider.SendEmailAsync(command.ToEmails, command.Subject, formattedBody)
                     .GetAwaiter().GetResult();
-                _logger.LogInformation("Templated email sent successfully to {ToEmails}", JsonSerializer.Serialize(command.ToEmails));
+                _logger.LogInformation("Templated email sent to {RecipientCount} recipients", command.ToEmails.Count);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to send email to {ToEmails}", JsonSerializer.Serialize(command.ToEmails));
+            _logger.LogError(ex, "Failed to send email to {RecipientCount} recipients", command.ToEmails.Count);
         }
     }
 
@@ -101,8 +100,7 @@ public class SendMessageActor : BaseActor
     {
         try
         {
-            _logger.LogInformation("Starting SMS send to {ToPhoneNumbers}", 
-                JsonSerializer.Serialize(command.ToPhoneNumbers));
+            _logger.LogInformation("Starting SMS send to {RecipientCount} recipients", command.ToPhoneNumbers.Count);
 
             if (string.IsNullOrEmpty(command.Template))
             {
@@ -110,9 +108,9 @@ public class SendMessageActor : BaseActor
                     .GetAwaiter().GetResult();
 
                 if (success)
-                    _logger.LogInformation("SMS sent successfully to {ToPhoneNumbers}. API Response: {Response}", JsonSerializer.Serialize(command.ToPhoneNumbers), response);
+                    _logger.LogInformation("SMS sent for {RecipientCount} recipients", command.ToPhoneNumbers.Count);
                 else
-                    _logger.LogWarning("SMS sending failed to {ToPhoneNumbers}. API Response: {Response}", JsonSerializer.Serialize(command.ToPhoneNumbers), response);
+                    _logger.LogWarning("SMS failed for {RecipientCount} recipients", command.ToPhoneNumbers.Count);
             }
             else
             {
@@ -121,21 +119,20 @@ public class SendMessageActor : BaseActor
                     .GetAwaiter().GetResult();
 
                 if (success)
-                    _logger.LogInformation("Templated SMS sent successfully to {ToPhoneNumbers}. API Response: {Response}", JsonSerializer.Serialize(command.ToPhoneNumbers), response);
+                    _logger.LogInformation("Templated SMS sent for {RecipientCount} recipients", command.ToPhoneNumbers.Count);
                 else
-                    _logger.LogWarning("Templated SMS sending failed to {ToPhoneNumbers}. API Response: {Response}", JsonSerializer.Serialize(command.ToPhoneNumbers), response);
+                    _logger.LogWarning("Templated SMS failed for {RecipientCount} recipients", command.ToPhoneNumbers.Count);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to send SMS to {ToPhoneNumbers}", JsonSerializer.Serialize(command.ToPhoneNumbers));
+            _logger.LogError(ex, "Failed to send SMS to {RecipientCount} recipients", command.ToPhoneNumbers.Count);
         }
     }
 
     private void HandleDualChannelSend(SendMessageCommand command)
     {
-        _logger.LogInformation("Starting dual-channel message to {ToEmails} and {ToPhoneNumbers}", 
-            JsonSerializer.Serialize(command.ToEmails), JsonSerializer.Serialize(command.ToPhoneNumbers));
+        _logger.LogInformation("Starting dual-channel message to {EmailCount} emails and {PhoneCount} phones", command.ToEmails.Count, command.ToPhoneNumbers.Count);
                             
         try
         {
@@ -149,9 +146,9 @@ public class SendMessageActor : BaseActor
                     .GetAwaiter().GetResult();
 
                 if (success)
-                    _logger.LogInformation("SMS part sent successfully. API Response: {Response}", response);
+                    _logger.LogInformation("SMS part sent");
                 else
-                    _logger.LogWarning("SMS part failed. API Response: {Response}", response);
+                    _logger.LogWarning("SMS part failed");
             }
             else
             {
@@ -165,9 +162,9 @@ public class SendMessageActor : BaseActor
                     .GetAwaiter().GetResult();
 
                 if (success)
-                    _logger.LogInformation("Templated SMS part sent successfully. API Response: {Response}", response);
+                    _logger.LogInformation("Templated SMS part sent");
                 else
-                    _logger.LogWarning("Templated SMS part failed. API Response: {Response}", response);
+                    _logger.LogWarning("Templated SMS part failed");
             }
         }
         catch (Exception ex)
@@ -187,7 +184,6 @@ public class SendMessageActor : BaseActor
                     replacement.Value, 
                     RegexOptions.IgnoreCase);
             }
-            _logger.LogInformation("Placeholder replacements done successfully");
             return template;
         }
         catch (Exception ex)
