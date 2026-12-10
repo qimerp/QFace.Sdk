@@ -42,6 +42,13 @@ public interface IWorkflowStarter
         Expression<Func<TWorkflow, Task>> startExpression,
         CancellationToken cancellationToken = default);
 
+    Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
+        string workflowId,
+        string taskQueue,
+        Expression<Func<TWorkflow, Task>> startExpression,
+        WorkflowStartLimits limits,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Starts a workflow. If a workflow with the same ID is already running,
     /// throws WorkflowAlreadyStartedException.
