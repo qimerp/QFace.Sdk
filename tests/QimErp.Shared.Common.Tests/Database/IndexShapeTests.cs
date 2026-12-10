@@ -32,6 +32,30 @@ public sealed class IndexShapeTests
         }
     }
 
+    private sealed class LeanWorkflowEntityConfiguration : WorkflowEnabledEntityConfiguration<TestWorkflowEntity>
+    {
+        protected override bool OmitPrefixDuplicateIndexes => true;
+    }
+
+    private sealed class LeanWorkflowIndexDbContext(DbContextOptions<LeanWorkflowIndexDbContext> options) : DbContext(options)
+    {
+        public DbSet<TestWorkflowEntity> Entities { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<TestWorkflowEntity>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.TenantId).IsRequired();
+                entity.Ignore(e => e.CustomFields);
+                entity.Ignore(e => e.DomainEvents);
+                entity.OwnsOne(e => e.Details);
+            });
+            modelBuilder.ApplyConfiguration(new LeanWorkflowEntityConfiguration());
+        }
+    }
+
     private static ConventionTestDbContext CreateAuditableContext()
     {
         var tenantContext = new TenantContext();
@@ -123,6 +147,42 @@ public sealed class IndexShapeTests
         HasIndex(entityType, unique: false, "DataStatus", "WorkflowStatus", "LastModified").Should().BeTrue();
         HasIndex(entityType, unique: false, "WorkflowStatus", "Created").Should().BeTrue();
         HasIndex(entityType, unique: false, "WorkflowStatus", "LastModified").Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "WorkflowEnabledEntityConfiguration keeps the prefix-duplicate indexes by default")]
+    public void WorkflowEnabledEntity_KeepsPrefixDuplicatesByDefault()
+    {
+        using var context = CreateWorkflowContext();
+        var entityType = context.Model.FindEntityType(typeof(TestWorkflowEntity))!;
+
+        HasIndex(entityType, unique: false, "DataStatus").Should().BeTrue();
+        HasIndex(entityType, unique: false, "WorkflowStatus").Should().BeTrue();
+        HasIndex(entityType, unique: false, "DataStatus", "WorkflowStatus").Should().BeTrue();
+        entityType.GetIndexes().Should().HaveCount(11);
+    }
+
+    [Fact(DisplayName = "OmitPrefixDuplicateIndexes drops only the indexes another SDK index already leads with")]
+    public void WorkflowEnabledEntity_OptOut_DropsOnlyPrefixDuplicates()
+    {
+        var options = new DbContextOptionsBuilder<LeanWorkflowIndexDbContext>()
+            .UseQimErpNpgsql("Host=localhost;Database=index_shape_tests_lean;Username=none;Password=none")
+            .Options;
+        using var context = new LeanWorkflowIndexDbContext(options);
+        var entityType = context.Model.FindEntityType(typeof(TestWorkflowEntity))!;
+
+        HasIndex(entityType, unique: false, "DataStatus").Should().BeFalse();
+        HasIndex(entityType, unique: false, "WorkflowStatus").Should().BeFalse();
+        HasIndex(entityType, unique: false, "DataStatus", "WorkflowStatus").Should().BeFalse();
+
+        HasIndex(entityType, unique: false, "TenantId", "CompanyId", "DataStatus").Should().BeTrue();
+        HasIndex(entityType, unique: false, "TenantId", "CompanyId", "WorkflowStatus").Should().BeTrue();
+        HasIndex(entityType, unique: false, "Created").Should().BeTrue();
+        HasIndex(entityType, unique: false, "LastModified").Should().BeTrue();
+        HasIndex(entityType, unique: false, "WorkflowStatus", "Created").Should().BeTrue();
+        HasIndex(entityType, unique: false, "WorkflowStatus", "LastModified").Should().BeTrue();
+        HasIndex(entityType, unique: false, "DataStatus", "WorkflowStatus", "Created").Should().BeTrue();
+        HasIndex(entityType, unique: false, "DataStatus", "WorkflowStatus", "LastModified").Should().BeTrue();
+        entityType.GetIndexes().Should().HaveCount(8);
     }
 
     [Fact(DisplayName = "TenantPluginFlag keeps its {TenantId, PluginKey} unique index untouched")]

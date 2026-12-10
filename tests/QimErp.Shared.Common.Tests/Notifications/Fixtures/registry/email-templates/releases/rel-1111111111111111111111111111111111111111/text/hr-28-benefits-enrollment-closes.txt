@@ -1,12 +1,14 @@
-Benefits enrollment closes {{Date}}
+Benefits enrollment closes {{ClosesOn}}
 
 Hi {{FirstName}},
-Benefits enrollment for {{PlanYear}} closes soon.
+You can enrol in a benefit plan or change your plans until {{ClosesOn}}.
 
-Open enrollment: {{ActionUrl}}
+Closes: {{ClosesOn}}
+
+Open benefits: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

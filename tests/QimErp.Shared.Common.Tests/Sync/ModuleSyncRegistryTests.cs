@@ -1,4 +1,5 @@
 using FluentAssertions;
+using QimErp.Shared.Common.Activities.Inventory;
 using QimErp.Shared.Common.Sync;
 using QimErp.Shared.Common.TenantSetup;
 using Xunit;
@@ -346,5 +347,31 @@ public class ModuleSyncRegistryTests
             .Should().NotContain(s => s.ModuleKey == ModuleKeys.Reporting);
         ModuleSyncRegistry.GetRuntimeSubscribers(SyncType.AdminData)
             .Should().NotContain(s => s.ModuleKey == ModuleKeys.Reporting);
+    }
+    [Fact]
+    public void FilterByInstalled_InventoryValuationGl_OnlyWhenCoreAccountingSelected()
+    {
+        var withAccounting = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.InventoryValuationGl,
+            [ModuleKeys.Inventory, ModuleKeys.CoreAccounting]);
+        withAccounting.Should().ContainSingle(s =>
+            s.TaskQueue == ModuleSyncWorkflowQueues.InventoryValuationGlParent && s.ActivitySuffix == "Gl");
+
+        ModuleSyncRegistry.FilterByInstalled(SyncType.InventoryValuationGl, [ModuleKeys.Inventory, ModuleKeys.POS])
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FilterByInstalled_PosSalesGl_RoutesToFinanceActivityQueue()
+    {
+        var withAccounting = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.PosSalesGl,
+            [ModuleKeys.Inventory, ModuleKeys.POS, ModuleKeys.CoreAccounting]);
+        withAccounting.Should().ContainSingle();
+        withAccounting[0].TaskQueue.Should().Be(PosSalesGlPosting.ActivityTaskQueue);
+        $"PostPosSales:{withAccounting[0].ActivitySuffix}".Should().Be(PosSalesGlPosting.ActivityName);
+
+        ModuleSyncRegistry.FilterByInstalled(SyncType.PosSalesGl, [ModuleKeys.Inventory, ModuleKeys.POS])
+            .Should().BeEmpty();
     }
 }

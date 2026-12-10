@@ -41,12 +41,12 @@ public class SharedCacheKeyPrefixTests
 
         await Shared(platform).SetAsync(
             SharedCacheKeys.TenantModuleSnapshot(Guid.Parse(TenantId)),
-            new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR, ModuleKeys.Workflow]),
+            new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR, ModuleKeys.Payroll]),
             TimeSpan.FromDays(365));
 
         var access = new TenantModuleAccessService(Shared(coreHr), new HttpContextAccessor());
 
-        (await access.IsModuleEnabledAsync(TenantId, ModuleKeys.Workflow)).Should().BeTrue();
+        (await access.IsModuleEnabledAsync(TenantId, ModuleKeys.Payroll)).Should().BeTrue();
         redis.Keys.Should().Contain(SharedCacheKeys.TenantModuleSnapshot(Guid.Parse(TenantId)));
         redis.Keys.Should().NotContain(k => k.StartsWith("corehr:"));
     }

@@ -1,15 +1,15 @@
-Plan your leave by {{Deadline}}
+Plan your remaining leave
 
 Hi {{FirstName}},
-You haven't planned enough leave for {{PlanYear}} yet.
+You still have {{RemainingDays}} days of leave for {{LeaveYear}} and no leave planned. Plan it now so you do not lose it.
 
-Due: {{DueDate}}
-Plan: {{PlanName}}
+Remaining days: {{RemainingDays}}
+Leave year: {{LeaveYear}}
 
 Open planner: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because you work at {{TenantName}} and use QIM ERP.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

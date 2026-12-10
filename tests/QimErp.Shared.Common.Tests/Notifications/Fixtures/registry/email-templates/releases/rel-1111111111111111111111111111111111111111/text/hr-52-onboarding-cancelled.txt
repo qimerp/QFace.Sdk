@@ -1,0 +1,15 @@
+An onboarding was cancelled
+
+Hi {{FirstName}},
+{{EmployeeName}}'s onboarding was cancelled. Your open tasks on it are closed.
+
+Employee: {{EmployeeName}}
+Reason: {{Reason}}
+
+Open onboarding: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

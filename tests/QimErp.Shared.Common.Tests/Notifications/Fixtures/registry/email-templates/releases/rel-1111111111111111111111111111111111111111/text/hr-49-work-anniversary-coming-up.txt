@@ -1,0 +1,15 @@
+A work anniversary is coming up
+
+Hi {{FirstName}},
+{{EmployeeName}} completes {{ServiceLength}} with us on {{AnniversaryDate}}.
+
+Employee: {{EmployeeName}}
+Anniversary: {{AnniversaryDate}}
+
+Open profile: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

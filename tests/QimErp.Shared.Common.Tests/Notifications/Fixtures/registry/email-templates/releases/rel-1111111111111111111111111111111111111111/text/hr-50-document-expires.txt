@@ -1,0 +1,16 @@
+A document expires on {{ExpiryDate}}
+
+Hi {{FirstName}},
+The document {{DocumentName}} on {{EmployeeName}}'s record expires on {{ExpiryDate}}. Upload a renewed copy before then.
+
+Document: {{DocumentName}}
+Employee: {{EmployeeName}}
+Expires: {{ExpiryDate}}
+
+Open record: {{ActionUrl}}
+
+—
+You received this because you work at {{TenantName}} and use QIM ERP.
+{{TenantName}} · sent with QIM ERP
+Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy

@@ -212,6 +212,10 @@ the model and EF reports pending changes until a migration exists.
     "BatchSize": 100,
     "DispatchWorkerCount": 8,
     "MaxAttempts": 10,
+    "ProcessedRetention": "00:00:00",
+    "PurgeInterval": "01:00:00",
+    "PurgeBatchSize": 1000,
+    "PurgeMaxBatchesPerRun": 20,
     "DefaultTransports": [ "inprocess" ],
     "Routing": {
       "EmployeeChangedEvent": [ "temporal" ],
@@ -237,6 +241,11 @@ Notes:
 - Set `Outbox:RelayEnabled=false` in unit-test hosts that should not start Akka.
 - Register event CLR types for in-process deserialization when the type name is ambiguous:
   `services.AddOutboxEventType<EmployeeChangedEvent>();`
+- **Retention (4.8.0+), off by default:** opt in per service by setting `ProcessedRetention`
+  (for example `"7.00:00:00"`). The relay then deletes this origin's processed, non-dead rows older
+  than that every `PurgeInterval`, in batches of `PurgeBatchSize` (`FOR UPDATE SKIP LOCKED`), at most
+  `PurgeMaxBatchesPerRun` batches per run. Do not enable it in a service that reads processed rows as
+  history: CoreHr checks processed `EmployeeHired` rows, and purging them would re-publish hires.
 - RabbitMQ / Kafka transports are stubs until a decision log approves a bus (DATA-09); rows
   routed there will retry and eventually dead-letter.
 

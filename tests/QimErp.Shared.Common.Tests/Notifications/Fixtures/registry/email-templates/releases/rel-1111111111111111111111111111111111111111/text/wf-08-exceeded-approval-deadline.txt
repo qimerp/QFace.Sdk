@@ -1,4 +1,4 @@
-{{ItemTitle}} exceeded its approval deadline
+{{ItemCode}} exceeded its approval deadline
 
 Hi {{FirstName}},
 {{ItemTitle}} passed its approval deadline and has been escalated to you.
@@ -10,7 +10,7 @@ When: {{OccurredAt}}
 Resolve escalation: {{ActionUrl}}
 
 —
-You received this because you work at {{TenantName}} and use QIM ERP. Reply-to goes to your HR team.
+You received this because an approval in {{TenantName}} needs your review.
 {{TenantName}} · sent with QIM ERP
-Notification preferences: {{Portal}}/settings/notifications
 Help centre: https://qimerp.com/help
+Privacy: https://qimerp.com/privacy
