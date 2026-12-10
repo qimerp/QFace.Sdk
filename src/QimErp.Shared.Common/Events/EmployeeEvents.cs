@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Legacy fat employee sync payload. Prefer <see cref="EmployeeChangedEventV2"/> (DATA-11/25).
-/// Kept for dual-publish until all consumers migrate; do not add new PII fields.
-/// </summary>
+/// <summary>Legacy payload kept for dual-publish; do not add new PII fields.</summary>
 [Obsolete("DATA-11/25: use EmployeeChangedEventV2 (Ids-only). Dual-published until consumers migrate.")]
 public class EmployeeChangedEvent : DomainEvent
 {
@@ -47,7 +44,6 @@ public class EmployeeChangedEvent : DomainEvent
     /// <summary>False means the publisher did not resolve geography — consumers must keep their existing country/region snapshot instead of clearing it.</summary>
     public bool LocationGeographyResolved { get; set; }
     
-    // Supervisor fields
     public Guid? SupervisorId { get; set; }
     public string? SupervisorName { get; set; }
     public string? SupervisorCode { get; set; }
@@ -55,7 +51,6 @@ public class EmployeeChangedEvent : DomainEvent
     public string? SupervisorEmail { get; set; }
     public string? SupervisorPhone { get; set; }
     
-    // Job Status fields
     public Guid? JobStatusId { get; set; }
     public string? JobStatusName { get; set; }
     public string? JobStatusCode { get; set; }
@@ -65,7 +60,6 @@ public class EmployeeChangedEvent : DomainEvent
     public bool MustChangePassword { get; set; } = true;
     public bool IsSeed { get; set; }
 
-    /// <summary>Tenant installed modules — set by EmployeeSyncWorkflow before fan-out.</summary>
     public List<string>? SyncSelectedModules { get; set; }
 
     public EmployeeChangedEvent()
@@ -211,9 +205,6 @@ public class EmployeeChangedEvent : DomainEvent
         return this;
     }
 
-    /// <summary>
-    /// Projects this legacy payload onto the Ids-only V2 envelope (drops PII/display fields).
-    /// </summary>
     public EmployeeChangedEventV2 ToV2(string? correlationId = null)
     {
         _ = Guid.TryParse(EmployeeId, out var employeeId);

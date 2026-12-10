@@ -13,8 +13,6 @@ public static class GhanaGeography
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> CitiesByRegion =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
         {
-            // Greater Accra: capital + every recognised suburb / township so a 250-branch
-            // Corporate seed can land unique station names without #N disambiguation.
             ["Greater Accra"] =
             [
                 "Accra", "Tema", "Madina", "Kasoa", "Nungua", "Teshie", "La", "Labadi",
@@ -31,7 +29,6 @@ public static class GhanaGeography
                 "Community 8", "Community 11", "Community 18", "Community 25",
                 "Tema Industrial Area", "Michel Camp", "Klagon", "Lashibi"
             ],
-            // Ashanti: Kumasi metropolis + every Garden City suburb + secondary towns
             ["Ashanti"] =
             [
                 "Kumasi", "Obuasi", "Ejisu", "Juaben", "Konongo", "Bekwai",
@@ -131,7 +128,6 @@ public static class GhanaGeography
 
     public static readonly IReadOnlyList<string> Streets =
     [
-        // Accra
         "Oxford Street", "Independence Avenue", "Ring Road", "Liberation Road", "Castle Road",
         "High Street", "Cantonments Road", "Osu Road", "Kanda Highway", "Spintex Road",
         "Airport Road", "Achimota Road", "Abossey Okai Road", "Asylum Down Road", "Barnes Road",
@@ -140,11 +136,9 @@ public static class GhanaGeography
         "Kanda Road", "Kojo Thompson Road", "Labadi Road", "Labone Road", "Legon Road",
         "Mango Tree Avenue", "Nima Road", "Osu Badu Street", "Pig Farm Road", "Roman Ridge Road",
         "Shiashie Road", "Tetteh Quarshie Interchange", "Tesano Road", "Tudu Road", "West Legon Road",
-        // Kumasi
         "Asafo Market Road", "Adum Road", "Harper Road", "Hudson Road", "Kejetia Road",
         "Lake Road", "Manhyia Road", "Nhyiaeso Road", "Oforikrom Road", "Santasi Road",
         "Suame Road", "Tafo Road", "Asokwa Road", "Bantama Road", "Bomso Road",
-        // Generic
         "First Circular Road", "Second Circular Road", "Third Circular Road", "Fourth Circular Road",
         "Main Street", "Market Street", "Station Road", "School Lane", "Church Street",
         "Mission Road", "Hospital Road", "Stadium Road",

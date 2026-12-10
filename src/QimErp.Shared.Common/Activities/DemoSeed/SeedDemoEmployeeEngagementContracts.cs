@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// EmployeeEngagement-side child workflow that seeds demo engagement
-/// programmes, pulses, recognitions, and announcements for the seeded tenant.
-/// Owned by qimerp-hroperations-employee-engagement-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoEmployeeEngagementWorkflow")]
 public interface ISeedDemoEmployeeEngagementWorkflow
 {

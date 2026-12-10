@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Converts legacy single-code update/delete bindings into priority-ordered routes.
-/// </summary>
 public static class EntityWorkflowConfigLegacyMigrator
 {
     public static EntityWorkflowConfig Migrate(EntityWorkflowConfig config, JsonElement? rawJson = null)

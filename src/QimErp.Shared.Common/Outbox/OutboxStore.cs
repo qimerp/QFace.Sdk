@@ -4,10 +4,6 @@ using QimErp.Shared.Common.Outbox.Transports;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// Claims, completes, and retries outbox rows. Uses <c>FOR UPDATE SKIP LOCKED</c> on
-/// PostgreSQL; falls back to a tracked LINQ claim for InMemory / non-relational providers.
-/// </summary>
 public sealed class OutboxStore
 {
     private readonly DbContext _db;

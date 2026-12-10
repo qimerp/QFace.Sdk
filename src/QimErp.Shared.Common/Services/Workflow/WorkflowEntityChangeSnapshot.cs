@@ -2,10 +2,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Captures the scalar fields that changed when a workflow-enabled entity is saved.
-/// Keys are camelCase property names; values are display-safe strings. No fixed schema.
-/// </summary>
+/// <summary>Keys are camelCase property names; values are display-safe strings.</summary>
 public static class WorkflowEntityChangeSnapshot
 {
     private static readonly HashSet<string> ExcludedProperties = new(StringComparer.OrdinalIgnoreCase)

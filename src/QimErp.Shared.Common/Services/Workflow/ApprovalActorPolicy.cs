@@ -1,6 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>Identity and scope facts established by the owner of the approval transition.</summary>
 public readonly record struct ApprovalActorFacts(
     bool IsAwaitingDecision,
     bool IsAuthorizedApprover,
@@ -11,10 +10,7 @@ public readonly record struct ApprovalActorFacts(
     bool IsLegacyInitiatorMatch = false,
     bool MayEdit = false);
 
-/// <summary>
-/// Additive read contract. A response describes the current actions, while each mutation must
-/// evaluate the latest revision and independently authorize the caller.
-/// </summary>
+/// <summary>Advisory read: each mutation must re-evaluate the latest revision and authorize the caller itself.</summary>
 public sealed record ApprovalActions(bool CanApprove, bool CanReject, bool CanEdit, string? BlockReason);
 
 public static class ApprovalActorPolicy

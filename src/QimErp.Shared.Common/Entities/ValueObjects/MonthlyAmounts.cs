@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
-/// <summary>
-/// Value object representing monthly budget amounts (January through December).
-/// Provides fluent API for setting monthly amounts.
-/// </summary>
 public class MonthlyAmounts
 {
     public Money? January { get; set; }
@@ -19,7 +15,6 @@ public class MonthlyAmounts
     public Money? November { get; set; }
     public Money? December { get; set; }
 
-    // Constructors
     public MonthlyAmounts() { }
 
     public MonthlyAmounts(
@@ -41,14 +36,8 @@ public class MonthlyAmounts
         December = december;
     }
 
-    /// <summary>
-    /// Creates a new MonthlyAmounts instance.
-    /// </summary>
     public static MonthlyAmounts Create() => new();
 
-    /// <summary>
-    /// Sets the January amount.
-    /// </summary>
     public MonthlyAmounts InJanuary(Money amount)
     {
         if (amount == null)
@@ -60,9 +49,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the February amount.
-    /// </summary>
     public MonthlyAmounts InFebruary(Money amount)
     {
         if (amount == null)
@@ -74,9 +60,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the March amount.
-    /// </summary>
     public MonthlyAmounts InMarch(Money amount)
     {
         if (amount == null)
@@ -88,9 +71,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the April amount.
-    /// </summary>
     public MonthlyAmounts InApril(Money amount)
     {
         if (amount == null)
@@ -102,9 +82,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the May amount.
-    /// </summary>
     public MonthlyAmounts InMay(Money amount)
     {
         if (amount == null)
@@ -116,9 +93,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the June amount.
-    /// </summary>
     public MonthlyAmounts InJune(Money amount)
     {
         if (amount == null)
@@ -130,9 +104,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the July amount.
-    /// </summary>
     public MonthlyAmounts InJuly(Money amount)
     {
         if (amount == null)
@@ -144,9 +115,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the August amount.
-    /// </summary>
     public MonthlyAmounts InAugust(Money amount)
     {
         if (amount == null)
@@ -158,9 +126,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the September amount.
-    /// </summary>
     public MonthlyAmounts InSeptember(Money amount)
     {
         if (amount == null)
@@ -172,9 +137,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the October amount.
-    /// </summary>
     public MonthlyAmounts InOctober(Money amount)
     {
         if (amount == null)
@@ -186,9 +148,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the November amount.
-    /// </summary>
     public MonthlyAmounts InNovember(Money amount)
     {
         if (amount == null)
@@ -200,9 +159,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the December amount.
-    /// </summary>
     public MonthlyAmounts InDecember(Money amount)
     {
         if (amount == null)
@@ -214,9 +170,6 @@ public class MonthlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Gets the total of all monthly amounts.
-    /// </summary>
     public Money? GetTotal(string currencyCode)
     {
         var total = (January?.Amount ?? 0) + (February?.Amount ?? 0) + (March?.Amount ?? 0) +

@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Resolves the first matching update/delete workflow route from tenant configuration.
-/// No match means no workflow — there is no fallback code.
-/// </summary>
+/// <summary>First matching route wins; no match means no workflow (there is no fallback code).</summary>
 public static class WorkflowRouteResolver
 {
     public static WorkflowOperationRoute? ResolveUpdateRoute(

@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Survey events for cross-module communication.
-/// These events are consumed by other modules (e.g., Employee Engagement) without direct module references.
-/// </summary>
 public class SurveyCreatedEvent : DomainEvent
 {
     public Guid SurveyId { get; set; }

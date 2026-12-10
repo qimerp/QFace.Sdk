@@ -41,10 +41,7 @@ public enum WorkspaceLinkStatus
     Revoked
 }
 
-/// <summary>
-/// Accounting → Platform command for one workspace link. <see cref="TenantId"/> is the sending tenant from server context;
-/// Platform acts only on links where that tenant is the requester or the resolved target.
-/// </summary>
+/// <summary><see cref="TenantId"/> is the sending tenant from server context; Platform acts only on links where that tenant is the requester or the resolved target.</summary>
 public class WorkspaceLinkCommand
 {
     public string TenantId { get; set; } = string.Empty;
@@ -61,11 +58,7 @@ public class WorkspaceLinkCommand
     public string ActorUserId { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// Platform → Accounting status of one link as seen by <see cref="TenantId"/>. The counterparty's tenant id is set only once
-/// the link is accepted; before that an inbound row carries only the inviter's name and domain.
-/// On Status=Revoked consumers update only status, version and responded-at; other fields may be defaults.
-/// </summary>
+/// <summary>The counterparty's tenant id is set only once the link is accepted; on Status=Revoked consumers update only status, version and responded-at.</summary>
 public class WorkspaceLinkChanged
 {
     public string TenantId { get; set; } = string.Empty;
@@ -82,7 +75,6 @@ public class WorkspaceLinkChanged
     public long SourceVersion { get; set; }
 }
 
-/// <summary>Hosted by Platform on <see cref="WorkspaceLinkWorkflows.CommandTaskQueue"/>.</summary>
 [Workflow(WorkspaceLinkWorkflows.CommandWorkflowType)]
 public interface IWorkspaceLinkCommandWorkflow
 {
@@ -90,7 +82,6 @@ public interface IWorkspaceLinkCommandWorkflow
     Task RunAsync(WorkspaceLinkCommand command);
 }
 
-/// <summary>Started by Platform on <see cref="WorkspaceLinkWorkflows.SyncTaskQueue"/>, once per tenant that must see the change.</summary>
 [Workflow(WorkspaceLinkWorkflows.SyncWorkflowType)]
 public interface IWorkspaceLinkSyncWorkflow
 {
@@ -98,7 +89,6 @@ public interface IWorkspaceLinkSyncWorkflow
     Task RunAsync(WorkspaceLinkChanged change);
 }
 
-/// <summary>Hosted by Accounting on <see cref="WorkspaceLinkWorkflows.SyncTaskQueue"/>.</summary>
 public interface IWorkspaceLinkSyncActivity
 {
     [Activity(WorkspaceLinkWorkflows.SyncActivityName)]

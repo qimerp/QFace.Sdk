@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Activities.Leave;
 
-/// <summary>
-/// Payload for syncing an employee's latest performance OverallRating into Leave's local Employee snapshot.
-/// Fired by CoreHr.Performance; consumed by Leave's Temporal worker on qimerp-leave-performance-rating-sync.
-/// </summary>
 public class EmployeePerformanceRatingSyncRequest
 {
     public string TenantId { get; set; } = "";

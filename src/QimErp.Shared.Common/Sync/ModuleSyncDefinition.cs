@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>
-/// Canonical App Store module wiring: catalog slug, module key, setup steps, and install backfill steps.
-/// <c>SupportedCountryCodes</c> null means every country.
-/// </summary>
+/// <summary><c>SupportedCountryCodes</c> null means every country.</summary>
 public sealed record ModuleSyncDefinition(
     string ItemKey,
     string ModuleKey,

@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Base class for Employee entities across all modules.
-/// Contains common properties and methods shared by module-specific Employee entities.
-/// </summary>
 public abstract class EmployeeBase : GuidAuditableEntity
 {
     public string Code { get; protected set; } = string.Empty;
@@ -202,7 +198,7 @@ public abstract class EmployeeBase : GuidAuditableEntity
         return this;
     }
 
-    /// <summary>DATA-23: clear identifying fields; keep Id for decided-record integrity.</summary>
+    /// <summary>Clears identifying fields but keeps Id for decided-record integrity.</summary>
     public EmployeeBase Pseudonymise()
     {
         var label = $"Former employee {Id.ToString()[..8]}";

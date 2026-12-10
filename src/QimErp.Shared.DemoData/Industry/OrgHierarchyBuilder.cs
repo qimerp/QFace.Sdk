@@ -8,13 +8,6 @@ public static class OrgHierarchyBuilder
     private const int MinFanOut = 3;
     private const int MaxFanOut = 8;
 
-    /// <summary>
-    /// One curated org unit emitted by an industry profile's tier (Startup / SME /
-    /// Corporate / NonProfit). Carries the description / budget / cost-center / phone /
-    /// email metadata the UI surfaces. New fields default to empty so existing profile
-    /// constants compile while they're being migrated; the row factory falls back to
-    /// procedural defaults derived from headcount + the company TLD when blank.
-    /// </summary>
     public sealed record BaselineUnit(
         string Code,
         string Name,
@@ -81,8 +74,6 @@ public static class OrgHierarchyBuilder
                 var children = SubdivideNode(parent, rng).ToList();
                 if (children.Count == 0) continue;
 
-                // Once subdivided, the parent becomes a container with 0 direct headcount;
-                // the sum lives on its newly-emitted children.
                 var idx = nodes.FindIndex(n => n.Code == parent.Code);
                 nodes[idx] = parent with { TargetHeadcount = 0 };
                 nodes.AddRange(children);
@@ -107,11 +98,6 @@ public static class OrgHierarchyBuilder
         {
             var head = perChild + (i < remainder ? 1 : 0);
             var (suffix, label) = ChildLabel(parent.Kind, nextKind.Value, i);
-            // Children inherit the parent's description/budget/purpose so deep
-            // subdivisions never land with a "—" UI cell. Budget shrinks to the
-            // child's headcount share so the rollup stays sensible. Cost-center is
-            // suffixed so each child has a distinct one. Phone/email default to
-            // empty here; the row factory derives them from the workEmailDomain.
             var headcountShare = parent.TargetHeadcount > 0
                 ? (decimal)head / parent.TargetHeadcount
                 : 1m;
@@ -149,7 +135,7 @@ public static class OrgHierarchyBuilder
         _                     => null
     };
 
-    // 17 regions — every official Ghana region so a fan-out of 8 never repeats at one parent.
+    // Must hold more labels than MaxFanOut.
     private static readonly string[] RegionLabels =
     [
         "Greater Accra", "Ashanti", "Northern", "Western", "Western North",
@@ -157,8 +143,7 @@ public static class OrgHierarchyBuilder
         "Bono", "Bono East", "Ahafo", "North East", "Savannah", "Brong Ahafo"
     ];
 
-    // 25 area labels — geographic + functional. Spans north/south/east/west, urban/rural,
-    // commercial/industrial/residential so a corporate seed has variety at every level.
+    // Must hold more labels than MaxFanOut.
     private static readonly string[] AreaLabels =
     [
         "Central Area", "Northern Area", "Southern Area", "Eastern Area", "Western Area",
@@ -169,22 +154,16 @@ public static class OrgHierarchyBuilder
         "Diaspora Area", "Special Economic Area"
     ];
 
-    // 50 branch labels — Greater Accra suburbs + Kumasi suburbs + every regional capital
-    // + secondary towns. Path-uniqueness on the parent prefix means duplicates across
-    // industries are fine; duplicates *within one parent* are what we avoid here. Pool >
-    // MaxFanOut (8) by a wide margin.
+    // Must hold more labels than MaxFanOut.
     private static readonly string[] BranchLabels =
     [
-        // Greater Accra
         "Main Branch", "Tema Branch", "Spintex Branch", "Madina Branch", "Kasoa Branch",
         "East Legon Branch", "Osu Branch", "Lapaz Branch", "Achimota Branch",
         "Airport City Branch", "Ridge Branch", "Cantonments Branch", "Labone Branch",
         "Adenta Branch", "Ashaiman Branch", "Dansoman Branch", "Dome Branch",
         "Ashongman Branch", "Pokuase Branch", "Amasaman Branch",
-        // Ashanti
         "Adum Branch", "Kumasi Branch", "Asokwa Branch", "Bantama Branch", "Suame Branch",
         "Tafo Branch", "Manhyia Branch", "Obuasi Branch", "Ejisu Branch", "Konongo Branch",
-        // Other regional capitals
         "Takoradi Branch", "Tamale Branch", "Cape Coast Branch", "Sunyani Branch",
         "Ho Branch", "Koforidua Branch", "Wa Branch", "Bolgatanga Branch", "Sekondi Branch",
         "Techiman Branch", "Berekum Branch", "Bekwai Branch", "Mampong Branch",

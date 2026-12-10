@@ -20,7 +20,7 @@ internal sealed class WorkflowQueryClient(
             var result = await handle.QueryAsync<TResult>(queryName, Array.Empty<object?>());
 
             logger.LogDebug(
-                "[WorkflowQueryClient] Query executed. WorkflowId={WorkflowId}, Query={QueryName}",
+                "Query executed. WorkflowId={WorkflowId}, Query={QueryName}",
                 workflowId, queryName);
 
             return new WorkflowQueryResult<TResult>
@@ -32,7 +32,7 @@ internal sealed class WorkflowQueryClient(
         catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
         {
             logger.LogDebug(
-                "[WorkflowQueryClient] Workflow not found. WorkflowId={WorkflowId}, Query={QueryName}",
+                "Workflow not found. WorkflowId={WorkflowId}, Query={QueryName}",
                 workflowId, queryName);
 
             return new WorkflowQueryResult<TResult>
@@ -45,7 +45,7 @@ internal sealed class WorkflowQueryClient(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowQueryClient] Query failed. WorkflowId={WorkflowId}, Query={QueryName}",
+                "Query failed. WorkflowId={WorkflowId}, Query={QueryName}",
                 workflowId, queryName);
 
             return new WorkflowQueryResult<TResult>
@@ -73,7 +73,7 @@ internal sealed class WorkflowQueryClient(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowQueryClient] IsRunning check failed. WorkflowId={WorkflowId}", workflowId);
+                "IsRunning check failed. WorkflowId={WorkflowId}", workflowId);
             return false;
         }
     }

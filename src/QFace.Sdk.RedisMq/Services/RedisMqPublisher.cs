@@ -32,11 +32,11 @@ public class RedisMqPublisher : IRedisMqPublisher
                                 .GetAwaiter()
                                 .GetResult();
 
-                            _logger.LogDebug("[Redis] Found existing publisher actor");
+                            _logger.LogDebug("Found existing publisher actor");
                         }
                         catch
                         {
-                            _logger.LogError("[Redis] Publisher actor not found. Make sure UseRedisMqInApi has been called.");
+                            _logger.LogError("Publisher actor not found. Make sure UseRedisMqInApi has been called.");
                             return Task.FromResult(false);
                         }
                     }
@@ -51,7 +51,7 @@ public class RedisMqPublisher : IRedisMqPublisher
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[Redis] Failed to publish message to channel '{ChannelName}'", channelName);
+            _logger.LogError(ex, "Failed to publish message to channel '{ChannelName}'", channelName);
             return Task.FromResult(false);
         }
     }

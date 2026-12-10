@@ -132,10 +132,6 @@ public class ProjectDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Published when Project generates a bill for customer invoicing. AR consumes via
-/// <see cref="Activities.Operations.IProjectBillSyncWorkflow"/>.
-/// </summary>
 public class ProjectBillGeneratedEvent : DomainEvent
 {
     public Guid ProjectId { get; set; }

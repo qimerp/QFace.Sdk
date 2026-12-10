@@ -5,10 +5,7 @@ namespace QimErp.Shared.Common.Database.Configurations;
 public abstract class AuditableEntityConfiguration<TEntity> : IEntityTypeConfiguration<TEntity>
     where TEntity : AuditableEntity
 {
-    /// <summary>
-    /// When true, skips SDK indexes that are a leading prefix of another SDK index on the same table.
-    /// Changes the model, so the consumer must add a migration that drops them (by hand, CONCURRENTLY).
-    /// </summary>
+    /// <summary>When true, skips prefix-duplicate SDK indexes; changes the model, so consumers must add a migration that drops them (by hand, CONCURRENTLY).</summary>
     protected virtual bool OmitPrefixDuplicateIndexes => false;
 
     private protected virtual bool HasSdkIndexLedByDataStatus => false;

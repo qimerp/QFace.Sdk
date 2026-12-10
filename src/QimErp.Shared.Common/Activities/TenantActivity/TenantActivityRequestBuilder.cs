@@ -2,12 +2,6 @@ using QimErp.Shared.Common.Services.Auth;
 
 namespace QimErp.Shared.Common.Activities.TenantActivity;
 
-/// <summary>
-/// Factory helpers for <see cref="RecordTenantActivityRequest"/>.
-/// Call sites pass actor id, subject, and optional business <c>metadataJson</c> only — IAM enriches
-/// actor name/email/phone/picture at persist time and <see cref="Services.TenantActivity.TenantActivityRecorder"/>
-/// merges request context (IP, user agent, session id) from the current HTTP request.
-/// </summary>
 public static class TenantActivityRequestBuilder
 {
     public static RecordTenantActivityRequest ForEmployeeCreated(
@@ -61,7 +55,6 @@ public static class TenantActivityRequestBuilder
             correlationSuffix: $"employee-profile-picture-updated:{employeeId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
             pictureUrl: photoUrl);
 
-    // ── Department / Org Unit ──────────────────────────────────────────────
     public static RecordTenantActivityRequest ForDepartmentCreated(
         string tenantId, Guid unitId, string unitName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.DepartmentCreated,
@@ -83,7 +76,6 @@ public static class TenantActivityRequestBuilder
             "department", unitId, unitName, currentUser,
             correlationSuffix: $"department-deleted:{unitId:N}");
 
-    // ── Job Titles ─────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForJobTitleCreated(
         string tenantId, Guid jobTitleId, string jobTitleName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.JobTitleCreated,
@@ -105,7 +97,6 @@ public static class TenantActivityRequestBuilder
             "job-title", jobTitleId, jobTitleName, currentUser,
             correlationSuffix: $"job-title-deleted:{jobTitleId:N}");
 
-    // ── Leave ──────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForLeaveRequestSubmitted(
         string tenantId, Guid leaveRequestId, string employeeName, string leaveTypeName,
         Guid actorUserId) =>
@@ -138,7 +129,6 @@ public static class TenantActivityRequestBuilder
             "leave-request", leaveRequestId, employeeName, actorUserId,
             correlationSuffix: $"leave-cancelled:{leaveRequestId:N}");
 
-    // ── Offboarding ────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForOffboardingInitiated(
         string tenantId, Guid instanceId, string employeeName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.OffboardingInitiated,
@@ -167,7 +157,6 @@ public static class TenantActivityRequestBuilder
             "offboarding", instanceId, employeeName, currentUser,
             correlationSuffix: $"offboarding-completed:{instanceId:N}");
 
-    // ── Employee assignments ───────────────────────────────────────────────
     public static RecordTenantActivityRequest ForEmployeeJobTitleChanged(
         string tenantId, Guid employeeId, string employeeName, string jobTitleName,
         ICurrentUserService currentUser) =>
@@ -239,7 +228,6 @@ public static class TenantActivityRequestBuilder
             "employee", employeeId, employeeName, currentUser,
             correlationSuffix: $"employee-deleted:{employeeId:N}");
 
-    // ── Bulk operations (generic) ───────────────────────────────────────────
     public static RecordTenantActivityRequest ForBulkOperation(
         string tenantId, string operationLabel, int affectedCount, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.BulkOperation,
@@ -275,7 +263,6 @@ public static class TenantActivityRequestBuilder
             "bulk-operation", Guid.Empty, "appraisal-targets", currentUser,
             correlationSuffix: $"appraisal-targets-imported:{appraisalPeriodId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Employee records (certifications, dependants, documents, etc.) ─────
     public static RecordTenantActivityRequest ForEmployeeCertificationAdded(
         string tenantId, Guid employeeId, string employeeName, string certificationName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrEmployeeRecordActivityTypes.EmployeeCertificationAdded,
@@ -416,7 +403,6 @@ public static class TenantActivityRequestBuilder
             "employee", employeeId, employeeName, currentUser,
             correlationSuffix: $"org-chart-root-set:{employeeId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll (grade bulk) ───────────────────────────────────────────────
     public static RecordTenantActivityRequest ForGradeBulkAssigned(
         string tenantId, string gradeCode, int count, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Hr, PayrollActivityTypes.GradeBulkAssigned,
@@ -440,7 +426,6 @@ public static class TenantActivityRequestBuilder
             currentUser,
             correlationSuffix: $"employee-deactivated:{employeeId:N}");
 
-    // ── Employee Lifecycle ─────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForEmployeeActivated(
         string tenantId, Guid employeeId, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.EmployeeActivated,
@@ -448,7 +433,6 @@ public static class TenantActivityRequestBuilder
             "employee", employeeId, name, currentUser,
             correlationSuffix: $"employee-activated:{employeeId:N}");
 
-    // ── Rank ───────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForRankCreated(
         string tenantId, Guid id, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.RankCreated,
@@ -470,7 +454,6 @@ public static class TenantActivityRequestBuilder
             "rank", id, name, currentUser,
             correlationSuffix: $"rank-deleted:{id:N}");
 
-    // ── Station ────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForStationCreated(
         string tenantId, Guid id, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.StationCreated,
@@ -492,7 +475,6 @@ public static class TenantActivityRequestBuilder
             "station", id, name, currentUser,
             correlationSuffix: $"station-deleted:{id:N}");
 
-    // ── Job Status ─────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForJobStatusCreated(
         string tenantId, Guid id, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrActivityTypes.JobStatusCreated,
@@ -514,7 +496,6 @@ public static class TenantActivityRequestBuilder
             "job-status", id, name, currentUser,
             correlationSuffix: $"job-status-deleted:{id:N}");
 
-    // ── Onboarding ─────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForOnboardingStarted(
         string tenantId, Guid employeeId, string employeeName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrOnboardingActivityTypes.OnboardingStarted,
@@ -606,7 +587,6 @@ public static class TenantActivityRequestBuilder
             "onboarding-template", templateId, templateName, currentUser,
             correlationSuffix: $"onboarding-template-default-set:{templateId:N}");
 
-    // ── Performance ────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForPerformanceReviewCreated(
         string tenantId, Guid reviewId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrPerformanceActivityTypes.ReviewCreated,
@@ -793,7 +773,6 @@ public static class TenantActivityRequestBuilder
             "development-plan", planId, title, currentUser,
             correlationSuffix: $"development-plan-completed:{planId:N}");
 
-    // ── Performance: Competencies / Conversations / Strategic Framework / Templates ──
     public static RecordTenantActivityRequest ForCompetencyCreated(
         string tenantId, Guid competencyId, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrPerformanceActivityTypes.CompetencyCreated,
@@ -921,7 +900,6 @@ public static class TenantActivityRequestBuilder
             "performance-rating-scale", ratingScaleId, name, currentUser,
             correlationSuffix: $"performance-rating-scale-deleted:{ratingScaleId:N}");
 
-    // ── Talent ─────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForTalentReviewCreated(
         string tenantId, Guid reviewId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrTalentActivityTypes.TalentReviewCreated,
@@ -1091,7 +1069,6 @@ public static class TenantActivityRequestBuilder
             "talent-review-template", templateId, templateName, currentUser,
             correlationSuffix: $"talent-review-template-deactivated:{templateId:N}");
 
-    // ── Leave extras ───────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForTravelPermissionCreated(
         string tenantId, Guid permissionId, string summary, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Hr, HrLeaveActivityTypes.TravelPermissionCreated,
@@ -1151,7 +1128,6 @@ public static class TenantActivityRequestBuilder
             "leave-type", leaveTypeId, leaveTypeName, currentUser,
             correlationSuffix: $"leave-type-updated:{leaveTypeId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Recruitment ────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForApplicationSubmitted(
         string tenantId, Guid applicationId, string applicantName, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.ApplicationSubmitted,
@@ -1198,7 +1174,6 @@ public static class TenantActivityRequestBuilder
             "hire", hireId, candidateName, currentUser,
             correlationSuffix: $"candidate-hired:{hireId:N}");
 
-    // ── Recruitment: Applications / Candidates / Interviews (2026-07-14) ────
     public static RecordTenantActivityRequest ForApplicationStageMoved(
         string tenantId, Guid applicationId, string applicantName, string stage, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.ApplicationStageMoved,
@@ -1226,7 +1201,6 @@ public static class TenantActivityRequestBuilder
             summary, "interview", interviewId, summary, currentUser,
             correlationSuffix: $"interview-scheduled:{interviewId:N}");
 
-    // ── Recruitment: Job Requisitions ────────────────────────────────────────
     public static RecordTenantActivityRequest ForJobRequisitionCreated(
         string tenantId, Guid requisitionId, string requisitionTitle, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.JobRequisitionCreated,
@@ -1261,7 +1235,6 @@ public static class TenantActivityRequestBuilder
             "job-requisition", requisitionId, requisitionTitle, actorUserId,
             correlationSuffix: $"job-requisition-rejected:{requisitionId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Recruitment: Jobs ─────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForJobCreated(
         string tenantId, Guid jobId, string jobTitle, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.JobCreated,
@@ -1297,7 +1270,6 @@ public static class TenantActivityRequestBuilder
             "job", jobId, jobTitle, currentUser,
             correlationSuffix: $"job-posting-channel-added:{jobId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Recruitment: Offers / Scorecards ──────────────────────────────────────
     public static RecordTenantActivityRequest ForOfferCreated(
         string tenantId, Guid offerId, string applicantName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.OfferCreated,
@@ -1311,7 +1283,6 @@ public static class TenantActivityRequestBuilder
             summary, "scorecard", scorecardId, summary, actorUserId,
             correlationSuffix: $"scorecard-created:{scorecardId:N}");
 
-    // ── Recruitment: Screening Rules ───────────────────────────────────────────
     public static RecordTenantActivityRequest ForScreeningRuleCreated(
         string tenantId, Guid ruleId, string ruleName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrRecruitmentActivityTypes.ScreeningRuleCreated,
@@ -1348,7 +1319,6 @@ public static class TenantActivityRequestBuilder
             "screening-rule", ruleId, ruleName, currentUser,
             correlationSuffix: $"screening-rule-duplicated:{ruleId:N}");
 
-    // ── Employee Engagement: Disciplinary cases ─────────────────────────────
     public static RecordTenantActivityRequest ForDisciplinaryCaseCreated(
         string tenantId, Guid caseId, string caseCode, string employeeName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrEngagementActivityTypes.DisciplinaryCaseCreated,
@@ -1419,7 +1389,6 @@ public static class TenantActivityRequestBuilder
             "disciplinary-case", caseId, employeeName, currentUser,
             correlationSuffix: $"disciplinary-case-hearing-audio-uploaded:{caseId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Employee Engagement: Wellbeing ──────────────────────────────────────
     public static RecordTenantActivityRequest ForRecognitionCreated(
         string tenantId, Guid recognitionId, string toEmployeeName, string fromEmployeeName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrEngagementActivityTypes.RecognitionCreated,
@@ -1427,7 +1396,6 @@ public static class TenantActivityRequestBuilder
             "recognition", recognitionId, toEmployeeName, currentUser,
             correlationSuffix: $"recognition-created:{recognitionId:N}");
 
-    // ── Employee Engagement: Health ─────────────────────────────────────────
     public static RecordTenantActivityRequest ForHealthIssueCreated(
         string tenantId, Guid healthIssueId, string caseCode, string employeeName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrEngagementActivityTypes.HealthIssueCreated,
@@ -1435,7 +1403,6 @@ public static class TenantActivityRequestBuilder
             "health-issue", healthIssueId, employeeName, currentUser,
             correlationSuffix: $"health-issue-created:{healthIssueId:N}");
 
-    // ── Surveys ──────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForSurveyCreated(
         string tenantId, Guid surveyId, string title, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, SurveyActivityTypes.SurveyCreated,
@@ -1569,7 +1536,6 @@ public static class TenantActivityRequestBuilder
             "surveys-bulk-operation", Guid.Empty, operationLabel, currentUser,
             correlationSuffix: $"surveys-bulk-operated:{operationLabel.ToLowerInvariant()}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Benefit: Accommodations ─────────────────────────────────────────────
     public static RecordTenantActivityRequest ForAccommodationCreated(
         string tenantId, Guid accommodationId, string accommodationCode, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, BenefitActivityTypes.AccommodationCreated,
@@ -1815,7 +1781,6 @@ public static class TenantActivityRequestBuilder
             "waiting-list-entry", waitingListId, waitingListCode, currentUser,
             correlationSuffix: $"waiting-list-entry-added:{waitingListId:N}");
 
-    // ── Learning ───────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForCourseCreated(
         string tenantId, Guid courseId, string courseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CourseCreated,
@@ -1921,7 +1886,6 @@ public static class TenantActivityRequestBuilder
             summary, "professional-subscription", subscriptionId, summary, currentUser,
             correlationSuffix: $"professional-subscription-marked-paid:{subscriptionId:N}");
 
-    // ── Learning: Courses ────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForCourseUpdated(
         string tenantId, Guid courseId, string courseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CourseUpdated,
@@ -1957,7 +1921,6 @@ public static class TenantActivityRequestBuilder
             "course", newCourseId, newCourseName, currentUser,
             correlationSuffix: $"course-duplicated:{newCourseId:N}");
 
-    // ── Learning: Assessments ────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForAssessmentQuestionAdded(
         string tenantId, Guid questionId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.AssessmentQuestionAdded,
@@ -1983,14 +1946,12 @@ public static class TenantActivityRequestBuilder
             summary, "assessment-attempt", attemptId, summary, currentUser,
             correlationSuffix: $"assessment-attempt-submitted:{attemptId:N}");
 
-    // ── Learning: Certificates ───────────────────────────────────────────────
     public static RecordTenantActivityRequest ForCertificateRevoked(
         string tenantId, Guid certificateId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CertificateRevoked,
             summary, "certificate", certificateId, summary, currentUser,
             correlationSuffix: $"certificate-revoked:{certificateId:N}");
 
-    // ── Learning: Content management ─────────────────────────────────────────
     public static RecordTenantActivityRequest ForCourseContentAdded(
         string tenantId, Guid contentId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CourseContentAdded,
@@ -2027,14 +1988,12 @@ public static class TenantActivityRequestBuilder
             summary, "course-module", moduleId, summary, currentUser,
             correlationSuffix: $"course-module-updated:{moduleId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Learning: Enrollments ────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForEnrollmentStarted(
         string tenantId, Guid enrollmentId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.EnrollmentStarted,
             summary, "enrollment", enrollmentId, summary, currentUser,
             correlationSuffix: $"enrollment-started:{enrollmentId:N}");
 
-    // ── Learning: Learning paths ─────────────────────────────────────────────
     public static RecordTenantActivityRequest ForLearningPathCreated(
         string tenantId, Guid learningPathId, string title, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.LearningPathCreated,
@@ -2056,7 +2015,6 @@ public static class TenantActivityRequestBuilder
             "learning-path", learningPathId, title, currentUser,
             correlationSuffix: $"learning-path-updated:{learningPathId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Learning: Progress tracking ──────────────────────────────────────────
     public static RecordTenantActivityRequest ForCourseContentProgressCompleted(
         string tenantId, Guid progressId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CourseContentProgressCompleted,
@@ -2081,7 +2039,6 @@ public static class TenantActivityRequestBuilder
             summary, "quiz", quizId, summary, currentUser,
             correlationSuffix: $"quiz-completed:{attemptId:N}");
 
-    // ── Learning: Recommendations ────────────────────────────────────────────
     public static RecordTenantActivityRequest ForCourseRecommendationAccepted(
         string tenantId, Guid recommendationId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.CourseRecommendationAccepted,
@@ -2101,7 +2058,6 @@ public static class TenantActivityRequestBuilder
             "employee", employeeId, employeeName, currentUser,
             correlationSuffix: $"course-recommendations-generated:{employeeId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Learning: Skills ──────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForEmployeeSkillAdded(
         string tenantId, Guid employeeSkillId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrLearningActivityTypes.EmployeeSkillAdded,
@@ -2135,7 +2091,6 @@ public static class TenantActivityRequestBuilder
             "skill", skillId, name, currentUser,
             correlationSuffix: $"skill-updated:{skillId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── News ───────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForNewsCreated(
         string tenantId, Guid newsId, string title, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Hr, HrNewsActivityTypes.NewsCreated,
@@ -2182,7 +2137,6 @@ public static class TenantActivityRequestBuilder
             summary, "news-contribution", contributionId, summary, currentUser,
             correlationSuffix: $"news-contribution-deleted:{contributionId:N}");
 
-    // ── Payroll ────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForPayRunCreated(
         string tenantId, Guid payRunId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayRunCreated,
@@ -2334,9 +2288,6 @@ public static class TenantActivityRequestBuilder
             "grade", Guid.Empty, gradeCode, currentUser,
             correlationSuffix: $"grade-salary-steps-upserted:{gradeCode}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll: explicit-actor (Guid) overloads for Temporal activities ────
-    // These mirror existing ICurrentUserService overloads above but accept a raw actor id,
-    // for call sites inside Temporal activities that have no HTTP/ICurrentUserService context.
     public static RecordTenantActivityRequest ForPayRunProcessed(
         string tenantId, Guid payRunId, string summary, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayRunProcessed,
@@ -2421,7 +2372,6 @@ public static class TenantActivityRequestBuilder
             summary, "employee", employeeId, summary, actorUserId,
             correlationSuffix: $"deduction-assigned:{employeeId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll: Pay runs / payslips / payroll items ────────────────────────
     public static RecordTenantActivityRequest ForPayRunUpdated(
         string tenantId, Guid payRunId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayRunUpdated,
@@ -2497,7 +2447,6 @@ public static class TenantActivityRequestBuilder
             summary, "payroll-item", itemId, summary, currentUser,
             correlationSuffix: $"payroll-item-marked-as-paid:{itemId:N}");
 
-    // ── Payroll: Accrual runs / statutory submissions ───────────────────────
     public static RecordTenantActivityRequest ForPayrollAccrualRunCreated(
         string tenantId, Guid runId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayrollAccrualRunCreated,
@@ -2522,7 +2471,6 @@ public static class TenantActivityRequestBuilder
             summary, "statutory-submission", submissionId, summary, currentUser,
             correlationSuffix: $"statutory-filing-submitted-for-approval:{submissionId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll: Claims / advances / loans ──────────────────────────────────
     public static RecordTenantActivityRequest ForClaimDocumentCreated(
         string tenantId, Guid documentId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.ClaimDocumentCreated,
@@ -2589,7 +2537,6 @@ public static class TenantActivityRequestBuilder
             summary, "loan-repayment", repaymentId, summary, currentUser,
             correlationSuffix: $"loan-repayment-paid:{repaymentId:N}");
 
-    // ── Payroll: Overtime / adjustments ──────────────────────────────────────
     public static RecordTenantActivityRequest ForOvertimeCreated(
         string tenantId, Guid overtimeId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.OvertimeCreated,
@@ -2615,7 +2562,6 @@ public static class TenantActivityRequestBuilder
             summary, "payroll-adjustment", adjustmentId, summary, actorUserId,
             correlationSuffix: $"payroll-adjustment-created:{adjustmentId:N}");
 
-    // ── Payroll: Allowances / deductions ──────────────────────────────────────
     public static RecordTenantActivityRequest ForAllowanceActivated(
         string tenantId, Guid allowanceId, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.AllowanceActivated,
@@ -2702,7 +2648,6 @@ public static class TenantActivityRequestBuilder
             summary, "deduction-assignment", assignmentId, summary, actorUserId,
             correlationSuffix: $"deduction-assignment-ended:{assignmentId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll: Salary structures / components / grades ────────────────────
     public static RecordTenantActivityRequest ForSalaryComponentCreated(
         string tenantId, Guid componentId, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.SalaryComponentCreated,
@@ -2775,7 +2720,6 @@ public static class TenantActivityRequestBuilder
             "grade", gradeId, name, currentUser,
             correlationSuffix: $"grade-deleted:{gradeId:N}");
 
-    // ── Payroll: Bulk assignments ─────────────────────────────────────────────
     public static RecordTenantActivityRequest ForSalaryComponentsBulkAssigned(
         string tenantId, int mergedCount, int createdCount, int skippedCount, int failedCount,
         ICurrentUserService currentUser) =>
@@ -2794,7 +2738,6 @@ public static class TenantActivityRequestBuilder
             correlationSuffix: $"grade-notch-bulk-assigned:{gradeCode}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
             metadataJson: $$"""{"created":{{createdCount}},"skipped":{{skippedCount}},"failed":{{failedCount}}}""");
 
-    // ── Payroll: Payroll groups ───────────────────────────────────────────────
     public static RecordTenantActivityRequest ForPayrollGroupCreated(
         string tenantId, Guid groupId, string name, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayrollGroupCreated,
@@ -2842,7 +2785,6 @@ public static class TenantActivityRequestBuilder
             summary, "payroll-group", groupId, summary, currentUser,
             correlationSuffix: $"payroll-group-member-removed:{groupId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Payroll: Tax documents / configuration ──────────────────────────────
     public static RecordTenantActivityRequest ForTaxDocumentCreated(
         string tenantId, Guid documentId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.TaxDocumentCreated,
@@ -2925,7 +2867,6 @@ public static class TenantActivityRequestBuilder
             "tax-configuration", configId, code, currentUser,
             correlationSuffix: $"tax-configuration-deleted:{configId:N}");
 
-    // ── Payroll: Direct deposit / mobile money ───────────────────────────────
     public static RecordTenantActivityRequest ForDirectDepositAccountCreated(
         string tenantId, Guid accountId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.DirectDepositAccountCreated,
@@ -2962,7 +2903,6 @@ public static class TenantActivityRequestBuilder
             summary, "mobile-money-account", accountId, summary, currentUser,
             correlationSuffix: $"mobile-money-account-deleted:{accountId:N}");
 
-    // ── Payroll: SSNIT / statutory submissions ───────────────────────────────
     public static RecordTenantActivityRequest ForSsnitConfigurationCreated(
         string tenantId, Guid configId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.SsnitConfigurationCreated,
@@ -2995,7 +2935,6 @@ public static class TenantActivityRequestBuilder
             correlationSuffix: $"statutory-submissions-bulk-filed:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
             metadataJson: $$"""{"filedCount":{{filedCount}},"alreadyFiledCount":{{alreadyFiledCount}}}""");
 
-    // ── Payroll: Payroll schedules ────────────────────────────────────────────
     public static RecordTenantActivityRequest ForPayrollScheduleCreated(
         string tenantId, Guid scheduleId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.PayrollScheduleCreated,
@@ -3008,7 +2947,6 @@ public static class TenantActivityRequestBuilder
             summary, "payroll-schedule", scheduleId, summary, currentUser,
             correlationSuffix: $"payroll-schedule-activated:{scheduleId:N}");
 
-    // ── Payroll: Provident fund (system/bulk) ────────────────────────────────
     public static RecordTenantActivityRequest ForProvidentFundContributionsBulkProcessed(
         string tenantId, int count, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Payroll, PayrollActivityTypes.ProvidentFundContributionsBulkProcessed,
@@ -3030,7 +2968,6 @@ public static class TenantActivityRequestBuilder
             "provident-fund", Guid.Empty, "provident-fund-arrears-bulk-applied", actorUserId,
             correlationSuffix: $"provident-fund-arrears-bulk-applied:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Platform Workflow ──────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForWorkflowConfigCreated(
         string tenantId, Guid configId, string summary, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Platform, PlatformWorkflowActivityTypes.WorkflowConfigCreated,
@@ -3098,7 +3035,6 @@ public static class TenantActivityRequestBuilder
             "workflow-template", Guid.Empty, workflowCode, currentUser,
             correlationSuffix: $"employee-create-workflow-synced:{tenantId}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Platform Notifications (plugin settings) ───────────────────────────
     public static RecordTenantActivityRequest ForChatNotifySettingsUpdated(
         string tenantId, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Platform, PlatformNotificationActivityTypes.ChatNotifySettingsUpdated,
@@ -3127,7 +3063,6 @@ public static class TenantActivityRequestBuilder
             "notification-settings", Guid.Empty, "webhook-notify", currentUser,
             correlationSuffix: $"webhook-notify-settings-updated:{tenantId}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── IAM ────────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForUserCreated(
         string tenantId, Guid userId, string userName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.UserCreated,
@@ -3135,11 +3070,6 @@ public static class TenantActivityRequestBuilder
             "user", userId, userName, currentUser,
             correlationSuffix: $"user-created:{userId:N}");
 
-    /// <summary>
-    /// Explicit-actor overload for admin-invite flows that resolve the inviting admin
-    /// (e.g. <c>tenantAdmin.Id</c>) directly and don't have <see cref="ICurrentUserService"/>
-    /// in scope.
-    /// </summary>
     public static RecordTenantActivityRequest ForUserCreated(
         string tenantId, Guid userId, string userName, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.UserCreated,
@@ -3168,10 +3098,6 @@ public static class TenantActivityRequestBuilder
             "user", userId, userName, currentUser,
             correlationSuffix: $"user-password-reset:{userId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    /// <summary>
-    /// Anonymous/token-based reset (e.g. "forgot password" email flow) — no
-    /// <see cref="ICurrentUserService"/> context exists since no one is authenticated yet.
-    /// </summary>
     public static RecordTenantActivityRequest ForUserPasswordReset(
         string tenantId, Guid userId, string userName) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.UserPasswordReset,
@@ -3257,7 +3183,6 @@ public static class TenantActivityRequestBuilder
             "tenant", Guid.Empty, tenantName, currentUser,
             correlationSuffix: $"tenant-subscription-updated:{tenantId}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── IAM: Lookups (database-types, billing-cycles, company-types, etc.) ────
     public static RecordTenantActivityRequest ForLookupCreated(
         string tenantId, Guid lookupId, string lookupName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.LookupCreated,
@@ -3279,7 +3204,6 @@ public static class TenantActivityRequestBuilder
             "lookup", lookupId, lookupName, currentUser,
             correlationSuffix: $"lookup-deleted:{lookupId:N}");
 
-    // ── IAM: App Store ──────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForAppStoreItemInstalled(
         string tenantId, string itemKey, string itemName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.AppStoreItemInstalled,
@@ -3294,7 +3218,6 @@ public static class TenantActivityRequestBuilder
             "app-store-item", Guid.Empty, itemKey, currentUser,
             correlationSuffix: $"app-store-item-uninstalled:{itemKey}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── IAM: Tenant reference — currencies ──────────────────────────────────
     public static RecordTenantActivityRequest ForTenantCurrencyCreated(
         string tenantId, Guid currencyId, string currencyCode, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.TenantCurrencyCreated,
@@ -3316,7 +3239,6 @@ public static class TenantActivityRequestBuilder
             "tenant-currency", currencyId, currencyCode, currentUser,
             correlationSuffix: $"tenant-currency-deleted:{currencyId:N}");
 
-    // ── IAM: Tenant reference — exchange rates ──────────────────────────────
     public static RecordTenantActivityRequest ForTenantExchangeRateCreated(
         string tenantId, Guid rateId, string label, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.TenantExchangeRateCreated,
@@ -3338,7 +3260,6 @@ public static class TenantActivityRequestBuilder
             "tenant-exchange-rate", rateId, label, currentUser,
             correlationSuffix: $"tenant-exchange-rate-deleted:{rateId:N}");
 
-    // ── IAM: Tenant reference — holidays ─────────────────────────────────────
     public static RecordTenantActivityRequest ForTenantHolidayCreated(
         string tenantId, Guid holidayId, string holidayName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.TenantHolidayCreated,
@@ -3360,7 +3281,6 @@ public static class TenantActivityRequestBuilder
             "tenant-holiday", holidayId, holidayName, currentUser,
             correlationSuffix: $"tenant-holiday-deleted:{holidayId:N}");
 
-    // ── IAM: Tenant reference — banks ────────────────────────────────────────
     public static RecordTenantActivityRequest ForTenantBankCreated(
         string tenantId, Guid bankId, string bankName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.TenantBankCreated,
@@ -3382,7 +3302,6 @@ public static class TenantActivityRequestBuilder
             "tenant-bank", bankId, bankName, currentUser,
             correlationSuffix: $"tenant-bank-deleted:{bankId:N}");
 
-    // ── IAM: RBAC permissions catalog ────────────────────────────────────────
     public static RecordTenantActivityRequest ForPermissionCreated(
         string tenantId, Guid permissionId, string permissionCode, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.PermissionCreated,
@@ -3404,7 +3323,6 @@ public static class TenantActivityRequestBuilder
             "permission", permissionId, permissionCode, currentUser,
             correlationSuffix: $"permission-deleted:{permissionId:N}");
 
-    // ── IAM: Account activation (first-time, self) ───────────────────────────
     public static RecordTenantActivityRequest ForAccountActivated(
         string tenantId, Guid userId, string userLabel, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.AccountActivated,
@@ -3412,12 +3330,6 @@ public static class TenantActivityRequestBuilder
             "user", userId, userLabel, actorUserId,
             correlationSuffix: $"account-activated:{userId:N}");
 
-    // ── IAM: Tenant subscriptions ─────────────────────────────────────────────
-    /// <summary>
-    /// Explicit-actor overload — <c>CreateSubscriptionRequest</c> already threads
-    /// <c>UserId</c>/<c>UserEmail</c>/<c>UserName</c> through from the HTTP layer, so the
-    /// service records with those rather than resolving <see cref="ICurrentUserService"/> again.
-    /// </summary>
     public static RecordTenantActivityRequest ForSubscriptionCreated(
         string tenantId, Guid subscriptionId, string planName, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Iam, IamActivityTypes.SubscriptionCreated,
@@ -3467,7 +3379,6 @@ public static class TenantActivityRequestBuilder
             "subscription", subscriptionId, planName, currentUser,
             correlationSuffix: $"subscription-payment-verified:{subscriptionId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Auth ───────────────────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForAuthLoginSuccess(
         string tenantId, Guid userId, string userLabel) =>
         Build(tenantId, TenantActivityModules.Auth, AuthActivityTypes.LoginSuccess,
@@ -3577,10 +3488,6 @@ public static class TenantActivityRequestBuilder
             "user", userId, userLabel, currentUser,
             correlationSuffix: $"sessions-revoked-all:{userId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    /// <summary>
-    /// Explicit-actor overload for the forced-logout token-revocation path (no
-    /// <see cref="ICurrentUserService"/> in scope — the user is resolved by username).
-    /// </summary>
     public static RecordTenantActivityRequest ForSessionsRevokedAll(
         string tenantId, Guid userId, string userLabel, int revokedCount, Guid actorUserId) =>
         Build(tenantId, TenantActivityModules.Auth, AuthActivityTypes.SessionsRevokedAll,
@@ -3595,7 +3502,6 @@ public static class TenantActivityRequestBuilder
             "user", userId, userLabel, currentUser,
             correlationSuffix: $"user-password-changed:{userId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
-    // ── Operations · Inventory ──────────────────────────────────────────────
     public static RecordTenantActivityRequest ForProductCreated(
         string tenantId, Guid productId, string productName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsInventoryActivityTypes.ProductCreated,
@@ -3617,8 +3523,6 @@ public static class TenantActivityRequestBuilder
             "product", productId, productName, currentUser,
             correlationSuffix: $"product-deleted:{productId:N}");
 
-    // Warehouse.Id is a long (not a Guid), so the subject id is left empty and the
-    // warehouse id travels in metadataJson; the warehouse name is the subject label.
     public static RecordTenantActivityRequest ForWarehouseCreated(
         string tenantId, long warehouseId, string warehouseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsInventoryActivityTypes.WarehouseCreated,
@@ -3674,7 +3578,6 @@ public static class TenantActivityRequestBuilder
             correlationSuffix: $"stock-transfer-created:{stockTransferId:N}",
             metadataJson: $$"""{"lineCount":{{lineCount}}}""");
 
-    // ── Operations · Project ─────────────────────────────────────────────────
     public static RecordTenantActivityRequest ForProjectCreated(
         string tenantId, Guid projectId, string projectName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsProjectActivityTypes.ProjectCreated,
@@ -3822,11 +3725,6 @@ public static class TenantActivityRequestBuilder
             "project-bill", billId, projectName, currentUser,
             correlationSuffix: $"project-bill-generated:{billId:N}");
 
-    /// <summary>
-    /// Convenience overload for the common HTTP-request case — extracts the actor id from
-    /// the current claims principal. Actor name/picture are no longer resolved here: IAM
-    /// looks them up (cache-first, keyed by actor id) right before persisting.
-    /// </summary>
     private static RecordTenantActivityRequest Build(
         string tenantId,
         string module,
@@ -3848,13 +3746,7 @@ public static class TenantActivityRequestBuilder
             actorUserId, correlationSuffix, metadataJson, pictureUrl);
     }
 
-    /// <summary>
-    /// Base builder for call sites that only have a raw actor id in scope (no
-    /// <see cref="ICurrentUserService"/> available, e.g. an actor acting on behalf of
-    /// someone else). <paramref name="pictureUrl"/> is an explicit override reserved for
-    /// events about a picture/logo itself changing — everyday events leave it null and get
-    /// the actor's own picture filled in by IAM at persist time.
-    /// </summary>
+    /// <summary>Leave pictureUrl null unless the event is about a picture or logo changing; IAM fills in the actor's picture at persist time.</summary>
     private static RecordTenantActivityRequest Build(
         string tenantId,
         string module,

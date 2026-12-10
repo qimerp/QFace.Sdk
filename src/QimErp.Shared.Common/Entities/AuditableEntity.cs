@@ -23,40 +23,29 @@ public abstract class WorkflowBaseAuditableEntity<T> : WorkflowEnabledEntity whe
 
 public abstract class AuditableEntity
 {
-    // Domain Events Collection
     private readonly List<IDomainEvent> _domainEvents = [];
 
-    /// <summary>
-    /// Gets the domain events for this entity (read-only)
-    /// </summary>
     public IReadOnlyList<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
     
     public string ReferenceNumber { get; set; } = string.Empty;
 
-    // Tenant Information
     public string TenantId { get; set; } = string.Empty;
 
-    /// <summary>
-    /// "" means tenant-shared (readable from every company); never null. Distinct from
-    /// <c>Tenant.Company</c> / the <c>companyName</c> claim, which name the tenant itself.
-    /// </summary>
+    /// <summary>"" means tenant-shared (readable from every company); never null.</summary>
     public string CompanyId { get; set; } = string.Empty;
 
     public long Version { get; private set; } = 1;
 
-    // Created Information
     public string CreatedByUserId { get; private set; } = string.Empty;
     public string CreatedByEmail { get; private set; } = string.Empty;
     public string CreatedByName { get; set; } = string.Empty;
     public DateTime Created { get; private set; }
 
-    // Last Modified Information
     public string LastModifiedByUserId { get; private set; } = string.Empty;
     public string LastModifiedByEmail { get; private set; } = string.Empty;
     public string LastModifiedByName { get; private set; } = string.Empty;
     public DateTime? LastModified { get; private set; }
 
-    // Data Status Information
     public DataState? DataStatus { get; private set; }
     public DataState? PreviousDataStatus { get; private set; } // Tracks previous state
     public Dictionary<string, string>? CustomFields { get; set; }
@@ -72,11 +61,9 @@ public abstract class AuditableEntity
 
     public string? EntityStatusName => DataStatus?.ToString();
 
-    // Computed Properties
     public bool IsNewEntry => CreatedByUserId.IsEmpty();
     public bool IsEditMode => !IsNewEntry;
 
-    // Other Properties
     public string OtherProperty { get; private set; } = string.Empty;
     public string OtherProperty1 { get; private set; } = string.Empty;
     public bool IsGlobal { get; private set; }
@@ -85,17 +72,11 @@ public abstract class AuditableEntity
     public string EntityStatusCreatedDate => EntityStatusCreated?.Humanize() ?? string.Empty;
     public string EntityStatusLastModifiedDate => EntityStatusLastModified?.Humanize() ?? string.Empty;
 
-    /// <summary>
-    /// Add a domain event to be published when the entity is saved
-    /// </summary>
     public void AddDomainEvent(IDomainEvent domainEvent)
     {
         _domainEvents.Add(domainEvent);
     }
 
-    /// <summary>
-    /// Remove a specific domain event
-    /// </summary>
     public void RemoveDomainEvent(IDomainEvent domainEvent)
     {
         _domainEvents.Remove(domainEvent);
@@ -107,17 +88,11 @@ public abstract class AuditableEntity
         return items;
     }
 
-    /// <summary>
-    /// Clear all domain events (typically called after publishing)
-    /// </summary>
     public void ClearDomainEvents()
     {
         _domainEvents.Clear();
     }
 
-    /// <summary>
-    /// Check if entity has pending domain events
-    /// </summary>
     public bool HasDomainEvents => _domainEvents.Count > 0;
 
     public AuditableEntity OnCreate(string userId, string email, string name)
@@ -187,7 +162,6 @@ public abstract class AuditableEntity
             PreviousDataStatus = DataStatus;
             DataStatus = newState;
 
-            // Automatically set status modification metadata
             EntityStatusLastModified = DateTime.UtcNow;
         }
 
@@ -247,7 +221,6 @@ public abstract class AuditableEntity
     {
         DataStatus = DataState.Deactivate;
         
-        // If this is a workflow-enabled entity, also set workflow status to cancelled
         if (this is WorkflowEnabledEntity workflowEntity)
         {
             workflowEntity.WorkflowStatus = WorkflowStatus.Cancelled;

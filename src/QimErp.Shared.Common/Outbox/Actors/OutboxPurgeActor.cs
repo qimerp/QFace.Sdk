@@ -5,9 +5,6 @@ using Microsoft.Extensions.Options;
 
 namespace QimErp.Shared.Common.Outbox.Actors;
 
-/// <summary>
-/// Periodically deletes processed outbox rows past <see cref="OutboxOptions.ProcessedRetention"/>.
-/// </summary>
 internal sealed class OutboxPurgeActor : ReceiveActor, IWithTimers
 {
     private static readonly TimeSpan InitialDelay = TimeSpan.FromMinutes(1);

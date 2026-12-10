@@ -4,9 +4,6 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// Google Gemini embedding provider using REST embedContent API
-/// </summary>
 public class GoogleGeminiEmbeddingProvider : IEmbeddingProvider
 {
     private readonly IAIOptionsProvider _optionsProvider;

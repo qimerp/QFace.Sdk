@@ -27,9 +27,7 @@ public static class GhanaFakerExtensions
 
     private static readonly PhoneNumbers.PhoneNumberUtil _phoneUtil = PhoneNumbers.PhoneNumberUtil.GetInstance();
 
-    // Phones must pass libphonenumber Ghana validation, since the consumer entity
-    // layer normalises through the same library and silently drops anything that
-    // doesn't parse. Retry up to 8 times before falling back to a known-good MTN canary.
+    // Must pass libphonenumber Ghana validation; the entity layer silently drops numbers that don't parse.
     public static string GhanaPhone(this Faker f, GhanaData.GhanaTelecom.Carrier? carrier = null)
     {
         for (var attempt = 0; attempt < 8; attempt++)
@@ -136,8 +134,6 @@ public static class GhanaFakerExtensions
         return distribution[^1].Value;
     }
 
-    // Bogus's Randomizer.ListItem wants IList<T>; our data exposes IReadOnlyList<T>.
-    // Cache the materialised list per source so we don't allocate on every pick.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> _listCache = new();
 
     private static IList<T> AsList<T>(this IReadOnlyList<T> source)

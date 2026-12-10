@@ -2,12 +2,7 @@ using QimErp.Shared.Common.Services.MultiTenancy;
 
 namespace QimErp.Shared.Common.Services;
 
-/// <summary>
-/// Process-local write target for the company stamp in
-/// <see cref="QimErp.Shared.Common.Interceptors.AuditEntitySaveChangesInterceptor"/>.
-/// Used by Temporal activities, background jobs and seeders, where no request-scoped
-/// company selection exists.
-/// </summary>
+/// <summary>Company stamp override for Temporal activities, background jobs and seeders that have no request-scoped company.</summary>
 public static class CompanyStampScope
 {
     private static readonly AsyncLocal<string?> Override = new();
@@ -26,10 +21,6 @@ public static class CompanyStampScope
         return true;
     }
 
-    /// <summary>
-    /// Enter an override scope on the current async flow. Dispose to restore
-    /// the previous value (re-entrant safe).
-    /// </summary>
     public static IDisposable Enter(string companyId)
     {
         var previous = Override.Value;
@@ -40,11 +31,7 @@ public static class CompanyStampScope
     /// <summary>Stamp <c>""</c> — reference and lookup seeding that is genuinely tenant-wide.</summary>
     public static IDisposable EnterShared() => Enter(string.Empty);
 
-    /// <summary>
-    /// Tenant-shared stamp for a caller whose scope really does cover the whole tenant.
-    /// A caller holding a company list but no active selection is refused: the row would otherwise
-    /// be served to every company in the tenant, including ones outside that caller's claim.
-    /// </summary>
+    /// <summary>Refuses a caller holding a company list with no active selection; the row would otherwise be served to every company in the tenant.</summary>
     public static IDisposable EnterSharedAsTenantWideWriter(string subject)
     {
         var scope = CompanyContext.CurrentScope;

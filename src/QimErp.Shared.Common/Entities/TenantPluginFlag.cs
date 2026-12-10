@@ -1,13 +1,6 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// One row per (tenant, plugin) — tracks whether an App Store plugin's capability is currently
-/// enabled inside the owning module. Lives on the base <c>ApplicationDbContext</c> (same as
-/// <see cref="AppSetting"/>) so every module gets it for free instead of each owning module
-/// (Payroll, Leave, CoreHr, Workflow, ...) rolling its own copy. Toggled by that module's own
-/// idempotent Enable/Disable Temporal activity, dispatched from IAM.Core's App Store install
-/// and uninstall workflows.
-/// </summary>
+/// <summary>One row per (tenant, plugin); toggled only by the owning module's Enable/Disable Temporal activity.</summary>
 public sealed class TenantPluginFlag : GuidAuditableEntity, ITenantWideEntity
 {
     public string PluginKey { get; private set; } = string.Empty;

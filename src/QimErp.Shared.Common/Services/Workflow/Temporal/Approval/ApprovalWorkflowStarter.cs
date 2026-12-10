@@ -15,7 +15,7 @@ internal sealed class ApprovalWorkflowStarter(
             "approval", input.EntityType, input.EntityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowStarter] Starting. WorkflowId={WorkflowId}, EntityType={EntityType}",
+            "Starting. WorkflowId={WorkflowId}, EntityType={EntityType}",
             workflowId, input.EntityType);
 
         try
@@ -29,7 +29,7 @@ internal sealed class ApprovalWorkflowStarter(
             if (result.AlreadyRunning)
             {
                 logger.LogInformation(
-                    "[ApprovalWorkflowStarter] Workflow already running — skipped. WorkflowId={WorkflowId}",
+                    "Workflow already running — skipped. WorkflowId={WorkflowId}",
                     workflowId);
             }
 
@@ -43,9 +43,9 @@ internal sealed class ApprovalWorkflowStarter(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[ApprovalWorkflowStarter] Failed. WorkflowId={WorkflowId}", workflowId);
+                "Failed. WorkflowId={WorkflowId}", workflowId);
 
-            // DATA-12: structured result for outbox-relay retry — not fail-closed rethrow (DECISIONS 2026-10-20).
+            // DATA-12: structured result for outbox-relay retry — not fail-closed rethrow.
             return new ApprovalWorkflowStartResult
             {
                 Started       = false,

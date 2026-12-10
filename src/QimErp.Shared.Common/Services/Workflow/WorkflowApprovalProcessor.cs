@@ -4,9 +4,6 @@ using QimErp.Shared.Common.Services.Notifications;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Processor for handling workflow approval requests.
-/// </summary>
 public class WorkflowApprovalProcessor(
     INotificationWorkflowStarter notificationStarter,
     IOptions<FrontendSettings> frontendSettings,
@@ -25,80 +22,21 @@ public class WorkflowApprovalProcessor(
         CancellationToken cancellationToken = default)
         where TContext : DbContext
     {
-        logger.LogInformation("[WorkflowApprovalProcessor] Processing approval request for WorkflowId={WorkflowId}, EntityType={EntityType}, EntityId={EntityId}",
+        logger.LogInformation("Processing approval for WorkflowId={WorkflowId}, EntityType={EntityType}, EntityId={EntityId}",
             @event.WorkflowId, @event.EntityType, @event.EntityId);
 
-        if (string.IsNullOrWhiteSpace(@event.EntityId) || !Guid.TryParse(@event.EntityId, out var entityId))
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] Missing or invalid EntityId for event. Ignoring message.");
-            return;
-        }
+        var target = await WorkflowDecisionTargetResolver.ResolveAsync(
+            context, definitionProvider, @event.EntityId, @event.EntityType, @event.WorkflowCode, @event.TenantId, cancellationToken);
+        var entity = target.Entity;
+        var entityId = target.EntityId;
+        var workflowDefinition = target.Definition;
 
-        if (string.IsNullOrWhiteSpace(@event.EntityType))
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] Missing EntityType for event. Ignoring message.");
-            return;
-        }
+        @event.WorkflowCode = (@event.WorkflowCode ?? string.Empty).Replace("-", " ");
 
-        var entity = await GetEntityByTypeAsync(context, @event.EntityType, entityId, cancellationToken);
-
-        if (entity == null)
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] Entity not found with Id={EntityId}, EntityType={EntityType}",
-                entityId, @event.EntityType);
-            return;
-        }
-
-        var workflowCode = @event.WorkflowCode;
-        if (string.IsNullOrWhiteSpace(workflowCode))
-        {
-            workflowCode = entity.WorkflowCode;
-        }
-
-        var workflowName = @event.WorkflowCode.Replace("-", " ");
-        @event.WorkflowCode = workflowName;
-        
-        if (string.IsNullOrWhiteSpace(workflowCode))
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] WorkflowCode is not available for EntityType={EntityType}, EntityId={EntityId}",
-                @event.EntityType, entityId);
-            return;
-        }
-
-        var workflowDefinition = (await GetEntityWorkflowStepAsync(context, workflowCode, @event.EntityType, cancellationToken))?.WorkflowDefinition;
-
-        if (workflowDefinition == null && !string.IsNullOrWhiteSpace(@event.TenantId))
-        {
-            var published = await definitionProvider.GetPublishedDefinitionAsync(
-                @event.TenantId, workflowCode, @event.EntityType, cancellationToken);
-            workflowDefinition = published?.Definition;
-
-            if (workflowDefinition != null)
-            {
-                logger.LogDebug(
-                    "[WorkflowApprovalProcessor] Resolved workflow definition from central provider for WorkflowCode={WorkflowCode}, EntityType={EntityType}",
-                    workflowCode, @event.EntityType);
-            }
-        }
-
-        if (workflowDefinition == null)
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] No workflow definition found for WorkflowCode={WorkflowCode}, EntityType={EntityType}",
-                workflowCode, @event.EntityType);
-            return;
-        }
-
-        var approvedStepCode = !string.IsNullOrWhiteSpace(@event.PreviousStep) 
-            ? @event.PreviousStep 
+        var approvedStepCode = !string.IsNullOrWhiteSpace(@event.PreviousStep)
+            ? @event.PreviousStep
             : @event.CurrentState;
-        
-        var approvedStep = GetCurrentWorkflowStep(workflowDefinition, approvedStepCode);
-        if (approvedStep == null)
-        {
-            logger.LogWarning("[WorkflowApprovalProcessor] No workflow step found for approved step. WorkflowCode={WorkflowCode}, ApprovedStepCode={ApprovedStepCode}",
-                workflowCode, approvedStepCode);
-            return;
-        }
+        var approvedStep = WorkflowDecisionTargetResolver.RequireStep(workflowDefinition, target.WorkflowCode, approvedStepCode);
 
         var shouldCompleteStep = @event.ShouldComplete;
         var nextStepCode = @event.NextStepCode;
@@ -160,8 +98,7 @@ public class WorkflowApprovalProcessor(
             var nextStep = GetNextWorkflowStep(workflowDefinition, nextStepCode);
             if (nextStep != null && nextStep.RequiredApprovers.Count > 0)
             {
-                logger.LogDebug("[WorkflowApprovalProcessor] Notifying required approvers for next step: {StepCode}",
-                    nextStepCode);
+                logger.LogDebug("Notifying required approvers for next step {StepCode}", nextStepCode);
                 await SendNextStepNotificationsAsync(
                     workflowDefinition,
                     nextStep,
@@ -206,191 +143,9 @@ public class WorkflowApprovalProcessor(
             await SendRequesterNotificationAsync(@event, entity, "StepApproved", approvedStep.Name);
         }
 
-        var entry = context.Entry(entity);
-        if (entry.State == EntityState.Detached)
-        {
-            context.Update(entity);
-        }
-        else
-        {
-            entry.State = EntityState.Modified;
-        }
+        await WorkflowDecisionTargetResolver.SaveEngineWriteAsync(context, entity, cancellationToken);
 
-        // Engine status write: the save-changes interceptor must not treat this as a
-        // user UPDATE (it would re-initiate a workflow and clobber the status we just set).
-        using (WorkflowEngineScope.Enter())
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        
-        logger.LogInformation("[WorkflowApprovalProcessor] Successfully processed approval request for WorkflowId={WorkflowId}, Status={Status}",
-            @event.WorkflowId, newStatus);
-    }
-
-    private async Task<IWorkflowEnabled?> GetEntityByTypeAsync<TContext>(
-        TContext context,
-        string entityTypeName,
-        Guid entityId,
-        CancellationToken cancellationToken)
-        where TContext : DbContext
-    {
-        try
-        {
-            var contextType = context.GetType();
-            var dbSetProperties = contextType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.PropertyType.IsGenericType &&
-                           p.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
-                .ToList();
-
-            Type? entityType = null;
-            PropertyInfo? dbSetProperty = null;
-
-            foreach (var prop in dbSetProperties)
-            {
-                var genericArg = prop.PropertyType.GetGenericArguments()[0];
-                if (string.Equals(genericArg.Name, entityTypeName, StringComparison.OrdinalIgnoreCase))
-                {
-                    entityType = genericArg;
-                    dbSetProperty = prop;
-                    break;
-                }
-            }
-
-            if (entityType == null || dbSetProperty == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] No DbSet found for EntityType={EntityType} in DbContext {ContextType}",
-                    entityTypeName, contextType.Name);
-                return null;
-            }
-
-            if (!typeof(IWorkflowEnabled).IsAssignableFrom(entityType))
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] EntityType={EntityType} does not implement IWorkflowEnabled",
-                    entityTypeName);
-                return null;
-            }
-
-            var setMethod = typeof(DbContext).GetMethod("Set", Type.EmptyTypes);
-            if (setMethod == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] Could not find Set method on DbContext");
-                return null;
-            }
-
-            var setGenericMethod = setMethod.MakeGenericMethod(entityType);
-            var dbSet = setGenericMethod.Invoke(context, null);
-            if (dbSet == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] Could not get DbSet for EntityType={EntityType}",
-                    entityTypeName);
-                return null;
-            }
-
-            var idProperty = entityType.GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
-            if (idProperty == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] EntityType={EntityType} does not have an Id property",
-                    entityTypeName);
-                return null;
-            }
-
-            var parameter = Expression.Parameter(entityType, "e");
-            var idPropertyAccess = Expression.Property(parameter, idProperty);
-            var idConstant = Expression.Constant(entityId, entityId.GetType());
-            var equals = Expression.Equal(idPropertyAccess, idConstant);
-            var lambdaType = typeof(Func<,>).MakeGenericType(entityType, typeof(bool));
-            var lambda = Expression.Lambda(lambdaType, equals, parameter);
-
-            var whereMethod = typeof(Queryable).GetMethods()
-                .FirstOrDefault(m => m.Name == "Where" && m.GetParameters().Length == 2);
-            if (whereMethod == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] Could not find Where method");
-                return null;
-            }
-
-            var whereGenericMethod = whereMethod.MakeGenericMethod(entityType);
-            var queryable = dbSet as IQueryable;
-            if (queryable == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] DbSet is not IQueryable");
-                return null;
-            }
-
-            var filteredQuery = whereGenericMethod.Invoke(null, new object[] { queryable, lambda });
-            if (filteredQuery == null)
-            {
-                return null;
-            }
-
-            var firstOrDefaultAsyncMethod = typeof(EntityFrameworkQueryableExtensions)
-                .GetMethods()
-                .FirstOrDefault(m => m.Name == "FirstOrDefaultAsync" && 
-                                    m.GetParameters().Length == 2 &&
-                                    m.GetParameters()[1].ParameterType == typeof(CancellationToken));
-            
-            if (firstOrDefaultAsyncMethod == null)
-            {
-                logger.LogWarning("[WorkflowApprovalProcessor] Could not find FirstOrDefaultAsync method");
-                return null;
-            }
-
-            var firstOrDefaultGenericMethod = firstOrDefaultAsyncMethod.MakeGenericMethod(entityType);
-            var task = firstOrDefaultGenericMethod.Invoke(null, new object[] { filteredQuery, cancellationToken });
-            
-            if (task == null)
-            {
-                return null;
-            }
-
-            await ((Task)task).ConfigureAwait(false);
-            var resultProperty = task.GetType().GetProperty("Result");
-            var result = resultProperty?.GetValue(task);
-
-            return result as IWorkflowEnabled;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "[WorkflowApprovalProcessor] Error retrieving entity by type. EntityType={EntityType}, EntityId={EntityId}",
-                entityTypeName, entityId);
-            return null;
-        }
-    }
-
-    private async Task<EntityWorkflowStep?> GetEntityWorkflowStepAsync<TContext>(
-        TContext context,
-        string workflowCode,
-        string entityType,
-        CancellationToken cancellationToken)
-        where TContext : DbContext
-    {
-        try
-        {
-            var query = context.Set<EntityWorkflowStep>()
-                .AsNoTracking()
-                .Where(e => e.WorkflowCode == workflowCode &&
-                           e.EntityType == entityType &&
-                           e.IsActive &&
-                           e.DataStatus == DataState.Active);
-
-            return await query.FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "[WorkflowApprovalProcessor] Error querying EntityWorkflowSteps from DbContext. EntityWorkflowSteps table may not exist in this context.");
-            return null;
-        }
-    }
-
-    private WorkflowStep? GetCurrentWorkflowStep(WorkflowDefinition workflowDefinition, string? currentState)
-    {
-        if (string.IsNullOrWhiteSpace(currentState))
-        {
-            return workflowDefinition.Steps.MinBy(s => s.Order);
-        }
-
-        return workflowDefinition.Steps.FirstOrDefault(s => s.StepCode == currentState)
-               ?? workflowDefinition.Steps.MinBy(s => s.Order);
+        logger.LogInformation("Processed approval for WorkflowId={WorkflowId}, Status={Status}", @event.WorkflowId, newStatus);
     }
 
     private WorkflowStep? GetNextWorkflowStep(WorkflowDefinition workflowDefinition, string nextStepCode)
@@ -414,13 +169,13 @@ public class WorkflowApprovalProcessor(
     {
         if (_systemOptions.TemporalOwnsWorkflowNotifications)
         {
-            logger.LogDebug("[WorkflowNotification] Skipping legacy publish — Temporal owns workflow notifications.");
+            logger.LogDebug("Skipping legacy approval publish; Temporal owns workflow notifications");
             return;
         }
 
         if (notifications == null || action == null)
         {
-            logger.LogDebug("[WorkflowNotification] Notifications or action is null. Skipping notification publishing.");
+            logger.LogDebug("No notification settings or step action; skipping approval notifications");
             return;
         }
 
@@ -430,12 +185,12 @@ public class WorkflowApprovalProcessor(
             {
                 var smsMessage = BuildSmsNotification(@event, notificationType, stepName, action.SendNotificationTo);
                 await notificationStarter.SendAsync(smsMessage);
-                logger.LogInformation("[WorkflowNotification] Published SMS notification for {NotificationType} to {RecipientCount} recipients",
+                logger.LogInformation("Published SMS notification for {NotificationType} to {RecipientCount} recipients",
                     notificationType, action.SendNotificationTo.Count);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "[WorkflowNotification] Failed to publish SMS notification for {NotificationType}. Continuing with email notifications.",
+                logger.LogError(ex, "Failed to publish SMS notification for {NotificationType}; continuing with email",
                     notificationType);
             }
         }
@@ -470,13 +225,13 @@ public class WorkflowApprovalProcessor(
                 {
                     var emailMessage = BuildEmailNotification(@event, notificationType, stepName, recipients, entity, workflowDefinition);
                     await notificationStarter.SendAsync(emailMessage);
-                    logger.LogInformation("[WorkflowNotification] Published Email notification for {NotificationType} to {RecipientCount} recipients",
+                    logger.LogInformation("Published email notification for {NotificationType} to {RecipientCount} recipients",
                         notificationType, recipients.Count);
                 }
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "[WorkflowNotification] Failed to publish Email notification for {NotificationType}",
+                logger.LogError(ex, "Failed to publish email notification for {NotificationType}",
                     notificationType);
             }
         }
@@ -647,14 +402,14 @@ public class WorkflowApprovalProcessor(
     {
         if (_systemOptions.TemporalOwnsWorkflowNotifications)
         {
-            logger.LogDebug("[SendNextStepNotifications] Skipping — Temporal owns workflow notifications.");
+            logger.LogDebug("Skipping next-step notifications; Temporal owns workflow notifications");
             return;
         }
 
         var notifications = workflowDefinition.Notifications;
         if (!notifications.SendEmailNotifications)
         {
-            logger.LogDebug("[SendNextStepNotifications] Email notifications are disabled. Skipping next step notification sending.");
+            logger.LogDebug("Email notifications are disabled; skipping next-step notifications");
             return;
         }
 
@@ -666,12 +421,12 @@ public class WorkflowApprovalProcessor(
             if (approverEmails.Count > 0)
             {
                 recipients.AddRange(approverEmails);
-                logger.LogInformation("[SendNextStepNotifications] Extracted {Count} valid emails from {TotalCount} required approvers for step {StepCode}",
+                logger.LogInformation("Extracted {Count} valid emails from {TotalCount} required approvers for step {StepCode}",
                     approverEmails.Count, nextStep.RequiredApprovers.Count, nextStep.StepCode);
             }
             else
             {
-                logger.LogDebug("[SendNextStepNotifications] No valid emails found in {TotalCount} required approvers for step {StepCode}",
+                logger.LogDebug("No valid emails found in {TotalCount} required approvers for step {StepCode}",
                     nextStep.RequiredApprovers.Count, nextStep.StepCode);
             }
         }
@@ -680,11 +435,11 @@ public class WorkflowApprovalProcessor(
 
         if (recipients.Count == 0)
         {
-            logger.LogDebug("[SendNextStepNotifications] No recipients found for next step notifications.");
+            logger.LogDebug("No recipients for next-step notifications");
             return;
         }
 
-        logger.LogInformation("[SendNextStepNotifications] Sending next step notifications to {RecipientCount} recipients for step {StepCode}",
+        logger.LogInformation("Sending next-step notifications to {RecipientCount} recipients for step {StepCode}",
             recipients.Count, nextStep.StepCode);
 
         var baseUrl = _frontendSettings.BaseUrl;
@@ -736,13 +491,12 @@ public class WorkflowApprovalProcessor(
 
                 await notificationStarter.SendAsync(message);
 
-                logger.LogInformation("[SendNextStepNotifications] Successfully sent next step notification to {Recipient} for step {StepCode}",
-                    recipient, nextStep.StepCode);
+                logger.LogInformation("Sent next-step notification {MessageId} for step {StepCode}",
+                    message.MessageId, nextStep.StepCode);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "[SendNextStepNotifications] Failed to send next step notification to {Recipient} for step {StepCode}",
-                    recipient, nextStep.StepCode);
+                logger.LogError(ex, "Failed to send next-step notification for step {StepCode}", nextStep.StepCode);
             }
         }
     }
@@ -755,20 +509,20 @@ public class WorkflowApprovalProcessor(
     {
         if (_systemOptions.TemporalOwnsWorkflowNotifications)
         {
-            logger.LogDebug("[SendRequesterNotification] Skipping — Temporal owns workflow notifications.");
+            logger.LogDebug("Skipping requester notification; Temporal owns workflow notifications");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(entity.WorkflowInitiatedByEmail))
         {
-            logger.LogDebug("[SendRequesterNotification] WorkflowInitiatedByEmail is empty. Skipping requester notification.");
+            logger.LogDebug("Requester has no email; skipping requester notification");
             return;
         }
 
         if (!IsValidEmail(entity.WorkflowInitiatedByEmail))
         {
-            logger.LogWarning("[SendRequesterNotification] WorkflowInitiatedByEmail '{Email}' is not a valid email. Skipping requester notification.",
-                entity.WorkflowInitiatedByEmail);
+            logger.LogWarning("Requester email for WorkflowId={WorkflowId} is not valid; skipping requester notification",
+                @event.WorkflowId);
             return;
         }
 
@@ -786,11 +540,6 @@ public class WorkflowApprovalProcessor(
         var initiatedAt = entity.WorkflowInitiatedAt ?? DateTime.UtcNow;
 
         var isCompleted = notificationType == "WorkflowCompleted";
-
-        if (isCompleted)
-        {
-            logger.LogDebug("[SendRequesterNotification] Detected completed workflow. NotificationType={Type}", notificationType);
-        }
 
         var completedDate = isCompleted && entity.WorkflowCompletedAt.HasValue
             ? entity.WorkflowCompletedAt.Value
@@ -885,13 +634,13 @@ public class WorkflowApprovalProcessor(
             };
 
             await notificationStarter.SendAsync(message);
-            logger.LogInformation("[SendRequesterNotification] Successfully sent {NotificationType} notification to requester {Email}",
-                notificationType, entity.WorkflowInitiatedByEmail);
+            logger.LogInformation("Sent {NotificationType} requester notification {MessageId}",
+                notificationType, message.MessageId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[SendRequesterNotification] Failed to send {NotificationType} notification to requester {Email}",
-                notificationType, entity.WorkflowInitiatedByEmail);
+            logger.LogError(ex, "Failed to send {NotificationType} requester notification for WorkflowId={WorkflowId}",
+                notificationType, @event.WorkflowId);
         }
     }
 
@@ -944,13 +693,11 @@ public class WorkflowApprovalProcessor(
             if (!string.IsNullOrWhiteSpace(approver.Value) && IsValidEmail(approver.Value))
             {
                 emails.Add(approver.Value.Trim());
-                logger.LogDebug("[ExtractEmailsFromApprovers] Found valid email in approver {Type} Value: {Email}", approver.Type, approver.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(approver.ValueId) && IsValidEmail(approver.ValueId))
             {
                 emails.Add(approver.ValueId.Trim());
-                logger.LogDebug("[ExtractEmailsFromApprovers] Found valid email in approver {Type} ValueId: {Email}", approver.Type, approver.ValueId);
             }
         }
 
@@ -976,7 +723,7 @@ public class WorkflowApprovalProcessor(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "[ExtractEntityDetails] Error extracting entity details for {EntityType}. Continuing with basic details.",
+            logger.LogWarning(ex, "Error extracting entity details for {EntityType}. Continuing with basic details.",
                 entityTypeName);
         }
 
@@ -1038,7 +785,7 @@ public class WorkflowApprovalProcessor(
                 }
                 catch (Exception ex)
                 {
-                    logger.LogDebug(ex, "[ExtractEmployeeDetails] Error reading property {PropertyName} for Employee entity", propertyName);
+                    logger.LogDebug(ex, "Error reading property {PropertyName} for Employee entity", propertyName);
                 }
             }
         }
@@ -1084,7 +831,7 @@ public class WorkflowApprovalProcessor(
                 }
                 catch (Exception ex)
                 {
-                    logger.LogDebug(ex, "[ExtractGenericEntityDetails] Error reading property {PropertyName} for {EntityType} entity",
+                    logger.LogDebug(ex, "Error reading property {PropertyName} for {EntityType} entity",
                         propertyName, entityType.Name);
                 }
             }

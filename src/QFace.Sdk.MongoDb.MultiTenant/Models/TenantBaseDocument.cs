@@ -2,9 +2,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Models;
 
 public class TenantBaseDocument:BaseDocument
 {
-    /// <summary>
-    /// Identifier for the tenant that owns this document (for multi-tenancy)
-    /// This will be empty/null if multi-tenancy is not being used
-    /// </summary>
+    /// <summary>Empty when multi-tenancy is not in use.</summary>
     public string TenantId { get; set; }
 }

@@ -2,11 +2,7 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.Workflow;
 
-/// <summary>
-/// Implemented by Core HR. Platform starts it when an approval delegation is created, ended or
-/// deleted so Leave can honour the delegation from its own mirror.
-/// The tenant travels in the Temporal tenant header, not in the payload.
-/// </summary>
+/// <summary>The tenant travels in the Temporal tenant header, not in the payload.</summary>
 [Workflow("ApprovalDelegationSyncWorkflow")]
 public interface IApprovalDelegationSyncWorkflow
 {

@@ -147,18 +147,15 @@ public class AppSettingValidationRules
 
         var stringValue = value.ToString();
 
-        // Check required
         if (Required == true && stringValue.IsEmpty())
             return false;
 
-        // Check min/max length
         if (MinLength.HasValue && stringValue?.Length < MinLength.Value)
             return false;
 
         if (MaxLength.HasValue && stringValue?.Length > MaxLength.Value)
             return false;
 
-        // Check pattern
         if (!Pattern.IsEmpty() && !stringValue.IsEmpty())
         {
             try
@@ -169,19 +166,16 @@ public class AppSettingValidationRules
             }
             catch
             {
-                // Invalid regex pattern
                 return false;
             }
         }
 
-        // Check allowed values
         if (AllowedValues != null && AllowedValues.Length > 0)
         {
             if (!AllowedValues.Contains(stringValue))
                 return false;
         }
 
-        // Check numeric ranges
         if (MinValue.HasValue || MaxValue.HasValue)
         {
             if (decimal.TryParse(stringValue, out var numericValue))
@@ -197,7 +191,6 @@ public class AppSettingValidationRules
             }
         }
 
-        // Check array constraints
         if (MinItems.HasValue || MaxItems.HasValue)
         {
             if (value is Array array)

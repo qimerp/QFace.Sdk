@@ -2,9 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace QimErp.Shared.Common.Services.Notifications;
 
-/// <summary>
-/// Validates caller token payloads and rendered HTML against <see cref="EmailTemplateCatalog"/>.
-/// </summary>
 public static partial class EmailTemplateValidator
 {
     public sealed record ValidationResult(bool IsValid, IReadOnlyList<string> Errors)
@@ -13,9 +10,6 @@ public static partial class EmailTemplateValidator
         public static ValidationResult Failure(params string[] errors) => new(false, errors);
     }
 
-    /// <summary>
-    /// Ensures every required content token is present with a non-whitespace value after merging infra defaults.
-    /// </summary>
     public static ValidationResult ValidateRequiredTokens(
         string templateCode,
         IReadOnlyDictionary<string, string> mergedTokens)
@@ -37,9 +31,6 @@ public static partial class EmailTemplateValidator
                 $"Template '{templateCode}' missing required tokens: {string.Join(", ", missing)}");
     }
 
-    /// <summary>
-    /// Post-render scan — rendered body must not contain unreplaced <c>{{</c> tokens or empty avatar <c>src</c>.
-    /// </summary>
     public static ValidationResult ValidateRenderedBody(string htmlBody, string templateCode)
     {
         var errors = new List<string>();

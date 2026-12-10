@@ -2,9 +2,6 @@ namespace QimErp.Shared.Common.Entities.ValueObjects;
 
 public static class OrganizationalUnitValueObjectExtensions
 {
-    /// <summary>
-    /// Converts an OrganizationalUnitBase to OrganizationalUnitValueObject
-    /// </summary>
     public static OrganizationalUnitValueObject ToValueObject(this OrganizationalUnitBase organizationalUnit)
     {
         if (organizationalUnit == null)
@@ -17,9 +14,6 @@ public static class OrganizationalUnitValueObjectExtensions
             organizationalUnit.Description);
     }
 
-    /// <summary>
-    /// Creates an OrganizationalUnitValueObject from individual properties
-    /// </summary>
     public static OrganizationalUnitValueObject ToValueObject(
         Guid id,
         string name,

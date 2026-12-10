@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
-/// <summary>
-/// Value object representing a Rank for use across modules.
-/// Contains the essential rank information needed for employee rank references.
-/// </summary>
 public class RankValueObject
 {
     public Guid Id { get; set; }

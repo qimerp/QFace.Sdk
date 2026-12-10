@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Payroll events for cross-module communication.
-/// These events are consumed by other modules (e.g., Notifications, Accounting) without direct module references.
-/// </summary>
 public class PayrollRunCompletedEvent : DomainEvent
 {
     public Guid PayrollRunId { get; set; }

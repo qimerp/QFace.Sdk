@@ -4,16 +4,6 @@ using QimErp.Shared.Common.TenantSetup;
 
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>
-/// Canonical registry for install wiring and runtime sync fan-out.
-/// Special cases (not gated by a single module key):
-/// <list type="bullet">
-/// <item><b>IAM</b> — <see cref="SyncType.Employee"/> subscriber with <c>RequiresModuleSelection=false</c>; invitation/password flags only.</item>
-/// <item><b>TenantBilling</b> — employee seat count; always runs when employee sync fires.</item>
-/// <item><b>Workflow</b> — <see cref="SyncType.Employee"/> actor sync when selected is handled in <c>EmployeeSyncWorkflow</c>; <see cref="SyncType.PersonErasure"/> fans out via this table.</item>
-/// </list>
-/// Cross-module business events (AP↔Inventory, AR↔Project) stay on dedicated per-contract workflows — not install fan-out.
-/// </summary>
 public static class ModuleSyncRegistry
 {
     public const string LoadTenantModulesQueue = "qimerp-platform-tenant-activity";
@@ -99,17 +89,11 @@ public static class ModuleSyncRegistry
             EmployeeBackfillStep: "EnsureEmployeeInProject",
             AdminDataBackfillStep: "EnsureAdminDataInProject"),
 
-        // Attendance — catalog module stub so biometric-sync plugin can declare a prerequisite.
         new("attendance", ModuleKeys.Attendance, ["SetupAttendanceTenant"]),
         new("qim-ai", ModuleKeys.QimAI, []),
         new("reporting", ModuleKeys.Reporting, []),
 
-        // Plugins — narrower than a module install: flip on one capability inside an
-        // already-installed module, via the module's own idempotent Enable/Disable activity.
-        // ModuleKey is the OWNING module (used only to build the outgoing SelectedModules
-        // payload for the setup-step dispatch, harmless since it's already selected) — it is
-        // NOT used for Tenant.SelectedModules dual-write, which is skipped entirely for
-        // IsPlugin=true entries (see AppStoreModuleRegistry.ResolveModuleKey).
+        // Plugins: ModuleKey is the owning module and is never dual-written to Tenant.SelectedModules (IsPlugin=true).
         new(PluginKeys.SsnitFiling, ModuleKeys.Payroll,
             ["EnablePluginSsnitFiling"],
             RequiresItemKey: "payroll",
@@ -211,8 +195,6 @@ public static class ModuleSyncRegistry
         new("EnsureEmployeeInInventory", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInCashManagement", "qimerp-finance-cash-management-employee-sync"),
 
-        // Plugin enable/disable — dispatched to the owning module's existing setup queue,
-        // no new worker process.
         new("EnablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
         new("DisablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
         new("EnablePluginGhIpssExport", "qimerp-payroll-tenant-setup"),

@@ -198,23 +198,19 @@ public static class HrLearningActivityTypes
     public const string ProfessionalSubscriptionApproved = "professional-subscription-approved";
     public const string ProfessionalSubscriptionMarkedPaid = "professional-subscription-marked-paid";
 
-    // ── Courses ──────────────────────────────────────────────────────────────
     public const string CourseUpdated = "course-updated";
     public const string CourseDeleted = "course-deleted";
     public const string CourseArchived = "course-archived";
     public const string CourseRestored = "course-restored";
     public const string CourseDuplicated = "course-duplicated";
 
-    // ── Assessments ──────────────────────────────────────────────────────────
     public const string AssessmentQuestionAdded = "assessment-question-added";
     public const string AssessmentCreated = "assessment-created";
     public const string AssessmentAttemptStarted = "assessment-attempt-started";
     public const string AssessmentAttemptSubmitted = "assessment-attempt-submitted";
 
-    // ── Certificates ─────────────────────────────────────────────────────────
     public const string CertificateRevoked = "certificate-revoked";
 
-    // ── Content management ───────────────────────────────────────────────────
     public const string CourseContentAdded = "course-content-added";
     public const string CourseModuleAdded = "course-module-added";
     public const string CourseContentDeleted = "course-content-deleted";
@@ -222,26 +218,21 @@ public static class HrLearningActivityTypes
     public const string CourseContentUpdated = "course-content-updated";
     public const string CourseModuleUpdated = "course-module-updated";
 
-    // ── Enrollments ──────────────────────────────────────────────────────────
     public const string EnrollmentStarted = "enrollment-started";
 
-    // ── Learning paths ───────────────────────────────────────────────────────
     public const string LearningPathCreated = "learning-path-created";
     public const string LearningPathDeleted = "learning-path-deleted";
     public const string LearningPathUpdated = "learning-path-updated";
 
-    // ── Progress tracking ────────────────────────────────────────────────────
     public const string CourseContentProgressCompleted = "course-content-progress-completed";
     public const string CourseContentProgressStarted = "course-content-progress-started";
     public const string LessonCompleted = "lesson-completed";
     public const string QuizCompleted = "quiz-completed";
 
-    // ── Recommendations ──────────────────────────────────────────────────────
     public const string CourseRecommendationAccepted = "course-recommendation-accepted";
     public const string CourseRecommendationRejected = "course-recommendation-rejected";
     public const string CourseRecommendationsGenerated = "course-recommendations-generated";
 
-    // ── Skills ───────────────────────────────────────────────────────────────
     public const string EmployeeSkillAdded = "employee-skill-added";
     public const string SkillCreated = "skill-created";
     public const string SkillDeleted = "skill-deleted";
@@ -283,31 +274,26 @@ public static class HrRecruitmentActivityTypes
     public const string OfferFullyApproved = "offer-fully-approved";
     public const string CandidateHired = "candidate-hired";
 
-    // ── Applications / Candidates / Interviews (2026-07-14 audit sweep) ─────
     public const string ApplicationStageMoved = "application-stage-moved";
     public const string CandidateProfileCreated = "candidate-profile-created";
     public const string CandidateExperienceAdded = "candidate-experience-added";
     public const string InterviewScheduled = "interview-scheduled";
 
-    // ── Job Requisitions ─────────────────────────────────────────────────────
     public const string JobRequisitionCreated = "job-requisition-created";
     public const string JobRequisitionUpdated = "job-requisition-updated";
     public const string JobRequisitionApprovalStepApproved = "job-requisition-approval-step-approved";
     public const string JobRequisitionApprovalStepAdded = "job-requisition-approval-step-added";
     public const string JobRequisitionRejected = "job-requisition-rejected";
 
-    // ── Jobs ──────────────────────────────────────────────────────────────────
     public const string JobCreated = "job-created";
     public const string JobUpdated = "job-updated";
     public const string JobPublished = "job-published";
     public const string JobDuplicated = "job-duplicated";
     public const string JobPostingChannelAdded = "job-posting-channel-added";
 
-    // ── Offers / Scorecards ───────────────────────────────────────────────────
     public const string OfferCreated = "offer-created";
     public const string ScorecardCreated = "scorecard-created";
 
-    // ── Screening Rules ───────────────────────────────────────────────────────
     public const string ScreeningRuleCreated = "screening-rule-created";
     public const string ScreeningRuleUpdated = "screening-rule-updated";
     public const string ScreeningRuleDeleted = "screening-rule-deleted";
@@ -424,7 +410,6 @@ public static class PayrollActivityTypes
     public const string DirectDepositAccountVerified = "direct-deposit-account-verified";
     public const string GradeSalaryStepsUpserted = "grade-salary-steps-upserted";
 
-    // ── Pay runs / payslips / payroll items ─────────────────────────────────
     public const string PayRunUpdated = "pay-run-updated";
     public const string PayRunCancelled = "pay-run-cancelled";
     public const string PayRunDeleted = "pay-run-deleted";
@@ -436,13 +421,11 @@ public static class PayrollActivityTypes
     public const string PayrollRunStaleDraftsCleanedUp = "payroll-run-stale-drafts-cleaned-up";
     public const string PayrollItemMarkedAsPaid = "payroll-item-marked-as-paid";
 
-    // ── Accrual runs / statutory submissions ────────────────────────────────
     public const string PayrollAccrualRunCreated = "payroll-accrual-run-created";
     public const string PayrollAccrualRunPosted = "payroll-accrual-run-posted";
     public const string PayrollAccrualRunSubmittedForApproval = "payroll-accrual-run-submitted-for-approval";
     public const string StatutoryFilingSubmittedForApproval = "statutory-filing-submitted-for-approval";
 
-    // ── Claims / advances / loans ────────────────────────────────────────────
     public const string ClaimDocumentCreated = "claim-document-created";
     public const string ClaimCreated = "claim-created";
     public const string AdvanceCreated = "advance-created";
@@ -455,12 +438,10 @@ public static class PayrollActivityTypes
     public const string LoanRepaymentCreated = "loan-repayment-created";
     public const string LoanRepaymentPaid = "loan-repayment-paid";
 
-    // ── Overtime / adjustments ───────────────────────────────────────────────
     public const string OvertimeCreated = "overtime-created";
     public const string OvertimeRateConfigsUpserted = "overtime-rate-configs-upserted";
     public const string PayrollAdjustmentCreated = "payroll-adjustment-created";
 
-    // ── Allowances / deductions ───────────────────────────────────────────────
     public const string AllowanceActivated = "allowance-activated";
     public const string AllowanceCreated = "allowance-created";
     public const string AllowanceDeleted = "allowance-deleted";
@@ -475,7 +456,6 @@ public static class PayrollActivityTypes
     public const string DeductionAssignmentDeleted = "deduction-assignment-deleted";
     public const string DeductionAssignmentEnded = "deduction-assignment-ended";
 
-    // ── Salary structures / components / grades ─────────────────────────────
     public const string SalaryComponentCreated = "salary-component-created";
     public const string SalaryComponentUpdated = "salary-component-updated";
     public const string SalaryComponentDeleted = "salary-component-deleted";
@@ -489,7 +469,6 @@ public static class PayrollActivityTypes
     public const string SalaryComponentsBulkAssigned = "salary-components-bulk-assigned";
     public const string GradeNotchBulkAssigned = "grade-notch-bulk-assigned";
 
-    // ── Payroll groups ────────────────────────────────────────────────────────
     public const string PayrollGroupCreated = "payroll-group-created";
     public const string PayrollGroupUpdated = "payroll-group-updated";
     public const string PayrollGroupActivated = "payroll-group-activated";
@@ -498,7 +477,6 @@ public static class PayrollActivityTypes
     public const string PayrollGroupMemberAdded = "payroll-group-member-added";
     public const string PayrollGroupMemberRemoved = "payroll-group-member-removed";
 
-    // ── Tax documents / configuration ────────────────────────────────────────
     public const string TaxDocumentCreated = "tax-document-created";
     public const string TaxDocumentGenerated = "tax-document-generated";
     public const string TaxDocumentSent = "tax-document-sent";
@@ -513,7 +491,6 @@ public static class PayrollActivityTypes
     public const string TaxConfigurationUpdated = "tax-configuration-updated";
     public const string TaxConfigurationDeleted = "tax-configuration-deleted";
 
-    // ── Direct deposit / mobile money ────────────────────────────────────────
     public const string DirectDepositAccountCreated = "direct-deposit-account-created";
     public const string DirectDepositAccountUpdated = "direct-deposit-account-updated";
     public const string DirectDepositAccountDeleted = "direct-deposit-account-deleted";
@@ -521,18 +498,15 @@ public static class PayrollActivityTypes
     public const string MobileMoneyAccountUpdated = "mobile-money-account-updated";
     public const string MobileMoneyAccountDeleted = "mobile-money-account-deleted";
 
-    // ── SSNIT / statutory submissions ────────────────────────────────────────
     public const string SsnitConfigurationCreated = "ssnit-configuration-created";
     public const string SsnitConfigurationUpdated = "ssnit-configuration-updated";
     public const string SsnitConfigurationDeleted = "ssnit-configuration-deleted";
     public const string StatutorySubmissionFiled = "statutory-submission-filed";
     public const string StatutorySubmissionsBulkFiled = "statutory-submissions-bulk-filed";
 
-    // ── Payroll schedules ────────────────────────────────────────────────────
     public const string PayrollScheduleCreated = "payroll-schedule-created";
     public const string PayrollScheduleActivated = "payroll-schedule-activated";
 
-    // ── Provident fund (system/bulk) ─────────────────────────────────────────
     public const string ProvidentFundContributionsBulkProcessed = "provident-fund-contributions-bulk-processed";
     public const string ProvidentFundInterestBulkCalculated = "provident-fund-interest-bulk-calculated";
     public const string ProvidentFundArrearsBulkApplied = "provident-fund-arrears-bulk-applied";
@@ -579,16 +553,13 @@ public static class IamActivityTypes
     public const string TenantThemeUpdated = "tenant-theme-updated";
     public const string TenantSubscriptionUpdated = "tenant-subscription-updated";
 
-    // ── Lookups (database-types, billing-cycles, company-types, industry-types, auth-provider-types) ──
     public const string LookupCreated = "lookup-created";
     public const string LookupUpdated = "lookup-updated";
     public const string LookupDeleted = "lookup-deleted";
 
-    // ── App Store ────────────────────────────────────────────────────────────
     public const string AppStoreItemInstalled = "app-store-item-installed";
     public const string AppStoreItemUninstalled = "app-store-item-uninstalled";
 
-    // ── Tenant reference data: currencies / exchange rates / holidays / banks ─
     public const string TenantCurrencyCreated = "tenant-currency-created";
     public const string TenantCurrencyUpdated = "tenant-currency-updated";
     public const string TenantCurrencyDeleted = "tenant-currency-deleted";
@@ -602,15 +573,12 @@ public static class IamActivityTypes
     public const string TenantBankUpdated = "tenant-bank-updated";
     public const string TenantBankDeleted = "tenant-bank-deleted";
 
-    // ── RBAC permissions catalog ───────────────────────────────────────────────
     public const string PermissionCreated = "permission-created";
     public const string PermissionUpdated = "permission-updated";
     public const string PermissionDeleted = "permission-deleted";
 
-    // ── Account activation (first-time, self) ──────────────────────────────────
     public const string AccountActivated = "account-activated";
 
-    // ── Tenant subscriptions ────────────────────────────────────────────────────
     public const string SubscriptionCreated = "subscription-created";
     public const string SubscriptionUpdated = "subscription-updated";
     public const string SubscriptionCancelled = "subscription-cancelled";

@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Workflow;
 
-/// <summary>
-/// Tenant-scoped published workflow definition stored in Platform PostgreSQL and Redis cache.
-/// </summary>
 public class PublishedWorkflowDefinition
 {
     public string TenantId { get; set; } = string.Empty;

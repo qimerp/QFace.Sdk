@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Domain event fired when a currency is created or updated
-/// </summary>
 public class CurrencyUpdatedEvent : DomainEvent
 {
     public Guid CurrencyId { get; set; }
@@ -54,9 +51,6 @@ public class CurrencyUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a currency is deleted or deactivated
-/// </summary>
 public class CurrencyDeletedEvent : DomainEvent
 {
     public Guid CurrencyId { get; set; }
@@ -95,10 +89,6 @@ public class CurrencyDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a chart of account is created or updated
-/// Note: AccountType and NormalBalance are stored as int to avoid cross-module enum dependencies
-/// </summary>
 public class ChartOfAccountUpdatedEvent : DomainEvent
 {
     public Guid AccountId { get; set; }
@@ -154,9 +144,6 @@ public class ChartOfAccountUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a chart of account is deleted or deactivated
-/// </summary>
 public class ChartOfAccountDeletedEvent : DomainEvent
 {
     public Guid AccountId { get; set; }
@@ -195,9 +182,6 @@ public class ChartOfAccountDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Fired when another module creates a journal entry (e.g. Cash Management); the GL module applies it to its ledger.
-/// </summary>
 public class JournalEntryCreatedEvent : DomainEvent
 {
     public DateTime EntryDate { get; set; }
@@ -270,9 +254,6 @@ public class JournalEntryCreatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Journal entry line data for JournalEntryCreatedEvent
-/// </summary>
 public class JournalEntryLineData
 {
     public Guid AccountId { get; set; }
@@ -288,9 +269,6 @@ public class JournalEntryLineData
     public string? TaxAccountCode { get; set; }
 }
 
-/// <summary>
-/// Domain event fired when a cost center is created or updated
-/// </summary>
 public class CostCenterUpdatedEvent : DomainEvent
 {
     public Guid CostCenterId { get; set; }
@@ -337,9 +315,6 @@ public class CostCenterUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a cost center is deleted or deactivated
-/// </summary>
 public class CostCenterDeletedEvent : DomainEvent
 {
     public Guid CostCenterId { get; set; }
@@ -378,9 +353,6 @@ public class CostCenterDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a fiscal period is created or updated
-/// </summary>
 public class FiscalPeriodUpdatedEvent : DomainEvent
 {
     public Guid FiscalPeriodId { get; set; }
@@ -435,9 +407,6 @@ public class FiscalPeriodUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a fiscal year is created or updated
-/// </summary>
 public class FiscalYearUpdatedEvent : DomainEvent
 {
     public Guid FiscalYearId { get; set; }
@@ -488,9 +457,7 @@ public class FiscalYearUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Tax group created, updated, activated or deactivated in GL Core; there is no delete, deactivation is <see cref="IsActive"/> false.
-/// </summary>
+/// <summary>There is no delete event; deactivation is <see cref="IsActive"/> false.</summary>
 public class TaxGroupUpdatedEvent : DomainEvent
 {
     public Guid TaxGroupId { get; set; }
@@ -537,13 +504,8 @@ public class TaxGroupUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a journal entry is posted
-/// Used by Budget Planning module to sync actuals
-/// </summary>
 public class JournalEntryPostedEvent : DomainEvent
 {
-    /// <summary>Resolved by orchestrator from IAM; activities no-op when target module is not installed.</summary>
     public List<string>? SelectedModules { get; set; }
 
     public Guid JournalEntryId { get; set; }
@@ -594,9 +556,6 @@ public class JournalEntryPostedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Journal entry line data for JournalEntryPostedEvent
-/// </summary>
 public class JournalEntryLinePostedData
 {
     public Guid LineId { get; set; }

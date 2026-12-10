@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Learning payment events for cross-module communication.
-/// These events are consumed by other modules (e.g., Payroll) without direct module references.
-/// </summary>
 public class LearningSubscriptionCreatedEvent : DomainEvent
 {
     public Guid SubscriptionId { get; set; }

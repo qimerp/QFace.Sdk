@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Contracts;
 
-/// <summary>
-/// Owner read contract for employee sync (DATA-11): returned by People's internal API
-/// so Temporal payloads stay Ids-only. Must not be placed on workflow/event envelopes.
-/// </summary>
+/// <summary>Owner read contract for employee sync; must not be placed on workflow or event envelopes.</summary>
 public sealed class EmployeeSyncProjection
 {
     public Guid EmployeeId { get; init; }

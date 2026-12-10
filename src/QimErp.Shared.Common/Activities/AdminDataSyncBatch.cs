@@ -6,7 +6,7 @@ public static class AdminDataSyncBatch
 {
     public const string ActivityPrefix = "SyncAdminDataBatch:";
 
-    /// <param name="consumedEntityTypes">Entity types the module mirrors; others are Skipped NotApplicable. Null means all.</param>
+    /// <summary>consumedEntityTypes are the entity types the module mirrors; others are Skipped NotApplicable. Null means all.</summary>
     public static Task<BulkSyncResult> RunAsync(
         IAdminDataSyncActivity activity,
         AdminDataBatchRequest request,

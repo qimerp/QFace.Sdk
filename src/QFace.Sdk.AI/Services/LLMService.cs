@@ -1,17 +1,11 @@
 namespace QFace.Sdk.AI.Services;
 
-/// <summary>
-/// Service for interacting with LLM providers
-/// </summary>
 public class LLMService : ILLMService
 {
     private readonly LLMProviderFactory _providerFactory;
     private readonly IAIOptionsProvider _optionsProvider;
     private readonly ILogger<LLMService> _logger;
 
-    /// <summary>
-    /// Initializes a new instance of LLMService
-    /// </summary>
     public LLMService(
         LLMProviderFactory providerFactory,
         IAIOptionsProvider optionsProvider,
@@ -22,7 +16,6 @@ public class LLMService : ILLMService
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var options = await _optionsProvider.GetOptionsAsync(cancellationToken);
@@ -34,7 +27,6 @@ public class LLMService : ILLMService
         return await provider.GenerateCompletionAsync(UseConfiguredModel(request, options), cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var options = await _optionsProvider.GetOptionsAsync(cancellationToken);

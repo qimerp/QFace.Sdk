@@ -39,7 +39,6 @@ public class InventoryGoodsReceiptLineData
     public decimal UnitCost { get; set; }
 }
 
-/// <summary>Started by Inventory on <see cref="InventoryGoodsReceiptSync.WorkflowTaskQueue"/> after a PO-linked receipt posts.</summary>
 [Workflow(InventoryGoodsReceiptSync.WorkflowType)]
 public interface IInventoryGoodsReceiptSyncWorkflow
 {

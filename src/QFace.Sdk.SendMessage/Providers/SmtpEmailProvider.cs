@@ -1,8 +1,5 @@
 namespace QFace.Sdk.SendMessage.Providers;
 
-/// <summary>
-/// Email provider implementation using SMTP via MailKit
-/// </summary>
 public class SmtpEmailProvider : IEmailProvider
 {
     private readonly ILogger<SmtpEmailProvider> _logger;
@@ -11,11 +8,6 @@ public class SmtpEmailProvider : IEmailProvider
 
     public string ProviderName => "SMTP";
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="options"></param>
-    /// <param name="logger"></param>
     public SmtpEmailProvider(IOptions<MessageConfig> options, ILogger<SmtpEmailProvider> logger)
     {
         _logger = logger;
@@ -27,7 +19,6 @@ public class SmtpEmailProvider : IEmailProvider
     {
         try
         {
-            // For localhost (MailPit), only require SmtpServer and FromEmail
             if (_config.IsLocalHost)
             {
                 _isConfigured = !string.IsNullOrEmpty(_config.SmtpServer) &&
@@ -60,13 +51,6 @@ public class SmtpEmailProvider : IEmailProvider
         }
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="toEmail"></param>
-    /// <param name="subject"></param>
-    /// <param name="body"></param>
-    /// <returns></returns>
     public async Task<bool> SendEmailAsync(List<string> toEmail, string subject, string body)
     {
         if (!_isConfigured)
@@ -94,46 +78,39 @@ public class SmtpEmailProvider : IEmailProvider
 
             if (_config.IsLocalHost)
             {
-                // For localhost (MailPit), connect without TLS
                 await smtp.ConnectAsync(_config.SmtpServer, _config.SmtpPort, SecureSocketOptions.None);
-                // Skip authentication for localhost
             }
             else
             {
-                // For production SMTP servers
                 await smtp.ConnectAsync(_config.SmtpServer, _config.SmtpPort, SecureSocketOptions.StartTls);
                 await smtp.AuthenticateAsync(_config.SmtpUser, _config.SmtpPassword);
             }
 
-            _logger.LogInformation("Sending email to {ToEmail} | Subject: {Subject}", toEmail, subject);
+            _logger.LogInformation("Sending email to {RecipientCount} recipients", toEmail.Count);
             await smtp.SendAsync(email);
             await smtp.DisconnectAsync(true);
 
-            _logger.LogInformation("Email sent successfully to {ToEmail}", toEmail);
+            _logger.LogInformation("Email sent to {RecipientCount} recipients", toEmail.Count);
             return true;
         }
         catch (SmtpCommandException ex)
         {
-            // Permanent recipient/address rejection (e.g. 550 unknown user) — soft fail, no retry
-            _logger.LogError("SMTP recipient error {StatusCode}: {Message}", ex.StatusCode, ex.Message);
+            _logger.LogError("SMTP recipient error {StatusCode}", ex.StatusCode);
             return false;
         }
         catch (SmtpProtocolException ex)
         {
-            // Protocol / handshake failure — connection problem, let Temporal retry
             _logger.LogError("SMTP protocol error (connection problem): {Message}", ex.Message);
             throw;
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException or TimeoutException)
         {
-            // Network / connection failure — let Temporal retry
             _logger.LogError(ex, "SMTP connection failure: {Message}", ex.Message);
             throw;
         }
         catch (Exception ex)
         {
-            // Parse errors, config issues, unexpected — soft fail
-            _logger.LogError(ex, "Unexpected error sending email to {ToEmail}", toEmail);
+            _logger.LogError(ex, "Unexpected error sending email to {RecipientCount} recipients", toEmail.Count);
             return false;
         }
     }

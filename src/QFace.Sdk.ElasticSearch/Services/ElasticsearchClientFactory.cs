@@ -1,8 +1,5 @@
 namespace QFace.Sdk.Elasticsearch.Services;
 
-/// <summary>
-/// Factory for creating OpenSearch/Elasticsearch client instances
-/// </summary>
 public class ElasticsearchClientFactory : IElasticsearchClientFactory
 {
     private readonly ElasticsearchOptions _options;
@@ -10,11 +7,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
     private readonly object _lock = new object();
     private IOpenSearchClient _client;
 
-    /// <summary>
-    /// Creates a new OpenSearch client factory
-    /// </summary>
-    /// <param name="options">OpenSearch options</param>
-    /// <param name="logger">Logger</param>
     public ElasticsearchClientFactory(
         IOptions<ElasticsearchOptions> options,
         ILogger<ElasticsearchClientFactory> logger)
@@ -22,7 +14,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
         _options = options.Value;
         _logger = logger;
         
-        // Validate options
         if (!_options.IsValid)
         {
             var error = "Invalid OpenSearch configuration. NodeUrls is required.";
@@ -31,10 +22,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
         }
     }
     
-    /// <summary>
-    /// Gets an OpenSearch client
-    /// </summary>
-    /// <returns>OpenSearch client</returns>
     public IOpenSearchClient GetClient()
     {
         if (_client == null)
@@ -51,9 +38,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
         return _client;
     }
     
-    /// <summary>
-    /// Creates a new OpenSearch client
-    /// </summary>
     private IOpenSearchClient CreateClient()
     {
         try
@@ -61,20 +45,17 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
             _logger.LogInformation("Creating OpenSearch/Elasticsearch client with nodes: {NodeUrls}", 
                 MaskConnectionString(_options.NodeUrls));
             
-            // Configure connection settings
             var uris = _options.Nodes.Select(node => new Uri(node.Trim())).ToArray();
             var connectionPool = new StaticConnectionPool(uris);
             
             var settings = new ConnectionSettings(connectionPool);
             
-            // Configure authentication
             if (!string.IsNullOrEmpty(_options.Username) && !string.IsNullOrEmpty(_options.Password))
             {
                 settings = settings.BasicAuthentication(_options.Username, _options.Password);
             }
             else if (!string.IsNullOrEmpty(_options.ApiKey))
             {
-                // Use the id and api key format supported by OpenSearch/Elasticsearch
                 var apiKeyParts = _options.ApiKey.Split(':');
                 if (apiKeyParts.Length == 2)
                 {
@@ -86,13 +67,11 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
                 }
             }
             
-            // Configure default index
             if (!string.IsNullOrEmpty(_options.DefaultIndexPrefix))
             {
                 settings = settings.DefaultIndex(_options.DefaultIndexPrefix);
             }
             
-            // Configure SSL
             if (_options.EnableSsl)
             {
                 if (!_options.ValidateSslCertificate)
@@ -101,14 +80,12 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
                 }
             }
             
-            // Configure timeouts
             settings = settings
                 .RequestTimeout(TimeSpan.FromSeconds(_options.RequestTimeoutSeconds))
                 .PingTimeout(TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds))
                 .MaximumRetries(_options.MaxRetries)
                 .MaxRetryTimeout(TimeSpan.FromSeconds(_options.RetryTimeoutSeconds));
             
-            // Configure sniffing
             if (_options.Sniffing.Enabled)
             {
                 settings = settings
@@ -117,7 +94,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
                     .SniffLifeSpan(TimeSpan.FromSeconds(_options.Sniffing.IntervalSeconds));
             }
             
-            // Configure debugging
             if (_options.EnableDebugMode)
             {
                 settings = settings
@@ -129,10 +105,8 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
                     });
             }
             
-            // Create client
             var client = new OpenSearchClient(settings);
             
-            // Test connection
             var pingResponse = client.Ping();
             if (!pingResponse.IsValid)
             {
@@ -153,9 +127,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
         }
     }
     
-    /// <summary>
-    /// Masks sensitive parts of the connection string for logging
-    /// </summary>
     private string MaskConnectionString(string connectionString)
     {
         if (string.IsNullOrEmpty(connectionString))
@@ -163,7 +134,6 @@ public class ElasticsearchClientFactory : IElasticsearchClientFactory
             return connectionString;
         }
         
-        // Mask password in connection string
         return System.Text.RegularExpressions.Regex.Replace(
             connectionString,
             "(?<=//[^:]+:)[^@]+(?=@)",

@@ -1,8 +1,5 @@
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// Factory for managing and retrieving embedding providers
-/// </summary>
 public class EmbeddingProviderFactory
 {
     private readonly Dictionary<string, IEmbeddingProvider> _providers;

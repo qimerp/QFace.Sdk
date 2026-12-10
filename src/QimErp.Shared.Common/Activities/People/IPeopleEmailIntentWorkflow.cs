@@ -31,10 +31,7 @@ public static class PeopleEmailIntents
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }
 
-/// <summary>
-/// Core HR → Platform request to send one People email intent to one recipient. The tenant travels in the
-/// Temporal tenant header, never in the payload. Values are plain text; Platform validates them against the intent contract.
-/// </summary>
+/// <summary>The tenant travels in the Temporal tenant header, never in the payload. Values are plain text; Platform validates them against the intent contract.</summary>
 public class PeopleEmailIntentRequest
 {
     public string IntentKey { get; set; } = string.Empty;

@@ -3,21 +3,14 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace QimErp.Shared.Common.Interceptors;
 
-/// <summary>
-/// Interceptor for consumer applications to handle audit metadata
-/// Simpler than AuditEntitySaveChangesInterceptor - focuses only on audit fields
-/// Does not handle workflow validation or event publishing (those are API concerns)
-/// </summary>
+/// <summary>Stamps audit fields only; no workflow validation or event publishing.</summary>
 public class ConsumerAuditInterceptor(
     ILogger<ConsumerAuditInterceptor> logger) : SaveChangesInterceptor
 {
     private string? _currentTenantId;
     private string? _currentTriggeredBy;
 
-    /// <summary>
-    /// Sets the tenant context for the current operation
-    /// Call this at the start of each consumer method with the event's tenantId and triggeredBy
-    /// </summary>
+    /// <summary>Call at the start of each consumer method with the event's tenant id; pair with <see cref="ClearContext"/>.</summary>
     public void SetContext(string tenantId, string? triggeredBy = null)
     {
         _currentTenantId = tenantId;
@@ -25,9 +18,6 @@ public class ConsumerAuditInterceptor(
         logger.LogDebug("Consumer context set: TenantId={TenantId}, TriggeredBy={TriggeredBy}", tenantId, _currentTriggeredBy);
     }
 
-    /// <summary>
-    /// Clears the context after the operation completes
-    /// </summary>
     public void ClearContext()
     {
         _currentTenantId = null;
@@ -98,14 +88,12 @@ public class ConsumerAuditInterceptor(
         {
             var entity = entry.Entity;
 
-            // Set TenantId for new entities
             if (entry.State == EntityState.Added && string.IsNullOrEmpty(entity.TenantId))
             {
                 entity.TenantId = _currentTenantId;
                 logger.LogDebug("Set TenantId={TenantId} for {EntityType}", _currentTenantId, entity.GetType().Name);
             }
 
-            // Set audit metadata
             switch (entry.State)
             {
                 case EntityState.Added:
@@ -134,7 +122,6 @@ public class ConsumerAuditInterceptor(
     private static void IncrementVersion(EntityEntry<AuditableEntity> entry)
     {
         var versionProperty = entry.Property(nameof(AuditableEntity.Version));
-        // Only AuditableEntity.Version (long optimistic token). Skip EF row-versions / uint shadows.
         if (versionProperty.Metadata.ClrType != typeof(long)
             || versionProperty.Metadata.ValueGenerated == ValueGenerated.OnAddOrUpdate)
         {

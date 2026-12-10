@@ -5,9 +5,6 @@ using QFace.Sdk.RedisCache.Models;
 
 namespace QFace.Sdk.RedisCache.Services.Providers;
 
-/// <summary>
-/// Upstash Redis provider implementation using HTTP/REST API
-/// </summary>
 public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
 {
     private readonly UpstashOptions _options;
@@ -118,7 +115,6 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
         if (items == null || items.Count == 0)
             return;
 
-        // Use pipeline for better performance
         var tasks = items.Select(item => SetAsync(item.Key, item.Value, expiration));
         await Task.WhenAll(tasks);
     }
@@ -184,7 +180,7 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
     {
         var result = await ExecuteCommandAsync<long>("TTL", new[] { key });
         if (result < 0)
-            return null; // Key doesn't exist or has no expiration
+            return null;
 
         return TimeSpan.FromSeconds(result);
     }

@@ -1,18 +1,12 @@
 namespace QimErp.Shared.Common.Options;
 
-/// <summary>
-/// Configuration for internal API authentication (service-to-service calls from Platform Orchestration).
-/// </summary>
 public class InternalApiOptions
 {
     public const string SectionName = "InternalApi";
     public const string StatutoryDataKeyConfigKey = SectionName + ":" + nameof(StatutoryDataKey);
     public const int MinimumStatutoryDataKeyBytes = 32;
 
-    /// <summary>
-    /// Expected value of X-Internal-Api-Key header. Empty rejects every request guarded by
-    /// <c>InternalApiAuthFilter</c>; a service exposing /internal routes must configure it.
-    /// </summary>
+    /// <summary>Empty rejects every request guarded by <c>InternalApiAuthFilter</c>.</summary>
     public string ExpectedApiKey { get; set; } = string.Empty;
     public TimeSpan SignedTenantValidity { get; set; } = TimeSpan.FromMinutes(2);
 
