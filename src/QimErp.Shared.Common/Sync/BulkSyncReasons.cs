@@ -11,6 +11,7 @@ public static class BulkSyncReasons
     public const string Validation = "Validation";
     public const string UnknownAction = "UnknownAction";
     public const string UnsupportedCountry = "UnsupportedCountry";
+    public const string StatutoryAccessDenied = "StatutoryAccessDenied";
     public const string Transient = "Transient";
     public const string Unexpected = "Unexpected";
 
@@ -25,6 +26,7 @@ public static class BulkSyncReasons
         Validation,
         UnknownAction,
         UnsupportedCountry,
+        StatutoryAccessDenied,
         Transient,
         Unexpected,
     };

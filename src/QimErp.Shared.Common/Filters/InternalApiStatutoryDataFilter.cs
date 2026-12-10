@@ -23,7 +23,7 @@ public sealed class InternalApiStatutoryDataFilter(IOptions<InternalApiOptions> 
         var tenant = http.GetVerifiedServiceTenant();
         var timestamps = http.Request.Headers[InternalServiceSignature.TimestampHeader];
         var signatures = http.Request.Headers[InternalServiceSignature.StatutorySignatureHeader];
-        if (string.IsNullOrEmpty(key) || string.Equals(key, options.Value.ExpectedApiKey, StringComparison.Ordinal)
+        if (!InternalApiOptions.IsStrongStatutoryDataKey(key) || string.Equals(key, options.Value.ExpectedApiKey, StringComparison.Ordinal)
             || string.IsNullOrWhiteSpace(tenant) || timestamps.Count != 1 || signatures.Count != 1
             || string.IsNullOrEmpty(timestamps[0]) || string.IsNullOrEmpty(signatures[0])
             || !InternalServiceSignature.VerifyStatutory(key, tenant, http.Request.Method,
