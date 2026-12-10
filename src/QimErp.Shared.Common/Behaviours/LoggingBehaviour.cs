@@ -2,9 +2,6 @@ using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Behaviours;
 
-/// <summary>
-/// Wraps each MediatR request with a user/tenant logging scope and an entry log line.
-/// </summary>
 public sealed class LoggingBehaviour<TRequest, TResponse>(
     ILogger<LoggingBehaviour<TRequest, TResponse>> logger,
     ICurrentUserService currentUserService,

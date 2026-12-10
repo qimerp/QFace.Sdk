@@ -3,9 +3,6 @@ using QFace.Sdk.Kafka.Actors;
 
 namespace QFace.Sdk.Kafka.Services;
 
-/// <summary>
-/// Kafka producer service implementation
-/// </summary>
 public class KafkaProducer : IKafkaProducer, IDisposable
 {
     private readonly ILogger<KafkaProducer> _logger;
@@ -36,10 +33,8 @@ public class KafkaProducer : IKafkaProducer, IDisposable
             
             try
             {
-                // Get the proper logger for the actor from DI
                 var actorLogger = _serviceProvider.GetRequiredService<ILogger<KafkaProducerActor>>();
                 
-                // Create producer actor with correct logger type
                 var props = Props.Create(() => new KafkaProducerActor(
                     actorLogger,
                     _config
@@ -50,7 +45,6 @@ public class KafkaProducer : IKafkaProducer, IDisposable
             }
             catch (InvalidActorNameException)
             {
-                // Actor already exists, get reference to it
                 _producerActor = _actorSystem.ActorSelection("user/kafka-producer").ResolveOne(TimeSpan.FromSeconds(5)).Result;
                 _logger.LogInformation("Using existing producer actor");
             }
@@ -71,7 +65,6 @@ public class KafkaProducer : IKafkaProducer, IDisposable
             
             var produceMessage = new ProduceMessage(message, topic, key, partition);
             
-            // Send message to producer actor and wait for result
             var result = await _producerActor.Ask<DeliveryResult<string, string>>(produceMessage, TimeSpan.FromSeconds(30));
             
             return result;
@@ -96,7 +89,6 @@ public class KafkaProducer : IKafkaProducer, IDisposable
     {
         var results = new List<DeliveryResult<string, string>>();
         
-        // Process messages in parallel for better performance
         var tasks = messages.Select(async message =>
         {
             var key = keySelector?.Invoke(message);
@@ -109,7 +101,5 @@ public class KafkaProducer : IKafkaProducer, IDisposable
 
     public void Dispose()
     {
-        // Actor system handles cleanup
-        // No direct disposal needed as actors manage their own resources
     }
 }

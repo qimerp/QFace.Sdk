@@ -16,7 +16,6 @@ public class DateOnlyJsonConverter : JsonConverter<DateOnly>
                 return date;
             }
             
-            // Try parsing with other common formats
             if (DateOnly.TryParse(dateString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
             {
                 return parsedDate;
@@ -56,7 +55,6 @@ public class NullableDateOnlyJsonConverter : JsonConverter<DateOnly?>
                 return date;
             }
             
-            // Try parsing with other common formats
             if (DateOnly.TryParse(dateString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
             {
                 return parsedDate;
@@ -90,10 +88,8 @@ public class JsonbListConverter<T> : ValueConverter<List<T>, string>
     };
 
     public JsonbListConverter() : base(
-        // Convert List<T> to string (for database storage)
         v => JsonSerializer.Serialize(v, JsonOpts),
         
-        // Convert string to List<T> (when reading from database)
         v => string.IsNullOrWhiteSpace(v)
             ? new List<T>()
             : JsonSerializer.Deserialize<List<T>>(v, JsonOpts) ?? new List<T>())
@@ -104,12 +100,9 @@ public class JsonbListConverter<T> : ValueConverter<List<T>, string>
 public class SafeJsonbListConverter<T> : ValueConverter<List<T>, string>
 {
     public SafeJsonbListConverter() : base(
-        // Convert List<T> to string (for database storage)
-        // Use static helper to avoid optional parameter issues in expression trees
+        // Expression trees cannot use optional parameters, hence the static helpers.
         v => SafeSerializeList(v),
         
-        // Convert string to List<T> (when reading from database)
-        // Use a static helper method that can be called from expression tree
         v => SafeDeserializeList(v))
     {
     }
@@ -133,7 +126,6 @@ public class SafeJsonbListConverter<T> : ValueConverter<List<T>, string>
         }
         catch (JsonException)
         {
-            // If JSON is invalid, return empty list instead of throwing
             return new List<T>();
         }
     }

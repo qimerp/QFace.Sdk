@@ -7,9 +7,6 @@ using QFace.Sdk.Kafka.Models;
 
 namespace QFace.Sdk.Kafka.Actors;
 
-/// <summary>
-/// Actor responsible for producing messages to Kafka topics
-/// </summary>
 internal class KafkaProducerActor : BaseActor
 {
     private readonly ILogger<KafkaProducerActor> _logger;
@@ -45,13 +42,10 @@ internal class KafkaProducerActor : BaseActor
                 EnableIdempotence = true
             };
             
-            // Set retries via string property (Kafka standard)
             producerConfig.Set("retries", _config.Retries.ToString());
             
-            // Enable auto topic creation by default
             producerConfig.Set("allow.auto.create.topics", "true");
             
-            // Apply extra properties
             foreach (var prop in _config.ExtraProperties)
             {
                 producerConfig.Set(prop.Key, prop.Value);
@@ -139,10 +133,10 @@ internal class KafkaProducerActor : BaseActor
         {
             _logger.LogError(ex, "Failed to produce message to topic {Topic}. Error: {ErrorMessage}", message.Topic, ex.Message);
 
-            if (currentRetry < 3) // TODO: Make configurable
+            if (currentRetry < 3)
             {
                 _logger.LogInformation("Retrying produce ({RetryAttempt}/3)...", currentRetry + 1);
-                await Task.Delay(1000 * (currentRetry + 1)); // Exponential backoff
+                await Task.Delay(1000 * (currentRetry + 1));
                 return await ProduceWithRetryAsync(message, currentRetry + 1);
             }
             

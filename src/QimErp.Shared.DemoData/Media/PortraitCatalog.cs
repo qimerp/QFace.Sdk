@@ -1,11 +1,5 @@
 namespace QimErp.Shared.DemoData.Media;
 
-// Real-photo URLs only. Vector / generated avatars (DiceBear, ui-avatars,
-// Pravatar, Robohash) are deliberately excluded so every employee gets a face.
-// Curated set of stable Unsplash CDN headshots — randomuser.me and xsgames.co
-// were intermittently 404'ing in production, so the pools were swapped for
-// hand-picked Unsplash photo IDs that mix age, ethnicity, attire and
-// head-and-shoulder framing.
 public static class PortraitCatalog
 {
     private const string UnsplashUrlFormat =
@@ -17,35 +11,12 @@ public static class PortraitCatalog
     public static IReadOnlyList<string> MalePortraits => _malePortraits;
     public static IReadOnlyList<string> FemalePortraits => _femalePortraits;
 
-    // ── Leadership photos ───────────────────────────────────────────────────
-    // Two stable, hand-picked headshots for the top two demo employees (admin /
-    // tenant creator at index 0, second-most-senior leader at index 1). Every
-    // other employee falls back to null so the frontend renders initials —
-    // randomuser.me and xsgames.co URLs were 404'ing or blocked in production
-    // and produced inconsistent UX.
-    //
-    // These are placeholder Unsplash URLs (CDN-hosted, stable, no API key
-    // required) intended to be swapped for the company's actual leadership
-    // headshots once the customer provides them. Keep the same constant names
-    // so the swap is a one-line change.
     public static readonly string AdminLeaderPhoto =
         "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80";
     public static readonly string SecondLeaderPhoto =
         "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&q=80";
 
-    /// <summary>
-    /// Returns one of two hand-picked leadership headshot URLs for the top two
-    /// employees of a demo seed batch (index 0 → admin / CEO, index 1 → second
-    /// senior leader e.g. Chairman / CFO). Any other index returns <c>null</c>,
-    /// which the caller should treat as "leave ProfilePicture unset" so the
-    /// frontend Avatar component falls back to the employee's initials.
-    /// </summary>
-    /// <remarks>
-    /// The two URLs are stored in <see cref="AdminLeaderPhoto"/> and
-    /// <see cref="SecondLeaderPhoto"/>. They are placeholder Unsplash CDN URLs
-    /// that should be replaced with the company's actual two leadership
-    /// headshots once available.
-    /// </remarks>
+    /// <summary>Index 0 and 1 return the leadership headshots; any other index returns null (render initials).</summary>
     public static string? PickLeadershipPhoto(int employeeIndex) => employeeIndex switch
     {
         0 => AdminLeaderPhoto,
@@ -60,13 +31,7 @@ public static class PortraitCatalog
         return faker.Random.ListItem(pool);
     }
 
-    /// <summary>
-    /// Returns a portrait URL for the employee at <paramref name="employeeIndex" /> in the seeded list.
-    /// Index 0 → AdminLeaderPhoto (admin / tenant creator).
-    /// Index 1 → SecondLeaderPhoto (second senior leader).
-    /// Index ≥ 2 → 70% chance of returning a deterministic-by-(seed, index) URL from the matching gender pool, 30% chance of returning null (frontend renders initials).
-    /// Determinism: same (seed, index, gender) tuple always returns the same URL — so a re-seed with the same RandomSeed produces the same photo distribution.
-    /// </summary>
+    /// <summary>Deterministic per (seed, index, gender); index 2 and above returns null about 30% of the time (render initials).</summary>
     public static string? PickPortraitForEmployee(int employeeIndex, GhanaFakerExtensions.Gender gender, int seed)
     {
         if (employeeIndex == 0) return AdminLeaderPhoto;
@@ -81,9 +46,6 @@ public static class PortraitCatalog
 
     private static string[] BuildMalePool()
     {
-        // Curated Unsplash photo IDs for male headshots — diverse ages,
-        // ethnicities, professional attire, head-and-shoulder framing.
-        // Duplicates removed from the source list.
         var photoIds = new[]
         {
             "1507003211169-0a1dd7228f2d",
@@ -122,9 +84,6 @@ public static class PortraitCatalog
 
     private static string[] BuildFemalePool()
     {
-        // Curated Unsplash photo IDs for female headshots — diverse ages,
-        // ethnicities, professional attire, head-and-shoulder framing.
-        // Duplicates removed from the source list.
         var photoIds = new[]
         {
             "1573497019940-1c28c88b4f3e",

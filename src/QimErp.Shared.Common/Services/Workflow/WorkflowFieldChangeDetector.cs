@@ -2,9 +2,6 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Detects which business property names changed on a workflow-enabled entity.
-/// </summary>
 public static class WorkflowFieldChangeDetector
 {
     private static readonly HashSet<string> ExcludedProperties = new(StringComparer.OrdinalIgnoreCase)

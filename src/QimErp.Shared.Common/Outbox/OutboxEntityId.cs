@@ -1,6 +1,5 @@
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>Resolves a stable <see cref="Guid"/> EntityId for outbox ordering / hashing.</summary>
 public static class OutboxEntityId
 {
     public static Guid FromEntity(object entity)
@@ -40,7 +39,6 @@ public static class OutboxEntityId
     {
         Span<byte> bytes = stackalloc byte[16];
         BitConverter.TryWriteBytes(bytes[..8], value);
-        // Namespace-ish high bytes so long-derived Guids don't collide with random UUIDv7s casually.
         bytes[8] = 0x4F; // 'O'
         bytes[9] = 0x42; // 'B'
         bytes[10] = 0x58; // 'X'

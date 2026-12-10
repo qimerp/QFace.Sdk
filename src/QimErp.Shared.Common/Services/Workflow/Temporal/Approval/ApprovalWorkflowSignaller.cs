@@ -7,8 +7,7 @@ internal sealed class ApprovalWorkflowSignaller(
     IWorkflowSignaller signaller,
     ILogger<ApprovalWorkflowSignaller> logger) : IApprovalWorkflowSignaller
 {
-    // Signal method names must exactly match the [WorkflowSignal] method names
-    // defined on ApprovalWorkflow. If these drift, signals silently go nowhere.
+    // Must match the [WorkflowSignal] method names on ApprovalWorkflow exactly, or signals silently go nowhere.
     private const string ApproveSignal  = "ApproveStepAsync";
     private const string RejectSignal   = "RejectStepAsync";
     private const string ReturnSignal   = "ReturnStepAsync";

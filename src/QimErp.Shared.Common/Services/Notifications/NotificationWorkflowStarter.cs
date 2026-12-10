@@ -7,20 +7,13 @@ using QimErp.Shared.Common.Services.Workflow.Temporal;
 
 namespace QimErp.Shared.Common.Services.Notifications;
 
-/// <summary>
-/// Default implementation of <see cref="INotificationWorkflowStarter"/>.
-/// Starts a <see cref="INotificationWorkflow"/> on the <c>qimerp-notifications</c>
-/// Temporal task queue using StartOrIgnore semantics (safe to call repeatedly).
-/// </summary>
 public class NotificationWorkflowStarter(
     IWorkflowStarter starter,
     IConfiguration configuration,
     IServiceScopeFactory scopeFactory)
     : INotificationWorkflowStarter
 {
-    // The notification worker listens on "qimerp-notifications" + Temporal:TaskQueueSuffix
-    // (e.g. "-local" in Development). Honour the same suffix here so started workflows land
-    // on the queue a worker is actually polling — otherwise notifications never deliver.
+    // Must honour Temporal:TaskQueueSuffix, or workflows land on a queue no worker polls.
     private readonly string _taskQueue =
         "qimerp-notifications" + (configuration["Temporal:TaskQueueSuffix"] ?? string.Empty);
 

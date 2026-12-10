@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Reads feature flags from configuration (e.g. "FeatureFlags:UseTemporalWorkflows").
-/// Returns false if not configured.
-/// </summary>
+/// <summary>Reads flags from configuration (e.g. FeatureFlags:UseTemporalWorkflows); false when not configured.</summary>
 public class DefaultFeatureFlagService(IConfiguration? configuration) : IFeatureFlagService
 {
     public Task<bool> IsEnabledAsync(string flagName, string? tenantId = null, CancellationToken cancellationToken = default)

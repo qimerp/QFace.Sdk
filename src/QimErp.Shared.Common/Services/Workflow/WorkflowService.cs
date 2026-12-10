@@ -80,7 +80,6 @@ public class WorkflowService(
             
             string? workflowCode = null;
             
-            // First, try to get workflow code from entity's WorkflowCode property if it's already set
             var entityType = entity.GetType();
             var workflowCodeProperty = entityType.GetProperty("WorkflowCode");
             if (workflowCodeProperty != null)
@@ -92,24 +91,19 @@ public class WorkflowService(
                 }
             }
             
-            // If workflowDefinition is provided (from EntityWorkflowStep), we should have a workflowCode
-            // If not found on entity, we need to get it from config cache (requires module)
             if (workflowCode.IsEmpty() && workflowDefinition != null)
             {
                 logger.LogWarning("WorkflowDefinition provided but WorkflowCode not found on entity {EntityType}. Cannot determine WorkflowCode without module.", 
                     entity.EntityType);
             }
             
-            // If still no workflowCode, try to get from config cache
-            // Note: This requires module which may not be available here
-            // The interceptor should set WorkflowCode on entity before calling this method
+            // Module is not available here: the interceptor must set WorkflowCode on the entity before calling this.
             if (workflowCode.IsEmpty())
             {
                 logger.LogWarning("WorkflowCode not found on entity {EntityType} for {Operation}. Workflow properties may not be set correctly.", 
                     entity.EntityType, operation);
             }
             
-            // Validate workflowCode exists before proceeding
             if (workflowCode.IsEmpty())
             {
                 logger.LogWarning("No workflow code found for {EntityType} {Operation}. Cannot initiate workflow.", entity.EntityType, operation);
@@ -165,6 +159,4 @@ public class WorkflowService(
         return string.Empty;
     }
 }
-
-// Extension methods for IWorkflowEnabled interface
 

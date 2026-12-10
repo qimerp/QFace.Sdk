@@ -1,20 +1,11 @@
 namespace QFace.Sdk.MongoDb.MultiTenant.Middleware;
 
-/// <summary>
-/// Middleware that resolves current tenant from request
-/// </summary>
 public class TenantResolutionMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly TenantResolutionOptions _options;
     private readonly ILogger<TenantResolutionMiddleware> _logger;
         
-    /// <summary>
-    /// Creates a new tenant resolution middleware
-    /// </summary>
-    /// <param name="next">The next middleware in the pipeline</param>
-    /// <param name="options">Options for tenant resolution</param>
-    /// <param name="logger">The logger</param>
     public TenantResolutionMiddleware(
         RequestDelegate next, 
         TenantResolutionOptions options,
@@ -25,12 +16,6 @@ public class TenantResolutionMiddleware
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
         
-    /// <summary>
-    /// Processes a request to resolve tenant
-    /// </summary>
-    /// <param name="context">The HTTP context</param>
-    /// <param name="tenantAccessor">The tenant accessor</param>
-    /// <param name="tenantService">The tenant service</param>
     public async Task InvokeAsync(
             HttpContext context,
             ITenantAccessor tenantAccessor,
@@ -201,9 +186,6 @@ public class TenantResolutionMiddleware
         return tenant?.Id;
     }
         
-    /// <summary>
-    /// Tries to resolve tenant from route values
-    /// </summary>
     private (string? TenantId, string? TenantCode) TryResolveFromRoute(HttpContext context)
     {
         string? tenantId = null;
@@ -222,9 +204,6 @@ public class TenantResolutionMiddleware
         return (tenantId, tenantCode);
     }
         
-    /// <summary>
-    /// Tries to resolve tenant from headers
-    /// </summary>
     private (string? TenantId, string? TenantCode) TryResolveFromHeader(HttpContext context)
     {
         string? tenantId = null;
@@ -243,9 +222,6 @@ public class TenantResolutionMiddleware
         return (tenantId, tenantCode);
     }
         
-    /// <summary>
-    /// Tries to resolve tenant from query string
-    /// </summary>
     private (string? TenantId, string? TenantCode) TryResolveFromQueryString(HttpContext context)
     {
         string? tenantId = null;
@@ -264,9 +240,6 @@ public class TenantResolutionMiddleware
         return (tenantId, tenantCode);
     }
         
-    /// <summary>
-    /// Tries to resolve tenant from cookies
-    /// </summary>
     private (string? TenantId, string? TenantCode) TryResolveFromCookie(HttpContext context)
     {
         string? tenantId = null;
@@ -285,9 +258,6 @@ public class TenantResolutionMiddleware
         return (tenantId, tenantCode);
     }
         
-    /// <summary>
-    /// Tries to resolve tenant from claims
-    /// </summary>
     private (string? TenantId, string? TenantCode) TryResolveFromClaims(HttpContext context)
     {
         string? tenantId = null;
@@ -295,7 +265,6 @@ public class TenantResolutionMiddleware
         
         if (context.User.Identity?.IsAuthenticated == true)
         {
-            // Try to get tenant ID from various possible claim names
             foreach (var claimName in _options.TenantIdClaimNames)
             {
                 var claim = context.User.FindFirst(claimName);
@@ -307,7 +276,6 @@ public class TenantResolutionMiddleware
                 }
             }
         
-            // Try to get tenant code from various possible claim names
             foreach (var claimName in _options.TenantCodeClaimNames)
             {
                 var claim = context.User.FindFirst(claimName);
@@ -333,9 +301,6 @@ public class TenantResolutionMiddleware
         return (tenantId, tenantCode);
     }
      
-    /// <summary>
-    /// Checks if tenant resolution should be skipped for the current request
-    /// </summary>
     private bool ShouldSkipTenantResolution(HttpContext context)
     {
         foreach (var excludedPath in _options.ExcludedPaths)
@@ -349,9 +314,6 @@ public class TenantResolutionMiddleware
         return false;
     }
         
-    /// <summary>
-    /// Checks if a request is exempt from tenant requirement
-    /// </summary>
     private bool IsExemptFromTenantRequirement(HttpContext context)
     {
         foreach (var exemptPath in _options.TenantExemptPaths)

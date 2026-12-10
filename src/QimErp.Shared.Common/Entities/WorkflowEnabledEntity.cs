@@ -4,25 +4,17 @@ namespace QimErp.Shared.Common.Entities;
 
 public abstract class WorkflowEnabledEntity : AuditableEntity, IWorkflowEnabled
 {
-    // ── Core status ───────────────────────────────────────────────────────────
 
     public WorkflowStatus WorkflowStatus { get; set; } = WorkflowStatus.NotStarted;
 
     /// <summary>Platform DB workflow run record Id (WorkflowApplicationDbContext).</summary>
     public Guid? CurrentWorkflowHistoryId { get; set; }
 
-    /// <summary>
-    /// Temporal workflow instance Id. Used to send Approve/Reject signals to the
-    /// running ApprovalWorkflow via ITemporalClient.
-    /// </summary>
+    /// <summary>Temporal workflow instance Id, used to signal the running ApprovalWorkflow.</summary>
     public Guid? CurrentWorkflowInstanceId { get; set; }
 
-    /// <summary>
-    /// Which workflow configuration drives this entity (e.g. "EmployeeOnboarding").
-    /// </summary>
     public string? WorkflowCode { get; set; }
 
-    // ── Audit fields ──────────────────────────────────────────────────────────
 
     public string? WorkflowComments { get; set; }
     public DateTime? WorkflowInitiatedAt { get; set; }
@@ -38,7 +30,6 @@ public abstract class WorkflowEnabledEntity : AuditableEntity, IWorkflowEnabled
     public string? WorkflowRejectionReason { get; set; }
     public DateTime? WorkflowCompletedAt { get; set; }
 
-    // ── Computed ──────────────────────────────────────────────────────────────
 
     public virtual string EntityType => GetType().Name;
     public virtual bool IsWorkflowEnabled => !_isWorkflowDisabledForSeeding;
@@ -49,7 +40,6 @@ public abstract class WorkflowEnabledEntity : AuditableEntity, IWorkflowEnabled
     public bool IsRejected         => WorkflowStatus == WorkflowStatus.Rejected;
     public bool IsWorkflowComplete => WorkflowStatus is WorkflowStatus.Approved or WorkflowStatus.Rejected;
 
-    // ── Edit / delete guards (seeding-aware) ──────────────────────────────────
 
     public bool CanBeEdited()
     {
@@ -65,7 +55,6 @@ public abstract class WorkflowEnabledEntity : AuditableEntity, IWorkflowEnabled
         return WorkflowStatus != WorkflowStatus.Approved;
     }
 
-    // ── Seeding helpers ───────────────────────────────────────────────────────
 
     private bool _isWorkflowDisabledForSeeding = false;
 
@@ -104,29 +93,13 @@ public abstract class WorkflowEnabledEntity : AuditableEntity, IWorkflowEnabled
         }
     }
 
-    // ── Domain-status sync hooks ──────────────────────────────────────────────
 
-    /// <summary>
-    /// Called by <c>WorkflowApprovalProcessor</c> once the generic <see cref="WorkflowStatus"/>
-    /// fields are set to Approved. Override on entities that carry their own domain status
-    /// enum (distinct from <see cref="WorkflowStatus"/>) to keep it in sync with the real
-    /// workflow outcome. No-op by default.
-    /// </summary>
+    /// <summary>Called after WorkflowStatus is set to Approved; override to sync the entity's own domain status.</summary>
     public virtual void OnWorkflowApproved() { }
 
-    /// <summary>
-    /// Called by <c>WorkflowRejectionProcessor</c> once the generic <see cref="WorkflowStatus"/>
-    /// fields are set to Rejected. Override on entities that carry their own domain status
-    /// enum (distinct from <see cref="WorkflowStatus"/>) to keep it in sync with the real
-    /// workflow outcome. No-op by default.
-    /// </summary>
+    /// <summary>Called after WorkflowStatus is set to Rejected; override to sync the entity's own domain status.</summary>
     public virtual void OnWorkflowRejected(string? reason) { }
 
-    /// <summary>
-    /// Called by <c>WorkflowReturnProcessor</c> once the generic <see cref="WorkflowStatus"/>
-    /// fields are set to Returned. Override on entities that carry their own domain status
-    /// enum (distinct from <see cref="WorkflowStatus"/>) to keep it in sync with the real
-    /// workflow outcome. No-op by default.
-    /// </summary>
+    /// <summary>Called after WorkflowStatus is set to Returned; override to sync the entity's own domain status.</summary>
     public virtual void OnWorkflowReturned(string? reason) { }
 }

@@ -28,8 +28,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
     // IMemoryCache is per-process, so generation-based eviction is best-effort across instances.
     private static readonly ConcurrentDictionary<string, long> TenantCacheGenerations = new();
 
-    // IMemoryCache is a process-wide singleton shared by every tenant and company, so the key must
-    // include both ids — otherwise one company's cached value is served to another's read/write.
+    // Process-wide cache: the key must include tenant and company or one company's value is served to another.
     private string CacheKey(string key) =>
         $"{CacheKeyPrefix}{_context.CurrentTenantId}_g{TenantCacheGenerations.GetOrAdd(_context.CurrentTenantId ?? string.Empty, 0)}_{EffectiveCompanyId}_{key}";
 
@@ -39,9 +38,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
     private IQueryable<AppSetting> Candidates(string companyId) =>
         AppSettings.Where(s => s.CompanyId == string.Empty || s.CompanyId == companyId);
 
-    // Resolve against EffectiveCompanyId, never the ambient read scope: AllowedCompanyIds admits every
-    // company the caller can see, so the global filter alone would return an arbitrary company's row.
-    // A TenantOnly shared row wins over any company row, including one written before the key was marked.
+    // Resolve against EffectiveCompanyId, never the read scope (it admits every visible company); a TenantOnly shared row wins.
     private static AppSetting? Resolve(IEnumerable<AppSetting> rows, string companyId)
     {
         var shared = rows.FirstOrDefault(s => s.CompanyId.Length == 0);
@@ -286,7 +283,6 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
         {
             if (existingSettingsDict.TryGetValue(key, out var existingSetting))
             {
-                // Update existing setting
                 if (value is string stringValue)
                     existingSetting.UpdateValue(stringValue);
                 else if (value is string[] arrayValue)
@@ -301,7 +297,6 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
             }
             else
             {
-                // Create new setting
                 AppSetting newSetting;
                 if (value is string stringVal)
                     newSetting = AppSetting.Create(key, stringVal, category);
@@ -333,7 +328,6 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
                 await _context.SaveChangesAsync();
         }
 
-        // Clear cache for all affected settings
         foreach (var key in settingKeys)
         {
             _cache.Remove(CacheKey(key));

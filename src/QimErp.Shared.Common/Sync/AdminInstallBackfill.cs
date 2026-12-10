@@ -2,7 +2,6 @@ using QimErp.Shared.Common.Activities;
 
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>Temporal activity names and queue for CoreHR admin reference install backfill.</summary>
 public static class AdminInstallBackfill
 {
     public const string TaskQueue = EmployeeInstallBackfill.TaskQueue;
@@ -10,7 +9,6 @@ public static class AdminInstallBackfill
     public const string LoadPageActivityV2 = "LoadAdminBackfillBatchV2";
 }
 
-/// <summary>Active admin entity counts in CoreHR for one tenant.</summary>
 public sealed class AdminBackfillCounts
 {
     public int JobTitles { get; set; }

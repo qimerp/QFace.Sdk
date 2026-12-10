@@ -1,17 +1,11 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Durable outbox row (DATA-09 / Appendix 1). Written in the same EF transaction as the
-/// business change; the Akka relay claims, delivers via the configured transport, then marks
-/// processed only after the transport confirms.
-/// </summary>
 public class OutboxMessage
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
     public string TenantId { get; set; } = string.Empty;
 
-    /// <summary>Event type name used for transport routing (e.g. <c>EmployeeChangedEvent</c>).</summary>
     public string EventType { get; set; } = string.Empty;
 
     /// <summary>Transport key: <c>temporal</c> | <c>inprocess</c> | <c>rabbitmq</c> | <c>kafka</c>.</summary>
@@ -21,7 +15,6 @@ public class OutboxMessage
 
     public long EntityVersion { get; set; }
 
-    /// <summary>JSON payload of the integration / domain event.</summary>
     public string Payload { get; set; } = string.Empty;
 
     public DateTimeOffset OccurredAt { get; set; } = DateTimeOffset.UtcNow;
@@ -57,10 +50,7 @@ public class OutboxMessage
         }
     }
 
-    /// <summary>
-    /// Legacy factory — creates an in-process row with no entity binding.
-    /// Prefer <see cref="Outbox.IOutbox"/> so transport routing and entity keys are set correctly.
-    /// </summary>
+    /// <summary>Legacy factory with no entity binding; prefer Outbox.IOutbox so routing and entity keys are set.</summary>
     [Obsolete("Use IOutbox.Add so rows get TenantId, Transport, EntityId, and EntityVersion.")]
     public static OutboxMessage Create(string fullName, string payload)
     {
@@ -76,7 +66,6 @@ public class OutboxMessage
     }
 }
 
-/// <summary>Well-known outbox transport names (DATA-09).</summary>
 public static class OutboxTransports
 {
     public const string InProcess = "inprocess";

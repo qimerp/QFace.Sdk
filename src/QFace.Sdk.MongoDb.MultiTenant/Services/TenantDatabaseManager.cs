@@ -1,8 +1,5 @@
 namespace QFace.Sdk.MongoDb.MultiTenant.Services;
 
-/// <summary>
-/// Implementation of tenant database manager
-/// </summary>
 public class TenantDatabaseManager : ITenantDatabaseManager
 {
     private readonly IMongoDbClientFactory _mongoDbClientFactory;
@@ -22,9 +19,6 @@ public class TenantDatabaseManager : ITenantDatabaseManager
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
         
-    /// <summary>
-    /// Provisions a tenant database
-    /// </summary>
     public async Task ProvisionTenantDatabaseAsync(Tenant tenant, CancellationToken cancellationToken = default)
     {
         if (tenant == null)
@@ -134,12 +128,10 @@ public class TenantDatabaseManager : ITenantDatabaseManager
         {
             _logger.LogInformation("Creating entity collections for dedicated tenant database: {TenantId}", tenant.Id);
             
-            // Find all types inheriting from TenantBaseDocument using the same approach as MongoDbServiceExtensions
             var documentTypes = FindTenantDocumentTypes();
             
             foreach (var docType in documentTypes)
             {
-                // Use the already available collection naming service
                 var collectionName = _collectionNamingService.GetCollectionName(docType.Name);
                 
                 try 
@@ -155,7 +147,6 @@ public class TenantDatabaseManager : ITenantDatabaseManager
                 }
                 catch (Exception ex)
                 {
-                    // Log other errors but continue - we don't want one collection failure to stop everything
                     _logger.LogWarning(ex, "Error creating collection '{CollectionName}'", collectionName);
                 }
             }
@@ -204,10 +195,7 @@ public class TenantDatabaseManager : ITenantDatabaseManager
         
     private bool IsDropDatabaseAllowed(Tenant tenant)
     {
-        // In a real system, you might want to check environment, have explicit confirmation,
-        // or have a specific flag in tenant settings that allows database dropping
             
-        // For this implementation, we'll check for a setting in tenant.Settings
         if (tenant.Settings != null && 
             tenant.Settings.TryGetValue("AllowDatabaseDrop", out var allowDropValue) &&
             bool.TryParse(allowDropValue, out var allowDrop) && 
@@ -216,7 +204,6 @@ public class TenantDatabaseManager : ITenantDatabaseManager
             return true;
         }
             
-        // Default to false for safety
         return false;
     }
 }

@@ -17,11 +17,6 @@ public enum GlReferenceSyncOperation
     Deleted
 }
 
-/// <summary>
-/// Payload for <see cref="IGlReferenceDataSyncWorkflow"/> fan-out activities.
-/// GL Core starts the workflow after reference data changes; each module upserts
-/// or deactivates its local read-model copy.
-/// </summary>
 public class GlReferenceDataSyncRequest
 {
     public GlReferenceEntityType EntityType { get; set; }

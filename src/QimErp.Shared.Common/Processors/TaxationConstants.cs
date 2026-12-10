@@ -1,10 +1,5 @@
 namespace QimErp.Shared.Common.Processors;
 
-/// <summary>
-/// Internal taxation constants used by TaxationProcessor and TaxationShared.
-/// These are implementation details of the SDK's taxation engine; they are not
-/// part of the public API surface.
-/// </summary>
 internal static class TaxationConstants
 {
     internal static class Core

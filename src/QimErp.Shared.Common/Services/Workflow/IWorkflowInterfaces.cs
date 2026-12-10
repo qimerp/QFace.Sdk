@@ -8,17 +8,14 @@ public interface IWorkflowEnabled
     string? WorkflowComments { get; set; }
     DateTime? WorkflowInitiatedAt { get; set; }
 
-    // Workflow Initiation Details
     string? WorkflowInitiatedByEmail { get; set; }
     string? WorkflowInitiatedByEmployeeId { get; set; }
     string? WorkflowInitiatedByName { get; set; }
     
-    // Workflow Completion Details
     string? WorkflowCompletedByEmail { get; set; }
     string? WorkflowCompletedByEmployeeId { get; set; }
     string? WorkflowCompletedByName { get; set; }
     
-    // Workflow Rejection Details
     string? WorkflowRejectionReason { get; set; }
     DateTime? WorkflowCompletedAt { get; set; }
 

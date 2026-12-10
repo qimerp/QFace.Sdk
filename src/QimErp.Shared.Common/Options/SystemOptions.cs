@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Options;
 
-/// <summary>
-/// System identity configuration for default/system user context.
-/// Bind from "System" section. Env: System__DefaultSystemEmail, etc.
-/// </summary>
 public class SystemOptions
 {
     public const string SectionName = "System";
@@ -16,22 +12,14 @@ public class SystemOptions
     public string DefaultApproverName { get; set; } = "Approver";
     public string DefaultWorkflowCodeDisplayName { get; set; } = "Workflow Request";
 
-    /// <summary>
-    /// When true, Temporal NotificationActivity owns step emails; legacy processor skips duplicate sends.
-    /// </summary>
+    /// <summary>When true, Temporal NotificationActivity owns step emails and the legacy processor skips them.</summary>
     public bool TemporalOwnsWorkflowNotifications { get; set; } = true;
 
     public CompanyOptions Company { get; set; } = new();
 }
 
-/// <summary>
-/// Bind from "System:Company". Env: System__Company__ForceInactive.
-/// </summary>
 public class CompanyOptions
 {
-    /// <summary>
-    /// Config-level kill switch. When true every request resolves to <c>CompanyScope.Inactive</c>
-    /// regardless of JWT claims or headers.
-    /// </summary>
+    /// <summary>Kill switch: when true every request resolves to <c>CompanyScope.Inactive</c> regardless of claims or headers.</summary>
     public bool ForceInactive { get; set; }
 }

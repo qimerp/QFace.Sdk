@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>
-/// Modules that have migrated to <see cref="Events.EmployeeChangedEventV2"/> activity names
-/// (<c>SyncEmployeeCreatedV2:{Suffix}</c>, etc.). Unlisted modules still receive V1 dual-publish.
-/// </summary>
+/// <summary>Modules migrated to EmployeeChangedEventV2 activity names; unlisted modules still receive V1 dual-publish.</summary>
 public static class EmployeeSyncV2Modules
 {
     private static readonly HashSet<string> Suffixes = new(StringComparer.OrdinalIgnoreCase)

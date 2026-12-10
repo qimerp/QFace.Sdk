@@ -32,9 +32,6 @@ internal sealed class WorkflowStarter(
     {
         ArgumentNullException.ThrowIfNull(limits);
 
-        // DATA-10: deterministic workflow Id + Fail policy — a duplicate start reports AlreadyRunning.
-        // Callers pass the BASE queue name; the SDK appends Temporal:TaskQueueSuffix
-        // so each environment routes to its own workers without coordination.
         var resolvedTaskQueue = _opts.WithTaskQueueSuffix(taskQueue);
 
         try

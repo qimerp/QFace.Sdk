@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Domain event fired when a budget is created
-/// </summary>
 public class BudgetCreatedEvent : DomainEvent
 {
     public Guid BudgetId { get; set; }
@@ -62,9 +59,6 @@ public class BudgetCreatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a budget is updated
-/// </summary>
 public class BudgetUpdatedEvent : DomainEvent
 {
     public Guid BudgetId { get; set; }
@@ -107,9 +101,6 @@ public class BudgetUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a budget is approved
-/// </summary>
 public class BudgetApprovedEvent : DomainEvent
 {
     public Guid BudgetId { get; set; }
@@ -152,9 +143,6 @@ public class BudgetApprovedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a budget is activated
-/// </summary>
 public class BudgetActivatedEvent : DomainEvent
 {
     public Guid BudgetId { get; set; }
@@ -189,9 +177,6 @@ public class BudgetActivatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a budget is closed
-/// </summary>
 public class BudgetClosedEvent : DomainEvent
 {
     public Guid BudgetId { get; set; }

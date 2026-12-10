@@ -2,24 +2,17 @@ using System.Text.Json;
 
 namespace QFace.Sdk.AI.Services;
 
-/// <summary>
-/// Service for analyzing skills gaps and generating recommendations
-/// </summary>
 public class SkillsAnalysisService : ISkillsAnalysisService
 {
     private readonly ILLMService _llmService;
     private readonly ILogger<SkillsAnalysisService> _logger;
 
-    /// <summary>
-    /// Initializes a new instance of SkillsAnalysisService
-    /// </summary>
     public SkillsAnalysisService(ILLMService llmService, ILogger<SkillsAnalysisService> logger)
     {
         _llmService = llmService;
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public async Task<SkillsGapResult> AnalyzeSkillsGapAsync(SkillsGapRequest request, CancellationToken cancellationToken = default)
     {
         if (request.UseLLMForAnalysis)
@@ -30,7 +23,6 @@ public class SkillsAnalysisService : ISkillsAnalysisService
         return AnalyzeWithRules(request);
     }
 
-    /// <inheritdoc />
     public Task<List<SkillsRecommendation>> GenerateRecommendationsAsync(
         SkillsGapResult gapAnalysis, 
         CancellationToken cancellationToken = default)
@@ -92,7 +84,6 @@ public class SkillsAnalysisService : ISkillsAnalysisService
         var gapSeverity = new Dictionary<string, string>();
         foreach (var gapSkill in gapSkills)
         {
-            // Simple rule: if skill contains "critical" or "essential", mark as Critical
             var severity = gapSkill.Contains("critical") || gapSkill.Contains("essential") 
                 ? "Critical" 
                 : gapSkill.Contains("important") 
@@ -146,7 +137,6 @@ Format your response as JSON with the following structure:
     {
         try
         {
-            // Try to extract JSON from the response
             var content = response.Content;
             var jsonStart = content.IndexOf('{');
             var jsonEnd = content.LastIndexOf('}');
@@ -165,7 +155,6 @@ Format your response as JSON with the following structure:
                 }
             }
 
-            // Fallback to rule-based if JSON parsing fails
             _logger.LogWarning("Failed to parse LLM response as JSON, falling back to rule-based analysis");
             return AnalyzeWithRules(request);
         }
@@ -178,7 +167,6 @@ Format your response as JSON with the following structure:
 
     private string DetermineRecommendationType(string skill, string severity)
     {
-        // Simple rule-based recommendation type
         return severity switch
         {
             "Critical" => "Hiring",

@@ -64,16 +64,13 @@ public class AuditEntitySaveChangesInterceptor(
 
         try
         {
-            // Bulk-seed fast path: no captured events to publish.
             if (BulkSeedScope.IsSuppressed)
             {
                 _contextEvents.Remove(context);
                 return await base.SavedChangesAsync(eventData, result, cancellationToken);
             }
 
-            // DATA-09: delivery is owned by the durable outbox + Akka relay.
-            // Events were written as OutboxMessage rows during SavingChanges (same transaction).
-            // Never Tell / MediatR-publish / Temporal-start here — that recreates the save-then-publish gap.
+            // DATA-09: events are already outbox rows; never Tell, MediatR-publish or start Temporal here.
             if (_contextEvents.TryGetValue(context, out var leftover) && leftover.Count > 0)
             {
                 logger.LogWarning(
@@ -262,8 +259,6 @@ public class AuditEntitySaveChangesInterceptor(
         GuardCrossCompanyWrites(context);
         GuardModifiedEmployeesRetainHomeCompany(context);
 
-        // Bulk-seed fast path: skip workflow processing and event capture.
-        // Audit metadata still applied so seeded rows have CreatedBy/At, but no events fire.
         if (BulkSeedScope.IsSuppressed)
         {
             AddAuditMetadata(context);
@@ -293,11 +288,6 @@ public class AuditEntitySaveChangesInterceptor(
         }
     }
 
-    /// <summary>
-    /// Writes captured domain / workflow events as <see cref="OutboxMessage"/> rows on the same
-    /// <see cref="DbContext"/> so they commit with the business change (DATA-09).
-    /// Returns any events that could not be persisted (IOutbox missing) for SavedChanges diagnostics.
-    /// </summary>
     private List<IDomainEvent> PersistCapturedEventsToOutbox(List<IDomainEvent> events)
     {
         if (events.Count == 0) return [];
@@ -369,9 +359,6 @@ public class AuditEntitySaveChangesInterceptor(
 
     private void SetTenantIdOnEntities(DbContext context)
     {
-        // Collect only the AuditableEntity rows that actually need TenantId stamped.
-        // Non-AuditableEntity types (e.g. IdentityUser in the IAM login flow) are excluded —
-        // the global query filter is not applied to them and TenantId is irrelevant.
         var entriesToStamp = context.ChangeTracker.Entries<AuditableEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified
                         && string.IsNullOrWhiteSpace(e.Entity.TenantId)
@@ -380,10 +367,6 @@ public class AuditEntitySaveChangesInterceptor(
 
         if (entriesToStamp.Count == 0)
         {
-            // Nothing needs stamping — proceed without a TenantId.
-            // Common case: saving IdentityUser/IdentityRole/IdentityToken in unauthenticated
-            // flows (login, registration) where no JWT exists yet and the entities are not
-            // AuditableEntity subclasses.
             return;
         }
 
@@ -391,10 +374,6 @@ public class AuditEntitySaveChangesInterceptor(
 
         if (string.IsNullOrWhiteSpace(tenantId))
         {
-            // No ambient TenantId from HTTP/Temporal context.
-            // Fallback 1: an entity in this same batch was already explicitly stamped —
-            //             propagate that tenant to siblings (e.g. UserToken saved alongside
-            //             an already-stamped entity).
             var explicitTenantId = context.ChangeTracker
                 .Entries<AuditableEntity>()
                 .Where(e => e.State is EntityState.Added or EntityState.Modified
@@ -411,10 +390,6 @@ public class AuditEntitySaveChangesInterceptor(
             }
             else
             {
-                // Fallback 2: look for a non-AuditableEntity in the batch that carries a TenantId
-                // property (e.g. IdentityUser / UserIdentity). Handles the case where a UserToken
-                // (AuditableEntity) is saved alongside a UserIdentity (IdentityUser, not AuditableEntity)
-                // in the IAM login flow.
                 var nonAuditableTenantId = context.ChangeTracker
                     .Entries()
                     .Where(e => e.State is EntityState.Added or EntityState.Modified
@@ -433,9 +408,6 @@ public class AuditEntitySaveChangesInterceptor(
                 }
                 else
                 {
-                    // No TenantId anywhere — hard throw.
-                    // This is a genuine data integrity failure: AuditableEntity rows would
-                    // be saved with NULL TenantId and become invisible to every tenant query.
                     throw new InvalidOperationException(
                         "SaveChanges aborted: TenantId is missing from both the ambient ICurrentUserService context " +
                         "and all entities in the batch. " +
@@ -615,11 +587,7 @@ public class AuditEntitySaveChangesInterceptor(
             "employee.WithVisibilityAcrossCompanies(true) on top of a home company — never by leaving the company empty.");
     }
 
-    /// <remarks>
-    /// Deliberately ignores <c>scope.FilterActive</c> and <c>BulkSeedScope.IsSuppressed</c> — those
-    /// are exactly the windows where <see cref="GuardCrossCompanyWrites"/> does not catch an
-    /// employee being blanked out.
-    /// </remarks>
+    /// <summary>Deliberately ignores <c>scope.FilterActive</c> and <c>BulkSeedScope.IsSuppressed</c>: those are the windows <see cref="GuardCrossCompanyWrites"/> misses.</summary>
     private static void GuardModifiedEmployeesRetainHomeCompany(DbContext context)
     {
         var scope = CompanyContext.CurrentScope;
@@ -671,11 +639,7 @@ public class AuditEntitySaveChangesInterceptor(
         return true;
     }
 
-    /// <remarks>
-    /// <c>IgnoreQueryFilters()</c> + <c>AsNoTracking()</c> + <c>Update()</c> degrades this to a
-    /// <c>CurrentValue</c> check, because EF holds no database snapshot to compare against.
-    /// Tenant-shared rows (original <c>CompanyId == ""</c>) stay writable by anyone in the tenant.
-    /// </remarks>
+    /// <summary>Degrades to a CurrentValue check for rows attached via IgnoreQueryFilters + AsNoTracking + Update(); tenant-shared rows stay writable tenant-wide.</summary>
     private void GuardCrossCompanyWrites(DbContext context)
     {
         var scope = CompanyContext.CurrentScope;
@@ -912,7 +876,6 @@ public class AuditEntitySaveChangesInterceptor(
     private static void TryIncrementOptimisticVersion(EntityEntry<AuditableEntity> entry)
     {
         var versionProperty = entry.Property(nameof(AuditableEntity.Version));
-        // Only AuditableEntity.Version (long optimistic token). Skip EF row-versions / uint shadows.
         if (versionProperty.Metadata.ClrType != typeof(long)
             || versionProperty.Metadata.ValueGenerated == ValueGenerated.OnAddOrUpdate)
         {
@@ -987,13 +950,11 @@ public class AuditEntitySaveChangesInterceptor(
                 logger.LogInformation("Status change detected: {EntityType} {EntityId} changed from {OldStatus} to InProgress. Will publish workflow event.",
                     entity.EntityType, GetEntityId(entity), oldStatus);
 
-                // Resolve TenantId - try userContextService first, then entity as fallback
                 var resolvedTenantId = tenantId;
                 var tenantIdSource = "userContextService";
 
                 if (string.IsNullOrWhiteSpace(resolvedTenantId))
                 {
-                    // Try to get TenantId from the entity itself (if it's an AuditableEntity)
                     if (entity is AuditableEntity auditableEntity && !string.IsNullOrWhiteSpace(auditableEntity.TenantId))
                     {
                         resolvedTenantId = auditableEntity.TenantId;
@@ -1008,12 +969,11 @@ public class AuditEntitySaveChangesInterceptor(
                     }
                 }
 
-                // Validate TenantId before proceeding
                 if (string.IsNullOrWhiteSpace(resolvedTenantId))
                 {
                     logger.LogError("Cannot create WorkflowEventMessage - TenantId is empty for {EntityType} {EntityId}. Workflow event will not be published.",
                         entity.EntityType, GetEntityId(entity));
-                    continue; // Skip this entity and continue with the next one
+                    continue;
                 }
 
                 logger.LogDebug("Using TenantId={TenantId} (source: {TenantIdSource}) for {EntityType} {EntityId}",
@@ -1173,9 +1133,6 @@ public class AuditEntitySaveChangesInterceptor(
             }
         }
 
-        // Collect domain events from AuditableEntity instances and write them to the outbox
-        // in this SaveChanges transaction (DATA-09). Delivery is via the Akka relay — not
-        // post-commit MediatR/Tell.
         var auditableEntities = context.ChangeTracker.Entries<AuditableEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified)
             .ToList();
@@ -1641,9 +1598,6 @@ public class AuditEntitySaveChangesInterceptor(
         return string.Empty;
     }
 
-    /// <summary>
-    /// Gets workflow code from entity if it has a WorkflowCode property
-    /// </summary>
     private string? GetWorkflowCodeFromEntity(IWorkflowEnabled entity)
     {
         try
@@ -1662,9 +1616,6 @@ public class AuditEntitySaveChangesInterceptor(
         }
     }
 
-    /// <summary>
-    /// Sets WorkflowCode property on entity using reflection
-    /// </summary>
     private void SetWorkflowCodeOnEntity(IWorkflowEnabled entity, string workflowCode)
     {
         try
@@ -1716,10 +1667,6 @@ public class AuditEntitySaveChangesInterceptor(
         return Task.FromResult(Result.WithSuccess());
     }
 
-    /// <summary>
-    /// Gets the module name from configuration (appsettings.json)
-    /// Falls back to "Unknown" if not configured
-    /// </summary>
     protected virtual string GetModuleFromConfiguration()
     {
         if (configuration == null)
@@ -1728,7 +1675,6 @@ public class AuditEntitySaveChangesInterceptor(
             return string.Empty;
         }
 
-        // Try multiple configuration keys for flexibility
         var module = configuration["Workflow:Module"]
                   ?? configuration["Workflow:ModuleCategory"]
                   ?? configuration["Workflow:ModuleName"];
@@ -1756,11 +1702,6 @@ public class AuditEntitySaveChangesInterceptor(
     protected virtual Dictionary<string, object> GetEntityData(EntityEntry<IWorkflowEnabled> entry) =>
         WorkflowEntityChangeSnapshot.Capture(entry);
 
-    /// <summary>
-    /// Drops any pending domain events on tracked AuditableEntity instances without publishing.
-    /// Called on the BulkSeedScope fast path so seed-time entity construction (e.g. WithMiddleName
-    /// triggering EmployeeChangedEvent) does not leave events queued for the next non-seed save.
-    /// </summary>
     private void ClearPendingDomainEvents(DbContext context)
     {
         var tracked = context.ChangeTracker.Entries<AuditableEntity>()

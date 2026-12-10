@@ -1,4 +1,4 @@
 namespace QimErp.Shared.Common.ExceptionHandlers;
 
-/// <remarks>Deliberately not a <see cref="DomainException"/> — validation helpers swallow those.</remarks>
+/// <summary>Deliberately not a <see cref="DomainException"/>: validation helpers swallow those.</summary>
 public sealed class AppSettingScopeViolationException(string message) : Exception(message);

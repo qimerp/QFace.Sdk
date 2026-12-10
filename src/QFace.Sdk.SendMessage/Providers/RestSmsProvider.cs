@@ -1,11 +1,5 @@
 namespace QFace.Sdk.SendMessage.Providers;
 
-/// <summary>
-/// Simple SMS provider implementation - direct mapping to SMS API
-/// </summary>
-/// <summary>
-/// Simple SMS provider implementation - direct mapping to SMS API
-/// </summary>
 public class RestSmsProvider: ISmsProvider
 {
     private readonly ILogger<RestSmsProvider> _logger;
@@ -20,16 +14,12 @@ public class RestSmsProvider: ISmsProvider
         _httpClient = new HttpClient();
         _httpClient.Timeout = TimeSpan.FromSeconds(30);
 
-        // Get config values
         var config = options.Value;
         _endpoint = config.SMS.Endpoint;
         _apiKey = config.SMS.ApiKey;
         _sender = config.SMS.Sender;
     }
 
-    /// <summary>
-    /// Sends an SMS message to one or more recipients
-    /// </summary>
     public async Task<(bool Success, string ResponseContent)> SendSmsAsync(List<string> phoneNumbers, string message)
 {
     try
@@ -62,12 +52,10 @@ public class RestSmsProvider: ISmsProvider
             return (false, responseContent);
         }
 
-        // Now parse the responseContent to check delivery
         try
         {
             var parsed = JsonSerializer.Deserialize<SmsApiResponse>(responseContent);
 
-            // Check if handshake was successful first
             var handshakeLabel = parsed?.Handshake?.Label;
             if (handshakeLabel != "HSHK_OK")
             {
@@ -75,14 +63,12 @@ public class RestSmsProvider: ISmsProvider
                 return (false, responseContent);
             }
 
-            // Check delivery status based on destination status codes
             var firstDestination = parsed?.Data?.Destinations?.FirstOrDefault();
             if (firstDestination?.Status != null)
             {
                 var statusId = firstDestination.Status.Id;
                 var statusLabel = firstDestination.Status.Label;
 
-                // Success status codes: DS_SUBMIT_ENROUTE (2105) indicates message is successfully queued
                 if (statusId == 2105 || statusLabel == "DS_SUBMIT_ENROUTE")
                 {
                     _logger.LogInformation("SMS successfully queued for delivery! Batch: {BatchId}, Status: {Status}",

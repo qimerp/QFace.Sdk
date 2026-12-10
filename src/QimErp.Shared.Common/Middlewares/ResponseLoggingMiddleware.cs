@@ -7,9 +7,9 @@ public class ResponseLoggingOptions
     public bool Enabled { get; set; } = true;
     public bool LogResponseBody { get; set; } = false;
     public bool LogResponseHeaders { get; set; } = true;
-    public int MaxBodyLength { get; set; } = 4096; // 4KB limit
+    public int MaxBodyLength { get; set; } = 4096;
     public string[] ExcludedPaths { get; set; } = { "/health", "/metrics", "/favicon.ico" };
-    public int[] ExcludedStatusCodes { get; set; } = { 404, 405 }; // Don't log 404s and 405s
+    public int[] ExcludedStatusCodes { get; set; } = { 404, 405 };
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
 }
 
@@ -30,21 +30,18 @@ public class ResponseLoggingMiddleware
     {
         try
         {
-            // Check if logging is disabled
             if (!_options.Enabled)
             {
                 await _next(context);
                 return;
             }
 
-            // Check if path should be excluded
             if (ShouldExcludePath(context.Request.Path))
             {
                 await _next(context);
                 return;
             }
 
-            // Capture the original response body stream
             var originalBodyStream = context.Response.Body;
 
             using var memoryStream = new MemoryStream();
@@ -52,16 +49,13 @@ public class ResponseLoggingMiddleware
 
             try
             {
-                // Continue with the request pipeline
                 await _next(context);
 
-                // Log response details
                 await LogResponseAsync(context, memoryStream, originalBodyStream);
             }
             finally
             {
-                // Restore the original stream even on exception, or exception middleware
-                // upstream will try to write into this (now-disposed) MemoryStream.
+                // Restore even on exception, or upstream exception middleware writes into the disposed MemoryStream.
                 context.Response.Body = originalBodyStream;
             }
         }
@@ -89,17 +83,13 @@ public class ResponseLoggingMiddleware
         var response = context.Response;
         var request = context.Request;
 
-        // Check if status code should be excluded
         if (ShouldExcludeStatusCode(response.StatusCode))
         {
-            // Still need to copy the response back to the original stream
             memoryStream.Position = 0;
             await memoryStream.CopyToAsync(originalBodyStream);
             return;
         }
 
-        // Escalate log level for error responses so 4xx/5xx stand out in logs and
-        // their bodies are captured even when the default log level is Warning+.
         var isError = response.StatusCode >= 400;
         var statusLogLevel = response.StatusCode switch
         {
@@ -129,7 +119,6 @@ public class ResponseLoggingMiddleware
                 context.TraceIdentifier);
         }
 
-        // Log response headers
         if (_options.LogResponseHeaders)
         {
             var headers = response.Headers
@@ -141,16 +130,11 @@ public class ResponseLoggingMiddleware
             }
         }
 
-        // Log response body. For error responses we always try to read the body —
-        // ignoring the content-type allowlist — because the whole point is to
-        // surface the failure reason in logs. For 2xx we respect the usual
-        // "only text-like content-types" heuristic.
         if (_options.LogResponseBody && (isError || ShouldLogResponseBody(response.ContentType)))
         {
             var body = await GetResponseBodyAsync(memoryStream);
             if (!string.IsNullOrEmpty(body))
             {
-                // Truncate body if it's too long
                 if (body.Length > _options.MaxBodyLength)
                 {
                     body = body[.._options.MaxBodyLength] + "... [truncated]";
@@ -160,7 +144,6 @@ public class ResponseLoggingMiddleware
             }
         }
 
-        // Copy the response back to the original stream
         memoryStream.Position = 0;
         await memoryStream.CopyToAsync(originalBodyStream);
     }
@@ -183,7 +166,6 @@ public class ResponseLoggingMiddleware
             using var reader = new StreamReader(memoryStream, Encoding.UTF8, leaveOpen: true);
             var body = await reader.ReadToEndAsync();
 
-            // Try to format JSON for better readability
             if (!string.IsNullOrEmpty(body))
             {
                 try
@@ -196,7 +178,6 @@ public class ResponseLoggingMiddleware
                 }
                 catch
                 {
-                    // If JSON parsing fails, return the original body
                     return body;
                 }
             }
@@ -211,7 +192,6 @@ public class ResponseLoggingMiddleware
     }
 }
 
-// Extension method for easy registration
 public static class ResponseLoggingMiddlewareExtensions
 {
     public static IApplicationBuilder UseResponseLogging(this IApplicationBuilder builder, Action<ResponseLoggingOptions>? configureOptions = null)

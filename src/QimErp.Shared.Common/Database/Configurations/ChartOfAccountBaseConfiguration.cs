@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Database.Configurations;
 
-/// <summary>
-/// Base configuration for ChartOfAccountBase entities.
-/// Configures common properties shared across all module-specific ChartOfAccount entities.
-/// </summary>
 public abstract class ChartOfAccountBaseConfiguration<TChartOfAccount> : AuditableEntityConfiguration<TChartOfAccount>
     where TChartOfAccount : ChartOfAccountBase
 {
@@ -11,12 +7,10 @@ public abstract class ChartOfAccountBaseConfiguration<TChartOfAccount> : Auditab
     {
         base.Configure(builder);
 
-        // Configure Id as Guid
         builder.Property(e => e.Id)
             .IsRequired()
             .ValueGeneratedNever();
 
-        // Basic Properties
         builder.Property(e => e.Code)
             .IsRequired();
 
@@ -36,7 +30,6 @@ public abstract class ChartOfAccountBaseConfiguration<TChartOfAccount> : Auditab
         builder.Property(e => e.GlAccountId)
             .IsRequired();
 
-        // Indexes
         builder.HasIndex(e => new { e.Code, e.TenantId })
             .IsUnique()
             .HasDatabaseName("IX_ChartOfAccounts_TenantId_Code");
@@ -47,7 +40,6 @@ public abstract class ChartOfAccountBaseConfiguration<TChartOfAccount> : Auditab
         builder.HasIndex(e => new { e.AccountType, e.TenantId })
             .HasDatabaseName("IX_ChartOfAccounts_AccountType_TenantId");
 
-        // Ignore computed properties
         builder.Ignore(e => e.IsActive);
     }
 }

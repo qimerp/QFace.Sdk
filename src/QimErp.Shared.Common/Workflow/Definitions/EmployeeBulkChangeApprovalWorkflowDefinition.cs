@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Workflow.Definitions;
 
-/// <summary>
-/// Bulk employee change request approval: submitter's manager, then HR finalize.
-/// Applies to <see cref="EmployeeChangeRequest"/> bulk submissions (OU, station, manager, title, status).
-/// </summary>
 public static class EmployeeBulkChangeApprovalWorkflowDefinition
 {
     public const string WorkflowCode = "EMPLOYEE_BULK_CHANGE_APPROVAL";

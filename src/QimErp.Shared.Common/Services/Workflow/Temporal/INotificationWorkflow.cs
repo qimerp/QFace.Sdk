@@ -2,14 +2,7 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Services.Workflow.Temporal;
 
-/// <summary>
-/// Temporal workflow interface for all notification delivery.
-/// Implemented by <c>NotificationWorkflow</c> in QimErp.Platform.Notifications.WebApi.
-///
-/// Callers should never reference this interface directly — use
-/// <see cref="QimErp.Shared.Common.Services.Notifications.INotificationWorkflowStarter"/>
-/// which provides named convenience methods and hides the task queue.
-/// </summary>
+/// <summary>Do not reference directly; use INotificationWorkflowStarter, which hides the task queue.</summary>
 [Workflow]
 public interface INotificationWorkflow
 {

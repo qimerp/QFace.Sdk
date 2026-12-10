@@ -3,20 +3,11 @@ using Akka.Routing;
 
 namespace QFace.Sdk.ActorSystems;
 
-/// <summary>
-/// Registry for top-level actors in the system
-/// </summary>
 public static class TopLevelActors
 {
     private static readonly ConcurrentDictionary<string, IActorRef> _actorRegistry = new();
     private static SupervisorStrategy _defaultSupervisorStrategy = null!;
 
-    /// <summary>
-    /// Gets a registered actor of the specified type
-    /// </summary>
-    /// <typeparam name="T">The actor type</typeparam>
-    /// <param name="name">Optional name identifier</param>
-    /// <returns>The actor reference</returns>
     public static IActorRef GetActor<T>(string name = "") where T : BaseActor
     {
         _ = name ?? throw new ArgumentNullException(nameof(name));
@@ -32,13 +23,6 @@ public static class TopLevelActors
             $"\"{actorFullName}\" not created or registered");
     }
 
-    /// <summary>
-    /// Registers a top-level actor in the system
-    /// </summary>
-    /// <typeparam name="T">The actor type</typeparam>
-    /// <param name="actorSystem">The actor system</param>
-    /// <param name="name">Optional name identifier</param>
-    /// <returns>True if registration succeeded, false otherwise</returns>
     public static bool RegisterActor<T>(Akka.Actor.ActorSystem actorSystem, string name = "") where T : BaseActor
     {
         var actorFullName = GetActorFullName<T>(name);
@@ -48,15 +32,6 @@ public static class TopLevelActors
         return _actorRegistry.TryAdd(actorFullName, actor);
     }
 
-    /// <summary>
-    /// Registers a top-level actor with a router for load balancing
-    /// </summary>
-    /// <typeparam name="T">The actor type</typeparam>
-    /// <param name="actorSystem">The actor system</param>
-    /// <param name="numberOfInstance">Initial number of instances</param>
-    /// <param name="upperBound">Maximum number of instances</param>
-    /// <param name="name">Optional name identifier</param>
-    /// <returns>True if registration succeeded, false otherwise</returns>
     public static bool RegisterActorWithRouter<T>(Akka.Actor.ActorSystem actorSystem, int numberOfInstance, int upperBound,
         string name = "") where T : BaseActor
     {
@@ -71,9 +46,6 @@ public static class TopLevelActors
         return _actorRegistry.TryAdd(actorFullName, actor);
     }
 
-    /// <summary>
-    /// Creates a new actor of the specified type
-    /// </summary>
     private static IActorRef CreateNewActor<T>(Akka.Actor.ActorSystem actorSystem, string name) where T : BaseActor
     {
         return actorSystem.ActorOf(
@@ -83,9 +55,6 @@ public static class TopLevelActors
                 .WithSupervisorStrategy(actorSystem.DefaultSupervisorStrategy()), name);
     }
 
-    /// <summary>
-    /// Creates a new actor with a router for load balancing
-    /// </summary>
     private static IActorRef CreateNewActorWithRouter<T>(Akka.Actor.ActorSystem actorSystem, int numberOfInstance, int upperBound,
         string name) where T : BaseActor
     {
@@ -98,9 +67,6 @@ public static class TopLevelActors
             name);
     }
 
-    /// <summary>
-    /// Gets the default supervisor strategy for the actor system
-    /// </summary>
     public static SupervisorStrategy DefaultSupervisorStrategy(this Akka.Actor.ActorSystem actorSystem)
     {
         return _defaultSupervisorStrategy ??= new OneForOneStrategy(
@@ -115,9 +81,6 @@ public static class TopLevelActors
             });
     }
 
-    /// <summary>
-    /// Gets the full name for an actor
-    /// </summary>
     private static string GetActorFullName<T>(string name) where T : BaseActor
     {
         return $"{name.Trim()}_{typeof(T).Name}";

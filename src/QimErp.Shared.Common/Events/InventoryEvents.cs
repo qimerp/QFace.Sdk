@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Published when AP posts a goods receipt. Inventory modules consume via <see cref="Activities.Inventory.IStockSyncWorkflow"/>.
-/// </summary>
 public class GoodsReceiptPostedEvent : DomainEvent
 {
     public Guid GoodsReceiptId { get; set; }

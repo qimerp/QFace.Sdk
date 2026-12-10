@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Published when AR approves/ships an invoice. Inventory consumes via <see cref="Activities.Inventory.IStockIssueSyncWorkflow"/>.
-/// </summary>
 public class InvoiceShippedEvent : DomainEvent
 {
     public Guid InvoiceId { get; set; }
@@ -71,10 +68,6 @@ public class InvoiceShippedLineData
     public string? MeasurementCode { get; set; }
 }
 
-/// <summary>
-/// Published when AR creates/confirms a sale order. Inventory consumes via
-/// <see cref="Activities.Inventory.IStockReservationSyncWorkflow"/>.
-/// </summary>
 public class SaleOrderReservedEvent : DomainEvent
 {
     public Guid SaleOrderId { get; set; }
@@ -141,10 +134,6 @@ public class SaleOrderReservedLineData
     public string? MeasurementCode { get; set; }
 }
 
-/// <summary>
-/// Published when AR creates, updates, or deletes a customer. Inventory consumes via
-/// <see cref="Activities.Inventory.ICustomerSyncWorkflow"/>.
-/// </summary>
 public class CustomerChangedEvent : DomainEvent
 {
     public Guid CustomerId { get; set; }
@@ -165,7 +154,6 @@ public class CustomerChangedEvent : DomainEvent
     public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
 
-    /// <summary>Tenant installed modules — set by CustomerSyncWorkflow before fan-out.</summary>
     public List<string>? SyncSelectedModules { get; set; }
 
     public CustomerChangedEvent()

@@ -2,23 +2,16 @@ using QimErp.Shared.Common.Services.Workflow;
 
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for mapping workflow properties between entities and DTOs
-/// </summary>
 public static class MappingExtensions
 {
 
     public static TResponse MapWorkflowProperties<TResponse>(this TResponse response, IWorkflowEnabled entity, bool includeWorkflow = false)
         where TResponse : WorkflowEnabledResponse
     {
-        // Workflow properties have been removed from WorkflowEnabledResponse to reduce response size
-        // This method is kept for backward compatibility but does nothing
+        // No-op: workflow properties were removed from WorkflowEnabledResponse.
         return response;
     }
 
-    /// <summary>
-    /// Maps workflow properties from IWorkflowEnabled entity to WorkflowEnabledResponse DTO with fluent syntax
-    /// </summary>
     public static TResponse WithWorkflow<TResponse>(this TResponse response, IWorkflowEnabled entity, bool includeWorkflow = false)
         where TResponse : WorkflowEnabledResponse
     {

@@ -53,7 +53,7 @@ public static class UploadFile
             if (file == null) return false;
             var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var maxSizeBytes = 5 * 1024 * 1024; // 5MB
+            var maxSizeBytes = 5 * 1024 * 1024;
             return allowedExtensions.Contains(extension) && file.Length <= maxSizeBytes;
         }
 
@@ -62,7 +62,7 @@ public static class UploadFile
             if (file == null) return false;
             var allowedExtensions = new[] { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx" };
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var maxSizeBytes = 10 * 1024 * 1024; // 10MB
+            var maxSizeBytes = 10 * 1024 * 1024;
             return allowedExtensions.Contains(extension) && file.Length <= maxSizeBytes;
         }
     }
@@ -79,11 +79,9 @@ public static class UploadFile
                 logger.LogInformation("Uploading {FileType}: {FileName}", 
                     request.FileType, request.File.FileName);
 
-                // Determine folder based on file type
                 var folder = GetFolderPath(request.FileType, request.Context);
                 var fileName = $"{request.FileType}_{DateTime.UtcNow.Ticks}_{Guid.CreateVersion7():N}";
 
-                // Upload to S3 or blob storage
                 var uploadResult = await fileUploadService.UploadPublicFileAsync(
                     request.File, 
                     folder, 

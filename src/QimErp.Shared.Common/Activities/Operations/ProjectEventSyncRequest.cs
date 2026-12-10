@@ -9,11 +9,6 @@ public enum ProjectEventOperation
     Deleted
 }
 
-/// <summary>
-/// Payload for <see cref="IProjectEventSyncWorkflow"/> fan-out activities.
-/// Operations Project starts the workflow after project CRUD; downstream modules
-/// maintain local project read models via <see cref="IProjectEventSyncActivity"/>.
-/// </summary>
 public class ProjectEventSyncRequest
 {
     public ProjectEventOperation Operation { get; set; }

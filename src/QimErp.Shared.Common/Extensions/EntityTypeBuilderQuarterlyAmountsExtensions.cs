@@ -1,23 +1,7 @@
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for configuring QuarterlyAmounts owned entities in Entity Framework Core.
-/// </summary>
 public static class EntityTypeBuilderQuarterlyAmountsExtensions
 {
-    /// <summary>
-    /// Configures a QuarterlyAmounts property as an owned entity with standard column naming.
-    /// </summary>
-    /// <typeparam name="TEntity">The entity type.</typeparam>
-    /// <param name="builder">The entity type builder.</param>
-    /// <param name="navigationExpression">Expression selecting the QuarterlyAmounts? property.</param>
-    /// <param name="columnNamePrefix">Prefix for column names (e.g., "Quarterly" will create "QuarterlyQ1Amount", "QuarterlyQ2Amount", etc.).</param>
-    /// <returns>The entity type builder for chaining.</returns>
-    /// <example>
-    /// <code>
-    /// builder.ConfigureQuarterlyAmounts(x => x.QuarterlyAmounts, "Quarterly");
-    /// </code>
-    /// </example>
     public static EntityTypeBuilder<TEntity> ConfigureQuarterlyAmounts<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, QuarterlyAmounts?>> navigationExpression,
@@ -26,7 +10,7 @@ public static class EntityTypeBuilderQuarterlyAmountsExtensions
     {
         var ownsOne = builder.OwnsOne(navigationExpression, quarterly =>
         {
-            // Configure Q1 - mark Amount as required to identify entity existence
+            // Amount is required so EF can tell whether the owned entity exists.
             quarterly.OwnsOne(q => q.Q1, q1Money =>
             {
                 q1Money.Property(m => m.Amount)
@@ -44,7 +28,6 @@ public static class EntityTypeBuilderQuarterlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}Q1AmountBaseCurrencyAmount");
             });
 
-            // Configure Q2
             quarterly.OwnsOne(q => q.Q2, q2Money =>
             {
                 q2Money.Property(m => m.Amount)
@@ -62,7 +45,6 @@ public static class EntityTypeBuilderQuarterlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}Q2AmountBaseCurrencyAmount");
             });
 
-            // Configure Q3
             quarterly.OwnsOne(q => q.Q3, q3Money =>
             {
                 q3Money.Property(m => m.Amount)
@@ -80,7 +62,6 @@ public static class EntityTypeBuilderQuarterlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}Q3AmountBaseCurrencyAmount");
             });
 
-            // Configure Q4
             quarterly.OwnsOne(q => q.Q4, q4Money =>
             {
                 q4Money.Property(m => m.Amount)

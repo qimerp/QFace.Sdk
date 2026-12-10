@@ -16,9 +16,7 @@ public readonly record struct CacheReadResult<T>(CacheReadStatus Status, T? Valu
     public static CacheReadResult<T> Unreadable() => new(CacheReadStatus.Unavailable, default);
 }
 
-/// <summary>
-/// Implemented by caches that can tell a missing key from a failed or undecodable read.
-/// </summary>
+/// <summary>Distinguishes a missing key from a failed or undecodable read.</summary>
 public interface ICacheEntryReader
 {
     Task<CacheReadResult<T>> ReadEntryAsync<T>(string key, string? region = null);
@@ -26,7 +24,7 @@ public interface ICacheEntryReader
 
 public static class CacheEntryReadExtensions
 {
-    /// <remarks>Caches without <see cref="ICacheEntryReader"/> report null as <see cref="CacheReadStatus.Miss"/> and let exceptions propagate.</remarks>
+    /// <summary>Caches without <see cref="ICacheEntryReader"/> report null as <see cref="CacheReadStatus.Miss"/> and let exceptions propagate.</summary>
     public static async Task<CacheReadResult<T>> ReadEntryAsync<T>(
         this IDistributedCacheService cache,
         string key,

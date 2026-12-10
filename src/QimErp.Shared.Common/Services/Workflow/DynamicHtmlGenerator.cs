@@ -1,21 +1,8 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Generates dynamic HTML for workflow progress visualization.
-/// Uses email-safe inline styles and Unicode symbols for compatibility with email clients.
-/// </summary>
-/// <param name="logger"></param>
+/// <summary>Output must stay email-safe: inline styles and Unicode symbols only.</summary>
 public class DynamicHtmlGenerator(ILogger<DynamicHtmlGenerator> logger) : IDynamicHtmlGenerator
 {
-    /// <summary>
-    /// Generates HTML representing the progress of a workflow.
-    /// </summary>
-    /// <param name="workflowDefinition"></param>
-    /// <param name="currentStepCode"></param>
-    /// <param name="initiatedAt"></param>
-    /// <param name="isRequester"></param>
-    /// <param name="isCompleted"></param>
-    /// <returns></returns>
     public string GenerateWorkflowProgressHtml(
         WorkflowDefinition workflowDefinition,
         string currentStepCode,
@@ -90,11 +77,6 @@ public class DynamicHtmlGenerator(ILogger<DynamicHtmlGenerator> logger) : IDynam
         return progressHtml.ToString();
     }
 
-    /// <summary>
-    /// Generates HTML for an empty workflow progress (only request submitted).
-    /// </summary>
-    /// <param name="initiatedAt"></param>
-    /// <returns></returns>
     public string GenerateEmptyProgressHtml(DateTime initiatedAt)
     {
         var html = new StringBuilder();

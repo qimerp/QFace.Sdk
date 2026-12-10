@@ -1,23 +1,7 @@
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for configuring MonthlyAmounts owned entities in Entity Framework Core.
-/// </summary>
 public static class EntityTypeBuilderMonthlyAmountsExtensions
 {
-    /// <summary>
-    /// Configures a MonthlyAmounts property as an owned entity with standard column naming.
-    /// </summary>
-    /// <typeparam name="TEntity">The entity type.</typeparam>
-    /// <param name="builder">The entity type builder.</param>
-    /// <param name="navigationExpression">Expression selecting the MonthlyAmounts? property.</param>
-    /// <param name="columnNamePrefix">Prefix for column names (e.g., "Monthly" will create "MonthlyJanuary", "MonthlyFebruary", etc.).</param>
-    /// <returns>The entity type builder for chaining.</returns>
-    /// <example>
-    /// <code>
-    /// builder.ConfigureMonthlyAmounts(x => x.MonthlyAmounts, "Monthly");
-    /// </code>
-    /// </example>
     public static EntityTypeBuilder<TEntity> ConfigureMonthlyAmounts<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, MonthlyAmounts?>> navigationExpression,
@@ -26,7 +10,7 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
     {
         var ownsOne = builder.OwnsOne(navigationExpression, monthly =>
         {
-            // Configure January - mark Amount as required to identify entity existence
+            // Amount is required so EF can tell whether the owned entity exists.
             monthly.OwnsOne(m => m.January, janMoney =>
             {
                 janMoney.Property(m => m.Amount)
@@ -44,7 +28,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}JanuaryBaseCurrencyAmount");
             });
 
-            // Configure February
             monthly.OwnsOne(m => m.February, febMoney =>
             {
                 febMoney.Property(m => m.Amount)
@@ -61,7 +44,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}FebruaryBaseCurrencyAmount");
             });
 
-            // Configure March
             monthly.OwnsOne(m => m.March, marMoney =>
             {
                 marMoney.Property(m => m.Amount)
@@ -78,7 +60,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}MarchBaseCurrencyAmount");
             });
 
-            // Configure April
             monthly.OwnsOne(m => m.April, aprMoney =>
             {
                 aprMoney.Property(m => m.Amount)
@@ -95,7 +76,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}AprilBaseCurrencyAmount");
             });
 
-            // Configure May
             monthly.OwnsOne(m => m.May, mayMoney =>
             {
                 mayMoney.Property(m => m.Amount)
@@ -112,7 +92,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}MayBaseCurrencyAmount");
             });
 
-            // Configure June
             monthly.OwnsOne(m => m.June, junMoney =>
             {
                 junMoney.Property(m => m.Amount)
@@ -129,7 +108,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}JuneBaseCurrencyAmount");
             });
 
-            // Configure July
             monthly.OwnsOne(m => m.July, julMoney =>
             {
                 julMoney.Property(m => m.Amount)
@@ -146,7 +124,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}JulyBaseCurrencyAmount");
             });
 
-            // Configure August
             monthly.OwnsOne(m => m.August, augMoney =>
             {
                 augMoney.Property(m => m.Amount)
@@ -163,7 +140,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}AugustBaseCurrencyAmount");
             });
 
-            // Configure September
             monthly.OwnsOne(m => m.September, sepMoney =>
             {
                 sepMoney.Property(m => m.Amount)
@@ -180,7 +156,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}SeptemberBaseCurrencyAmount");
             });
 
-            // Configure October
             monthly.OwnsOne(m => m.October, octMoney =>
             {
                 octMoney.Property(m => m.Amount)
@@ -197,7 +172,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}OctoberBaseCurrencyAmount");
             });
 
-            // Configure November
             monthly.OwnsOne(m => m.November, novMoney =>
             {
                 novMoney.Property(m => m.Amount)
@@ -214,7 +188,6 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
                     .HasColumnName($"{columnNamePrefix}NovemberBaseCurrencyAmount");
             });
 
-            // Configure December
             monthly.OwnsOne(m => m.December, decMoney =>
             {
                 decMoney.Property(m => m.Amount)

@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Services.MultiTenancy;
 
-/// <summary>
-/// Aligns JWT/header/claim company ids with DB values: Guid claims may differ only by casing, but
-/// PostgreSQL uses case-sensitive string equality, which breaks EF global filters (e.CompanyId == context).
-/// </summary>
+/// <summary>Normalise every company id: Guid casing can differ, but PostgreSQL string equality is case-sensitive and breaks EF global filters.</summary>
 public static class CompanyIdNormalizer
 {
     public static string Normalize(string? companyId)

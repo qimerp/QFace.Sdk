@@ -27,17 +27,11 @@ public interface IAmbientTenantAccessor
     string? TenantId { get; }
 }
 
-/// <summary>
-/// Marks an activity method (or every activity on a class) as a cross-tenant sweep that may run
-/// without a tenant header. Such an activity runs with no tenant scope, so tenant-filtered reads return nothing.
-/// </summary>
+/// <summary>Lets an activity run without a tenant header; it has no tenant scope, so tenant-filtered reads return nothing.</summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, Inherited = true)]
 public sealed class CrossTenantActivityAttribute : Attribute;
 
-/// <summary>
-/// Overrides the tenant header for workflow starts made inside the scope. Use it from a
-/// <see cref="CrossTenantActivityAttribute"/> sweep to start per-tenant workflows.
-/// </summary>
+/// <summary>Overrides the tenant header for workflow starts inside the scope; use from a CrossTenantActivityAttribute sweep.</summary>
 public static class TemporalTenantScope
 {
     private static readonly AsyncLocal<string?> Override = new();

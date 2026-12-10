@@ -6,10 +6,6 @@ namespace QimErp.Shared.Common.Outbox;
 
 public static class OutboxServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers durable outbox (<see cref="IOutbox"/>), store, transports, and Akka relay.
-    /// Called from <c>AddDbContextWithOutbox*</c>.
-    /// </summary>
     public static IServiceCollection AddTransactionalOutbox<TContext>(
         this IServiceCollection services,
         IConfiguration? configuration = null)
@@ -66,9 +62,6 @@ public static class OutboxServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers a CLR type so the in-process transport can deserialize outbox payloads.
-    /// </summary>
     public static IServiceCollection AddOutboxEventType<TEvent>(this IServiceCollection services)
         where TEvent : class
     {
@@ -76,9 +69,6 @@ public static class OutboxServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers a CLR type under an explicit EventType name.
-    /// </summary>
     public static IServiceCollection AddOutboxEventType<TEvent>(this IServiceCollection services, string eventType)
         where TEvent : class
     {

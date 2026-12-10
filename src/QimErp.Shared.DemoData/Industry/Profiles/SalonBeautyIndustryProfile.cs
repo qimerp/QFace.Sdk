@@ -1,9 +1,6 @@
 namespace QimErp.Shared.DemoData.Industry.Profiles;
 
-/// <summary>
-/// Salon &amp; beauty retail chain — floor teams, back-office HR, and operations (POS / scheduling).
-/// Org unit names align with <see cref="QimErp.Shared.Common.Workflow.Definitions.EmployeeCreateApprovalWorkflowDefinition.SalonBeautyDepartmentNames"/>.
-/// </summary>
+/// <summary>Org unit names must stay aligned with <see cref="QimErp.Shared.Common.Workflow.Definitions.EmployeeCreateApprovalWorkflowDefinition.SalonBeautyDepartmentNames"/>.</summary>
 public sealed class SalonBeautyIndustryProfile : IIndustryProfile
 {
     public string Code => "SALON_BEAUTY";

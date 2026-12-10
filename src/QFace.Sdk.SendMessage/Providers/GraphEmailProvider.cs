@@ -1,8 +1,5 @@
 namespace QFace.Sdk.SendMessage.Providers;
 
-/// <summary>
-/// Email provider implementation using Microsoft Graph API
-/// </summary>
 public class GraphEmailProvider : IEmailProvider
 {
     private readonly ILogger<GraphEmailProvider> _logger;
@@ -12,11 +9,6 @@ public class GraphEmailProvider : IEmailProvider
 
     public string ProviderName => "Microsoft Graph";
 
-    /// <summary>
-    /// Initializes a new instance of the GraphEmailProvider
-    /// </summary>
-    /// <param name="options">Configuration options containing email settings (TenantId, ClientId, ClientSecret, etc.)</param>
-    /// <param name="logger">Logger instance for logging operations</param>
     public GraphEmailProvider(IOptions<MessageConfig> options, ILogger<GraphEmailProvider> logger)
     {
         _logger = logger;
@@ -24,20 +16,10 @@ public class GraphEmailProvider : IEmailProvider
         Initialize().GetAwaiter().GetResult();
     }
 
-    /// <summary>
-    /// Initializes the Microsoft Graph email provider by validating configuration and creating the Graph client
-    /// </summary>
-    /// <returns>True if initialization was successful, otherwise false</returns>
-    /// <remarks>
-    /// This method validates that the Provider is set to "Graph", checks for required configuration
-    /// (TenantId, ClientId, ClientSecret, SendAsUser/FromEmail), and creates a GraphServiceClient
-    /// using client credentials authentication.
-    /// </remarks>
     public Task<bool> Initialize()
     {
         try
         {
-            // Check if Graph provider is selected
             if (_config.Provider?.ToUpperInvariant() != "GRAPH")
             {
                 _logger.LogInformation("Graph provider not selected (Provider: {Provider})", _config.Provider);
@@ -45,7 +27,6 @@ public class GraphEmailProvider : IEmailProvider
                 return Task.FromResult(false);
             }
 
-            // Validate required Graph settings
             if (string.IsNullOrEmpty(_config.TenantId) ||
                 string.IsNullOrEmpty(_config.ClientId) ||
                 string.IsNullOrEmpty(_config.ClientSecret))
@@ -55,7 +36,6 @@ public class GraphEmailProvider : IEmailProvider
                 return Task.FromResult(false);
             }
 
-            // Validate FromEmail or SendAsUser
             var sendAsUser = !string.IsNullOrEmpty(_config.SendAsUser)
                 ? _config.SendAsUser
                 : _config.FromEmail;
@@ -67,7 +47,6 @@ public class GraphEmailProvider : IEmailProvider
                 return Task.FromResult(false);
             }
 
-            // Create Graph client with client credentials
             var credential = new ClientSecretCredential(
                 _config.TenantId,
                 _config.ClientId,
@@ -88,18 +67,6 @@ public class GraphEmailProvider : IEmailProvider
         }
     }
 
-    /// <summary>
-    /// Sends an email to one or more recipients using Microsoft Graph API
-    /// </summary>
-    /// <param name="toEmail">List of recipient email addresses</param>
-    /// <param name="subject">Email subject line</param>
-    /// <param name="body">Email body content in HTML format</param>
-    /// <returns>True if the email was sent successfully, otherwise false</returns>
-    /// <remarks>
-    /// This method sends emails using Microsoft Graph API with application permissions.
-    /// The email is sent on behalf of the user specified in SendAsUser or FromEmail configuration.
-    /// The From field is set to the configured FromEmail and FromName values.
-    /// </remarks>
     public async Task<bool> SendEmailAsync(List<string> toEmail, string subject, string body)
     {
         if (!_isConfigured || _graphClient == null)
@@ -124,16 +91,13 @@ public class GraphEmailProvider : IEmailProvider
                     ContentType = BodyType.Html,
                     Content = body
                 },
-                // Set From field to the desired email and display name
-                // Note: SendAsUser must match the mailbox's PRIMARY address (nobert@qfacesolutions.com)
-                // FromEmail can be an alias (noreply@qfacesolutions.com) - Graph API will use it if valid
-                // However, Microsoft Graph may override the From field to match the mailbox owner
+                // SendAsUser must be the mailbox's primary address; Graph may override From with the mailbox owner.
                 From = new Recipient
                 {
                     EmailAddress = new EmailAddress
                     {
-                        Address = _config.FromEmail, // noreply@qfacesolutions.com (alias)
-                        Name = _config.FromName      // "QIM ERP Notifications"
+                        Address = _config.FromEmail,
+                        Name = _config.FromName
                     }
                 },
                 ToRecipients = toEmail.Select(email => new Recipient
@@ -145,7 +109,6 @@ public class GraphEmailProvider : IEmailProvider
                 }).ToList()
             };
 
-            // Send email as the configured user
             await _graphClient.Users[sendAsUser]
                 .SendMail
                 .PostAsync(new Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody

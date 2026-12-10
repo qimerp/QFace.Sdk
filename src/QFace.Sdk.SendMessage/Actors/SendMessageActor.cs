@@ -1,8 +1,5 @@
 namespace QFace.Sdk.SendMessage.Actors;
 
-/// <summary>
-/// Actor for handling message sending operations (email and SMS)
-/// </summary>
 public class SendMessageActor : BaseActor
 {
     private readonly ILogger<SendMessageActor> _logger;
@@ -18,13 +15,9 @@ public class SendMessageActor : BaseActor
         _emailProvider = emailProvider;
         _smsProvider = smsProvider;
             
-        // Register message handler
         Receive<SendMessageCommand>(HandleSendMessage);
     }
 
-    /// <summary>
-    /// Creates props for dependency injection
-    /// </summary>
     public static Props Create(
         ILogger<SendMessageActor> logger,
         IEmailProvider emailProvider,
@@ -33,10 +26,6 @@ public class SendMessageActor : BaseActor
         return Props.Create(() => new SendMessageActor(logger, emailProvider, smsProvider));
     }
 
-    /// <summary>
-    /// Handles the SendMessageCommand for both email and SMS delivery
-    /// </summary>
-    /// <param name="command">The message command to process</param>
     private void HandleSendMessage(SendMessageCommand command)
     {
         try
@@ -189,7 +178,7 @@ public class SendMessageActor : BaseActor
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error replacing placeholders in template");
-            return template; // Return raw if failed
+            return template;
         }
     }
 }

@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.TenantSetup;
 
-/// <summary>
-/// Seed volume caps per company tier. Pure value — no DI required.
-/// Usage: var policy = CompanyTierSeedingPolicy.From(request.CompanyType);
-/// </summary>
 public readonly record struct CompanyTierSeedingPolicy(
     int MaxLeaveTypeVariants,
     int MaxWorkflowTemplates,

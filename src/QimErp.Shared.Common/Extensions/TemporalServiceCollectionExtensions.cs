@@ -9,23 +9,7 @@ namespace QimErp.Shared.Common.Extensions;
 
 public static class TemporalServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the Temporal client, all SDK generic abstractions, and all
-    /// QimErp approval-specific domain wrappers.
-    ///
-    /// Called automatically from AddDbContextWithOutboxAndTemporal when
-    /// "Temporal:Address" is present. Safe to call explicitly when finer control
-    /// is needed (e.g. WebApi that signals but does not host a worker).
-    ///
-    /// Registers (all TryAdd — safe to call multiple times):
-    ///   SDK layer (QFace.Sdk.Temporal):
-    ///     ITemporalClient, IWorkflowStarter, IWorkflowSignaller,
-    ///     IWorkflowQueryClient, IWorkflowTerminator
-    ///   Domain layer (QimErp.Shared.Common):
-    ///     IApprovalWorkflowStarter, IApprovalWorkflowSignaller,
-    ///     IApprovalWorkflowQueryClient, IApprovalWorkflowTerminator
-    ///     INotificationWorkflowStarter
-    /// </summary>
+    /// <summary>Registers the Temporal client and approval wrappers; every registration is TryAdd, so repeat calls are safe.</summary>
     public static IServiceCollection AddTemporalWorkflow(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -37,41 +21,26 @@ public static class TemporalServiceCollectionExtensions
         services.TryAddSingleton<QFace.Sdk.Temporal.Interceptors.IAmbientTenantAccessor, Services.MultiTenancy.TenantContext>();
         services.AddTemporalClient(configuration);
 
-        // Domain layer — typed approval wrappers
         services.TryAddSingleton<IApprovalWorkflowStarter,     ApprovalWorkflowStarter>();
         services.TryAddSingleton<IApprovalWorkflowSignaller,   ApprovalWorkflowSignaller>();
         services.TryAddSingleton<IApprovalWorkflowQueryClient, ApprovalWorkflowQueryClient>();
         services.TryAddSingleton<IApprovalWorkflowTerminator,  ApprovalWorkflowTerminator>();
 
-        // Bridge — drives Temporal workflow triggers from the audit interceptor.
         services.TryAddSingleton<IWorkflowTriggerBridge, TemporalWorkflowTriggerBridge>();
 
-        // Notification starter — any service injects INotificationWorkflowStarter to fire emails/SMS
         services.TryAddSingleton<INotificationWorkflowStarter, NotificationWorkflowStarter>();
 
         return services;
     }
 
-    /// <summary>
-    /// Registers a module's IModuleApprovalActivity implementation for the given entity types.
-    /// Call once per module from that module's Program.cs:
-    ///
-    ///   services.AddModuleApprovalActivity&lt;HrApprovalActivity&gt;(
-    ///       "Employee", "Department", "Rank", "Station");
-    ///
-    /// Registers the activity as Scoped (Temporal executes each activity invocation
-    /// in a new scope). Also registers a ModuleApprovalActivityRegistration singleton
-    /// so the module approval activity registry can be populated at startup.
-    /// </summary>
+    /// <summary>Registers a module's approval activity (Scoped) for the given entity types; call once per module.</summary>
     public static IServiceCollection AddModuleApprovalActivity<TActivity>(
         this IServiceCollection services,
         params string[] entityTypes)
         where TActivity : class, IModuleApprovalActivity
     {
-        // Scoped — Temporal worker creates a new scope per activity execution
         services.AddScoped<TActivity>();
 
-        // Registration marker for IModuleApprovalActivityRegistry
         services.AddSingleton<ModuleApprovalActivityRegistration>(
             _ => new ModuleApprovalActivityRegistration(entityTypes, typeof(TActivity)));
 

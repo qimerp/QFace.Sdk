@@ -36,7 +36,6 @@ public class Money
         return new Money(amount, currencyCode, 1.0m, null);
     }
 
-    /// <summary>Starts a money value; it is not <see cref="Money"/> until <c>.In(currency)</c> is called.</summary>
     public static AmountWithoutCurrency AmountOf(decimal amount) => new(amount);
 
     public Money In(string currencyCode)

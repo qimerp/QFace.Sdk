@@ -34,10 +34,7 @@ public sealed record CompanyScope
         }
     }
 
-    /// <summary>
-    /// True when the caller sees the whole tenant, so a write with no company target is genuinely tenant-shared.
-    /// A caller filtered to a company list is never tenant-wide, even when no company is active.
-    /// </summary>
+    /// <summary>A caller filtered to a company list is never tenant-wide, even when no company is active.</summary>
     public bool IsTenantWideWriter => !MultiCompanyEnabled || !FilterActive;
 
     public static CompanyScope ForCompanies(IEnumerable<string> ids, string? active)
@@ -49,8 +46,7 @@ public sealed record CompanyScope
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToArray();
 
-        // ActiveCompanyId is the write target and originates from the X-Company-Id header.
-        // An id outside the allowed set must never become one.
+        // ActiveCompanyId comes from X-Company-Id; an id outside the allowed set must never become the write target.
         var normalizedActive = CompanyIdNormalizer.NormalizeOrNull(active);
         if (normalizedActive is not null && !allowed.Contains(normalizedActive, StringComparer.Ordinal))
         {
@@ -112,7 +108,6 @@ public class CompanyContext : ICompanyContext, ICompanyScopeSetter
         _scope.Value = null;
     }
 
-    // ── ICompanyScopeSetter ───────────────────────────────────────────────────
     void ICompanyScopeSetter.SetCompanyScope(string? activeCompanyId, IReadOnlyCollection<string>? allowedCompanyIds, bool filterActive)
     {
         if (filterActive)
@@ -121,8 +116,7 @@ public class CompanyContext : ICompanyContext, ICompanyScopeSetter
             return;
         }
 
-        // Nothing supplied must stay Inactive, not AllCompanies: AllCompanies turns multi-company
-        // on, and the stamp then throws instead of stamping "" for callers that carry no company.
+        // Nothing supplied must stay Inactive, not AllCompanies, or the stamp throws for callers that carry no company.
         if (allowedCompanyIds is null && string.IsNullOrWhiteSpace(activeCompanyId))
         {
             SetScope(CompanyScope.Inactive);

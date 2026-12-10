@@ -4,27 +4,7 @@ using QimErp.Shared.Common.Services.MultiTenancy;
 
 namespace QimErp.Shared.Common.Services;
 
-/// <summary>
-/// Abstract base implementation of IEntityCodeService.
-/// Modules create a thin concrete subclass that supplies the DbContext.
-/// TContext must expose an EntityCodeConfigs table (either via a typed DbSet property
-/// or simply by having the entity registered in the model — Set&lt;T&gt;() is used internally).
-///
-/// Concurrency contract:
-///   Single allocation  → UPDATE … SET LastSequence = LastSequence + 1 RETURNING LastSequence
-///   Batch allocation   → UPDATE … SET LastSequence = LastSequence + N RETURNING LastSequence
-///   Both are atomic at the DB level — no application-level lock needed.
-///
-/// Caching:
-///   The EntityCodeConfig row (format + mode + reset metadata) is hit on every
-///   entity-create across every module. Reads go through a tenant+company-scoped Redis
-///   key (1h TTL) and writes (UpsertConfigAsync, ReconcileManualToAutoAsync,
-///   CheckAndApplyResetAsync, GetOrCreateConfigAsync auto-create) invalidate
-///   it inline. GenerateBatchAsync allocates via one atomic raw-SQL
-///   UPDATE … RETURNING when no reservations are active; the reservation-skip
-///   path is a documented DATA-27 residual. The cache only short-circuits the
-///   format-and-mode lookup, never the sequence allocation itself.
-/// </summary>
+/// <summary>Modules subclass this to supply the DbContext; TContext must register EntityCodeConfig and EntityCodeReservation.</summary>
 public abstract class EntityCodeService<TContext> : IEntityCodeService
     where TContext : DbContext
 {
@@ -34,7 +14,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
 
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
 
-    // ≥ fan-out of concurrent InMemory GenerateAsync callers (product create test uses 10).
     private const int NonRelationalConcurrencyAttempts = 12;
 
     private const int BulkCreateAttempts = 3;
@@ -52,23 +31,9 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
     private static string CacheKey(string tenantId, string companyId, string entityType)
         => $"shared:{tenantId}:company:{companyId}:lookup:entity-code-config:{entityType}";
 
-    // Every entity type a module knows about is declared explicitly via the moduleDefaults
-    // constructor parameter in that module's own concrete subclass — there is no implicit
-    // SDK-wide set shared across all modules. A module's numbering page only ever lists
-    // entity types it actually generates codes for.
     private readonly IReadOnlyDictionary<string, (string Prefix, string Separator, bool IncludeYear, int PaddingWidth)> _defaults;
     private readonly string _moduleName;
 
-    /// <param name="moduleName">
-    /// Display name of the module this service belongs to (e.g. "Payroll", "Inventory").
-    /// Attributed to every entity type in <paramref name="moduleDefaults"/> — this is the only
-    /// module whose settings page will ever list these entity types.
-    /// </param>
-    /// <param name="moduleDefaults">
-    /// Entity types this module generates codes for. A module that shares an entity type with
-    /// another module (e.g. AR and Billing both generate "Invoice" numbers) registers its own
-    /// entry here — each module keeps a fully separate config/sequence in its own database.
-    /// </param>
     protected EntityCodeService(
         TContext context,
         IDistributedCacheService cache,
@@ -91,7 +56,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
 
     public async Task<string[]> GenerateBatchAsync(string tenantId, string entityType, int count, CancellationToken ct = default)
     {
-        // DATA-24: fail closed before IgnoreQueryFilters — never probe all tenants.
         EnsureTenantId(tenantId);
         if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count), "Count must be ≥ 1.");
 
@@ -101,7 +65,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
 
         if (!await HasActiveReservationsAsync(tenantId, entityType, ct))
         {
-            // DATA-27: one atomic sequence reservation for the full batch (no per-code UPDATE).
             var finalSeq = await IncrementSequenceAsync(tenantId, companyId, entityType, count, ct);
             var startSeq = finalSeq - count + 1;
             var now = DateTimeOffset.UtcNow;
@@ -114,7 +77,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
         return await GenerateBatchWithReservationSkipAsync(tenantId, companyId, entityType, count, config, ct);
     }
 
-    // DATA-27 residual: active reservations require per-code skip checks; sequence bumps stay single-step.
     private async Task<string[]> GenerateBatchWithReservationSkipAsync(
         string tenantId, string companyId, string entityType, int count,
         EntityCodeConfig config, CancellationToken ct)
@@ -189,8 +151,7 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
         var cached = await _cache.GetAsync<EntityCodeConfig>(key);
         if (cached is not null) return cached;
 
-        // IgnoreQueryFilters: explicitly tenant+company scoped below — without it, callers with no
-        // ambient scope read zero rows.
+        // IgnoreQueryFilters: explicit tenant+company scope below; callers without ambient scope otherwise read zero rows.
         var fresh = await _context.Set<EntityCodeConfig>()
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -211,8 +172,7 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
 
         var companyId = EffectiveCompanyId;
 
-        // Bypass the cache here so the upsert path always sees the latest DB row;
-        // otherwise we could redo an INSERT against a stale "not found" cache hit.
+        // Bypasses the cache: a stale "not found" hit would re-INSERT.
         var existing = await _context.Set<EntityCodeConfig>()
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(e => e.TenantId == tenantId && e.CompanyId == companyId && e.EntityType == entityType, ct);
@@ -642,20 +602,12 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
         return config;
     }
 
-    /// <summary>
-    /// Atomically increments LastSequence by <paramref name="count"/> and returns the new value.
-    /// Uses a raw SQL UPDATE … RETURNING so the increment is a single DB round-trip.
-    /// Non-relational providers (EF InMemory) fall back to tracked-entity increment with Version retries.
-    /// </summary>
     private async Task<long> IncrementSequenceAsync(
         string tenantId, string companyId, string entityType, int count, CancellationToken ct)
     {
         if (!_context.Database.IsRelational())
             return await IncrementSequenceNonAtomicAsync(tenantId, companyId, entityType, count, ct);
 
-        // PostgreSQL UPDATE … RETURNING gives us the final value atomically.
-        // Values are bound as parameters ({0}..{3} → DbParameters) — never interpolated
-        // into the SQL text — so tenantId/companyId/entityType can never alter the statement.
         const string sql = """
             UPDATE "EntityCodeConfigs"
             SET    "LastSequence" = "LastSequence" + {0}
@@ -723,7 +675,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
             config.EntityType, config.TenantId, currentKey);
     }
 
-    // DATA-24: blank TenantId must never reach IgnoreQueryFilters probes.
     private static void EnsureTenantId(string tenantId)
     {
         if (string.IsNullOrWhiteSpace(tenantId))
@@ -738,7 +689,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
     private static long? ExtractNumericSuffix(string code)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
-        // Take the last contiguous run of digits from the code
         var digits = new string(code.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
         return long.TryParse(digits, out var n) ? n : null;
     }

@@ -2,7 +2,6 @@ using Temporalio.Exceptions;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>Stable error types raised when a workflow decision cannot be applied.</summary>
 public static class WorkflowDecisionErrors
 {
     public const string InvalidEntityId = "WorkflowDecisionInvalidEntityId";
@@ -94,7 +93,7 @@ internal static class WorkflowDecisionTargetResolver
         else
             entry.State = EntityState.Modified;
 
-        // Engine status write: the save-changes interceptor must not treat it as a user update and re-initiate the workflow.
+        // Engine status write: without this scope the interceptor re-initiates the workflow.
         using (WorkflowEngineScope.Enter())
         {
             await context.SaveChangesAsync(cancellationToken);

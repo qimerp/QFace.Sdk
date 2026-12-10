@@ -12,7 +12,7 @@ public static class JwtSecretGuard
     public const int MinSecretBytes = 32;
     public const string TestEnvironment = "Test";
 
-    /// SHA-256 of Jwt:Secret values committed in service appsettings files; add a hash when a new one is committed.
+    // SHA-256 of committed Jwt:Secret values; add a hash whenever one is committed.
     private static readonly byte[][] CommittedSecretHashes =
     [
         Convert.FromHexString("6bb8e66e9fb6e9c6ffdee13e3ea17cbdf069066d8b7cf10524a057489cde17f9"),

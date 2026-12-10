@@ -3,9 +3,6 @@ using QFace.Sdk.RedisCache.Models;
 
 namespace QFace.Sdk.RedisCache.Services.Providers;
 
-/// <summary>
-/// StackExchange.Redis provider implementation using TCP connection
-/// </summary>
 public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
 {
     private readonly StackExchangeOptions _options;

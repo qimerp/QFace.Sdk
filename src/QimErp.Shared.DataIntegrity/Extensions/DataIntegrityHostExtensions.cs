@@ -15,10 +15,7 @@ public static class DataIntegrityHostExtensions
     private const string PrintLinksArgument = "--data-integrity-links";
     private const string PrintSqlArgument = "--sql";
 
-    /// <summary>
-    /// True when "--data-integrity-links" is in args or DataIntegrity:PrintLinks=true; "--sql" also prints generated SQL.
-    /// Writes Markdown to stdout. No DB or Temporal access. Sets Environment.ExitCode = 1 on configuration errors.
-    /// </summary>
+    /// <summary>True when "--data-integrity-links" is in args or DataIntegrity:PrintLinks=true; "--sql" also prints generated SQL. Writes Markdown to stdout. No DB or Temporal access. Sets Environment.ExitCode = 1 on configuration errors.</summary>
     public static bool RunDataIntegrityLinkReportIfRequested(this IHost host, string[] args)
     {
         ArgumentNullException.ThrowIfNull(host);

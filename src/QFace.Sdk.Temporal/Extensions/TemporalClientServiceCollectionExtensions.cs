@@ -17,14 +17,7 @@ namespace QFace.Sdk.Temporal.Extensions;
 
 public static class TemporalClientServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers ITemporalClient as a singleton using the "Temporal" config section.
-    /// Applies TLS automatically when EnableTls=true or when Address is non-localhost.
-    /// Validates TemporalOptions on startup — host refuses to start if Address is empty.
-    /// Registers IWorkflowStarter, IWorkflowSignaller, IWorkflowQueryClient, IWorkflowTerminator.
-    /// Configures HostOptions.BackgroundServiceExceptionBehavior from WorkerFailureBehavior.
-    /// Safe to call multiple times — TryAdd semantics throughout.
-    /// </summary>
+    /// <summary>Host refuses to start if Address is empty; safe to call more than once (TryAdd).</summary>
     public static IServiceCollection AddTemporalClient(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -43,10 +36,6 @@ public static class TemporalClientServiceCollectionExtensions
         });
     }
 
-    /// <summary>
-    /// Registers ITemporalClient using an explicit configure action.
-    /// Use for tests or apps without IConfiguration.
-    /// </summary>
     public static IServiceCollection AddTemporalClient(
         this IServiceCollection services,
         Action<TemporalOptions> configure)
@@ -62,13 +51,11 @@ public static class TemporalClientServiceCollectionExtensions
         return services.RegisterTemporalClient(_ => opts);
     }
 
-    // ── private ───────────────────────────────────────────────────────────────
 
     private static IServiceCollection RegisterTemporalClient(
         this IServiceCollection services,
         Func<IServiceProvider, TemporalOptions> optionsFactory)
     {
-        // ITemporalClient — one connection per process
         services.TryAddSingleton<ITemporalClient>(sp =>
         {
             var opts   = optionsFactory(sp);
@@ -79,7 +66,6 @@ public static class TemporalClientServiceCollectionExtensions
             return TemporalClient.ConnectAsync(connectOptions).GetAwaiter().GetResult();
         });
 
-        // Generic workflow operation abstractions
         services.TryAddSingleton<IWorkflowStarter,     WorkflowStarter>();
         services.TryAddSingleton<IWorkflowSignaller,   WorkflowSignaller>();
         services.TryAddSingleton<IWorkflowQueryClient, WorkflowQueryClient>();
@@ -99,14 +85,12 @@ public static class TemporalClientServiceCollectionExtensions
 
     internal static TemporalClientConnectOptions BuildConnectOptions(TemporalOptions opts, ILogger logger)
     {
-        // Prefer config; fall back to TEMPORAL_* env vars (Temporal Cloud convention).
         var address = (opts.Address ?? Environment.GetEnvironmentVariable("TEMPORAL_ADDRESS") ?? "localhost:7233").Trim();
         var @namespace = (opts.Namespace ?? Environment.GetEnvironmentVariable("TEMPORAL_NAMESPACE") ?? "default").Trim();
         var apiKey = !string.IsNullOrWhiteSpace(opts.ApiKey)
             ? opts.ApiKey.Trim()
             : Environment.GetEnvironmentVariable("TEMPORAL_API_KEY")?.Trim();
 
-        // Explicit EnableTls wins. Otherwise auto for Temporal Cloud (API key / non-local).
         var useTls = opts.EnableTls
             ?? (!string.IsNullOrEmpty(apiKey) || !TemporalNaming.IsLocalAddress(address));
 
@@ -141,17 +125,14 @@ public static class TemporalClientServiceCollectionExtensions
 
             if (opts.Tls != null)
             {
-                // Custom CA certificate
                 if (!string.IsNullOrWhiteSpace(opts.Tls.ServerRootCaCert))
                     tlsOptions.ServerRootCACert =
                         System.Text.Encoding.UTF8.GetBytes(opts.Tls.ServerRootCaCert);
 
-                // SNI domain override — default to host from address
                 tlsOptions.Domain = !string.IsNullOrWhiteSpace(opts.Tls.Domain)
                     ? opts.Tls.Domain
                     : TemporalNaming.ExtractHost(address);
 
-                // mTLS client certificate
                 if (!string.IsNullOrWhiteSpace(opts.Tls.ClientCert) &&
                     !string.IsNullOrWhiteSpace(opts.Tls.ClientPrivateKey))
                 {
@@ -163,7 +144,6 @@ public static class TemporalClientServiceCollectionExtensions
             }
             else
             {
-                // Default TLS — system CA, SNI from address host
                 tlsOptions.Domain = TemporalNaming.ExtractHost(address);
             }
 

@@ -27,7 +27,6 @@ public class FileUploadService : IFileUploadService
         _bucketName = _options.Bucket?.Name ??
                       throw new ArgumentException("Bucket Name configuration is missing");
 
-        // Get region from options
         _region = _options.Region ?? "nyc3";
 
         _logger = logger;
@@ -49,8 +48,7 @@ public class FileUploadService : IFileUploadService
     private bool SupportsCannedAcl()
     {
         var provider = _options.Provider ?? "";
-        // AWS S3 buckets created after April 2023 have ACLs disabled by default.
-        // DigitalOcean, Wasabi, Backblaze support ACLs; MinIO/Generic/AWS/R2 do not.
+        // DigitalOcean, Wasabi and Backblaze support ACLs; MinIO, Generic, AWS and R2 do not.
         return !provider.Equals("MinIO", StringComparison.OrdinalIgnoreCase) &&
                !provider.Equals("Generic", StringComparison.OrdinalIgnoreCase) &&
                !provider.Equals("CloudflareR2", StringComparison.OrdinalIgnoreCase) &&
@@ -68,12 +66,9 @@ public class FileUploadService : IFileUploadService
         string? s3Key = null;
         try
         {
-            // Generate unique file name if not provided
             fileName = string.IsNullOrEmpty(fileName) ? $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}" :
-                // Ensure the extension is maintained
                 $"{fileName}{Path.GetExtension(file.FileName)}";
 
-            // Combine folder and filename for the full S3 key
             s3Key = string.IsNullOrEmpty(folder) ? fileName : $"{folder.TrimEnd('/')}/{fileName}";
 
             _logger.LogInformation("Attempting to upload file to S3, key ref {KeyRef}", KeyRef(s3Key));
@@ -91,7 +86,6 @@ public class FileUploadService : IFileUploadService
             var singUrl = await GetPreSignedUrlAsync(
                 s3KeyUrl, 60
                 );
-            // Return the CDN URL instead of just the S3 key
             return new FileUploadResponse
             {
                 SaveUrl = s3KeyUrl,
@@ -123,7 +117,6 @@ public class FileUploadService : IFileUploadService
         string? s3Key = null;
         try
         {
-            // Extract the S3 key from the CDN URL if needed
             s3Key = ExtractS3KeyFromUrl(fileUrl);
 
             var deleteObjectRequest = new DeleteObjectRequest
@@ -180,7 +173,6 @@ public class FileUploadService : IFileUploadService
         string? s3Key = null;
         try
         {
-            // Extract the S3 key from the CDN URL if needed
             s3Key = ExtractS3KeyFromUrl(fileKey);
 
 
@@ -277,18 +269,8 @@ public class FileUploadService : IFileUploadService
         return url;
     }
 
-    /// <summary>
-    /// Converts an S3 key to a full CDN URL
-    /// </summary>
-    /// <param name="s3Key">The S3 object key</param>
-    /// <returns>Full CDN URL for the object</returns>
     public string GetCdnUrl(string s3Key) => BlobCdnUrl.FromKey(_options, s3Key);
 
-    /// <summary>
-    /// Extracts the S3 key from a CDN URL
-    /// </summary>
-    /// <param name="url">The CDN URL or S3 key</param>
-    /// <returns>The S3 object key</returns>
     private string ExtractS3KeyFromUrl(string url)
     {
         if (string.IsNullOrEmpty(url))
@@ -296,7 +278,6 @@ public class FileUploadService : IFileUploadService
             throw new ArgumentException("URL cannot be null or empty", nameof(url));
         }
 
-        // If it's already just an S3 key, return it as is
         if (!url.StartsWith("http"))
         {
             return url;
@@ -304,14 +285,10 @@ public class FileUploadService : IFileUploadService
 
         try
         {
-            // Parse the URL
             var uri = new Uri(url);
 
-            // Get the path part without the leading slash
             var path = uri.AbsolutePath.TrimStart('/');
 
-            // For Digital Ocean CDN, we just need the path
-            // No need to check for bucket name in the path for DO CDN
             return path;
         }
         catch (Exception ex)
@@ -321,14 +298,6 @@ public class FileUploadService : IFileUploadService
         }
     }
 
-    /// <summary>
-    /// Uploads a Base64 encoded image to blob storage
-    /// </summary>
-    /// <param name="base64Image">The Base64 encoded image string (with or without data URI prefix)</param>
-    /// <param name="folder">Optional folder path within the storage</param>
-    /// <param name="fileName">Optional file name (if not provided, a unique name will be generated)</param>
-    /// <param name="contentType">The content type of the image (e.g., "image/jpeg", "image/png")</param>
-    /// <returns>URL of the uploaded file</returns>
     public async Task<FileUploadResponse> UploadBase64ImageAsync(string base64Image, string folder, string fileName = null, string contentType = null, bool isPublic = false)
     {
         if (string.IsNullOrEmpty(base64Image))
@@ -339,7 +308,6 @@ public class FileUploadService : IFileUploadService
         string? s3Key = null;
         try
         {
-            // Remove data URI prefix if present (e.g., "data:image/jpeg;base64,")
             string base64Data = base64Image;
             string extractedContentType = null;
 
@@ -350,7 +318,6 @@ public class FileUploadService : IFileUploadService
                 {
                     base64Data = parts[1];
 
-                    // Try to extract content type from the data URI
                     if (parts[0].Contains("data:") && parts[0].Contains(";base64"))
                     {
                         extractedContentType = parts[0].Substring(5, parts[0].IndexOf(";") - 5);
@@ -359,33 +326,27 @@ public class FileUploadService : IFileUploadService
                 }
             }
 
-            // Use extracted content type if explicit one is not provided
             if (string.IsNullOrEmpty(contentType) && !string.IsNullOrEmpty(extractedContentType))
             {
                 contentType = extractedContentType;
             }
 
-            // Default to image/jpeg if content type is still not determined
             if (string.IsNullOrEmpty(contentType))
             {
                 contentType = "image/jpeg";
                 _logger.LogInformation("No content type provided, defaulting to: {ContentType}", contentType);
             }
 
-            // Get file extension from content type
             string extension = DetermineFileExtension(contentType);
 
-            // Generate unique file name if not provided
             fileName = string.IsNullOrEmpty(fileName)
                 ? $"{Guid.NewGuid()}{extension}"
                 : $"{fileName}{extension}";
 
-            // Combine folder and filename for the full S3 key
             s3Key = string.IsNullOrEmpty(folder) ? fileName : $"{folder.TrimEnd('/')}/{fileName}";
 
             _logger.LogInformation("Attempting to upload Base64 image to S3, key ref {KeyRef}", KeyRef(s3Key));
 
-            // Convert Base64 to byte array
             byte[] imageBytes;
             try
             {
@@ -407,7 +368,6 @@ public class FileUploadService : IFileUploadService
             var s3KeyUrl = GetCdnUrl(s3Key);
             var signedUrl = await GetPreSignedUrlAsync(s3KeyUrl, 60);
 
-            // Return the CDN URL and signed URL
             return new FileUploadResponse
             {
                 SaveUrl = s3KeyUrl,
@@ -428,12 +388,9 @@ public class FileUploadService : IFileUploadService
         }
     }
 
-    /// <summary>
-    /// Determines the file extension based on content type
-    /// </summary>
     private string DetermineFileExtension(string contentType)
     {
-        string extension = ".jpg"; // Default
+        string extension = ".jpg";
         switch (contentType.ToLower())
         {
             case "image/png":
@@ -460,39 +417,26 @@ public class FileUploadService : IFileUploadService
         return extension;
     }
 
-    /// <summary>
-    /// Uploads a file to blob storage as a public file (accessible directly via CDN URL)
-    /// </summary>
     public async Task<FileUploadResponse> UploadPublicFileAsync(IFormFile file, string folder, string fileName = null)
     {
         return await UploadFileAsync(file, folder, fileName, isPublic: true);
     }
 
-    /// <summary>
-    /// Uploads a Base64 encoded image to blob storage as a public file (accessible directly via CDN URL)
-    /// </summary>
     public async Task<FileUploadResponse> UploadPublicBase64ImageAsync(string base64Image, string folder, string fileName = null, string contentType = null)
     {
         return await UploadBase64ImageAsync(base64Image, folder, fileName, contentType, isPublic: true);
     }
 
-    /// <summary>
-    /// Uploads a file to blob storage as a private file (requires pre-signed URL for access)
-    /// </summary>
     public async Task<FileUploadResponse> UploadPrivateFileAsync(IFormFile file, string folder, string fileName = null)
     {
         return await UploadFileAsync(file, folder, fileName, isPublic: false);
     }
 
-    /// <summary>
-    /// Uploads a Base64 encoded image to blob storage as a private file (requires pre-signed URL for access)
-    /// </summary>
     public async Task<FileUploadResponse> UploadPrivateBase64ImageAsync(string base64Image, string folder, string fileName = null, string contentType = null)
     {
         return await UploadBase64ImageAsync(base64Image, folder, fileName, contentType, isPublic: false);
     }
 
-    /// <inheritdoc />
     public async Task<string?> GetObjectContentAsync(string s3Key, CancellationToken cancellationToken = default)
     {
         var bytes = await GetObjectBytesAsync(s3Key, cancellationToken);
@@ -504,7 +448,6 @@ public class FileUploadService : IFileUploadService
         return Encoding.UTF8.GetString(bytes);
     }
 
-    /// <inheritdoc />
     public async Task<byte[]?> GetObjectBytesAsync(string s3Key, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(s3Key))
@@ -536,7 +479,6 @@ public class FileUploadService : IFileUploadService
         }
     }
 
-    /// <inheritdoc />
     public async Task UploadContentAsync(string content, string s3Key, string contentType = "text/html", CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(s3Key))
@@ -561,7 +503,6 @@ public class FileUploadService : IFileUploadService
         }
     }
 
-    /// <inheritdoc />
     public async Task UploadStreamAsync(Stream stream, string s3Key, string contentType, CancellationToken cancellationToken = default)
     {
         if (stream == null)
@@ -588,7 +529,6 @@ public class FileUploadService : IFileUploadService
         }
     }
 
-    /// <inheritdoc />
     public async Task<ProfileImageVariants> UploadProfileImageVariantsAsync(
         IFormFile file,
         string folder,
@@ -598,7 +538,6 @@ public class FileUploadService : IFileUploadService
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty or null", nameof(file));
 
-        // Read source bytes once so each variant resize gets a fresh MemoryStream
         byte[] sourceBytes;
         using (var readStream = new MemoryStream())
         {
@@ -609,7 +548,6 @@ public class FileUploadService : IFileUploadService
         var extension = Path.GetExtension(file.FileName).TrimStart('.').ToLowerInvariant();
         if (string.IsNullOrEmpty(extension)) extension = "jpg";
 
-        // Define the four WebP variants
         var variants = new[]
         {
             (name: "thumb", width: 48,  height: 48),
@@ -618,7 +556,6 @@ public class FileUploadService : IFileUploadService
             (name: "lg",    width: 512, height: 512),
         };
 
-        // Build variant upload tasks
         var variantTasks = variants.Select(async v =>
         {
             using var srcStream = new MemoryStream(sourceBytes);
@@ -628,11 +565,9 @@ public class FileUploadService : IFileUploadService
             return (v.name, cdnUrl);
         }).ToList();
 
-        // Build original upload task
         var originalKey = $"{folder.TrimEnd('/')}/{baseFileName}_original.{extension}";
         var originalTask = UploadBytesPublicAsync(sourceBytes, originalKey, file.ContentType ?? "application/octet-stream", cancellationToken);
 
-        // Run all five concurrently
         await Task.WhenAll(variantTasks.Concat(new[] { originalTask.ContinueWith(_ => ("original", _.Result), cancellationToken) }));
 
         var variantResults = await Task.WhenAll(variantTasks);
@@ -650,9 +585,6 @@ public class FileUploadService : IFileUploadService
         };
     }
 
-    /// <summary>
-    /// Uploads raw bytes as a public S3 object and returns the CDN URL.
-    /// </summary>
     private async Task<string> UploadBytesPublicAsync(byte[] bytes, string s3Key, string contentType, CancellationToken cancellationToken)
     {
         using var memoryStream = new MemoryStream(bytes);
@@ -661,8 +593,6 @@ public class FileUploadService : IFileUploadService
 
         _logger.LogInformation("Uploaded variant to S3, key ref {KeyRef}", KeyRef(s3Key));
 
-        // Return a pre-signed URL so the image is accessible even when the bucket
-        // has Block Public Access enabled (the common AWS default).
         var expiryMinutes = _options.UrlExpirationMinutes > 0 ? _options.UrlExpirationMinutes : 43200;
         return (await GetPreSignedUrlAsync(s3Key, expiryMinutes));
     }
@@ -685,7 +615,6 @@ public class FileUploadService : IFileUploadService
         await _s3Client.PutObjectAsync(putRequest, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<IReadOnlyList<string>> ListObjectKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
         var keys = new List<string>();

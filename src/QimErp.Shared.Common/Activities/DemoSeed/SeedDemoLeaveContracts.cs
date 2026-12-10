@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// HROperations.Leave-side child workflow that fills realistic leave history for the
-/// employees created by <see cref="ISeedDemoEmployeesWorkflow"/>. Owned by
-/// qimerp-leave-demo-seed task queue. Wraps the existing LeaveFullStressDemoSeedService.
-/// </summary>
 [Workflow("SeedDemoLeaveWorkflow")]
 public interface ISeedDemoLeaveWorkflow
 {

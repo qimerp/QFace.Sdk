@@ -2,9 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace QFace.Sdk.ActorSystems.Coordinator;
 
-/// <summary>
-/// Base coordinator actor that provides a framework for coordination patterns
-/// </summary>
 public abstract class CoordinatorActor : BaseActor
 {
     protected readonly ILogger _logger;
@@ -54,7 +51,6 @@ public abstract class CoordinatorActor : BaseActor
             return;
         }
 
-        // Default to round-robin distribution
         _nextWorkerIndex = _nextWorkerIndex % _workerActors.Count;
         var workerKey = _workerActors.Keys.ElementAt(_nextWorkerIndex);
         var worker = _workerActors[workerKey];
@@ -80,8 +76,6 @@ public abstract class CoordinatorActor : BaseActor
 
     protected virtual void StoreWorkContext(Guid workId, WorkContext context)
     {
-        // In a real implementation, this would store the context
-        // Override this in implementations that need to track work
     }
 
     protected virtual void OnWorkCompleted(CoordinationMessages.WorkCompleted message)
@@ -89,8 +83,6 @@ public abstract class CoordinatorActor : BaseActor
         _logger.LogInformation("[{CoordinatorName}] Work {WorkId} completed", 
             GetType().Name, message.WorkId);
             
-        // In a base implementation, we might just forward the result
-        // Implementations can override this for more complex behavior
     }
 
     protected virtual void OnCheckHealth(CoordinationMessages.CheckHealth message)

@@ -4,16 +4,10 @@ namespace QimErp.Shared.Common.Services.Auth;
 
 public interface ICurrentUserService
 {
-    /// <summary>
-    /// Application correlation id (typically from <c>X-Correlation-Id</c> middleware). Empty when unavailable (e.g. design-time, some consumers).
-    /// </summary>
+    /// <summary>Empty when unavailable (design-time, some consumers).</summary>
     string GetCorrelationId();
 
-    /// <summary>
-    /// Seeds ambient identity for non-HTTP execution contexts (Temporal activities, background jobs,
-    /// message consumers). Stored in <c>AsyncLocal</c> — scoped to the current async call chain.
-    /// Call once at the entry point of a background job; the EF interceptor picks it up automatically.
-    /// </summary>
+    /// <summary>AsyncLocal ambient identity for non-HTTP contexts; call once at the job entry point and pair with ClearContext.</summary>
     void SetContext(string tenantId, string userEmail, string? userName = null, string? userId = null);
 
     /// <summary>Clears the ambient context set by <see cref="SetContext"/>. Call in a finally block.</summary>

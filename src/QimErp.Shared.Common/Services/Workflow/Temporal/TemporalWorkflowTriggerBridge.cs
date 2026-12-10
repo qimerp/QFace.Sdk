@@ -2,15 +2,6 @@ using QimErp.Shared.Common.Services.Workflow.Temporal.Approval;
 
 namespace QimErp.Shared.Common.Services.Workflow.Temporal;
 
-/// <summary>
-/// Implements IWorkflowTriggerBridge using Temporal.
-/// Called by AuditEntitySaveChangesInterceptor when an IWorkflowEnabled entity is saved.
-///
-/// Uses IApprovalWorkflowStarter (not raw ITemporalClient) for:
-///   - Stable workflow ID format (TemporalNaming.WorkflowId — no string drift)
-///   - Idempotent start (StartOrIgnoreAsync — duplicate saves don't throw)
-///   - Structured result (AlreadyRunning=true, not an exception)
-/// </summary>
 public sealed class TemporalWorkflowTriggerBridge(
     IApprovalWorkflowStarter starter,
     ILogger<TemporalWorkflowTriggerBridge> logger) : IWorkflowTriggerBridge
@@ -24,7 +15,6 @@ public sealed class TemporalWorkflowTriggerBridge(
 
         if (!result.Started && !result.AlreadyRunning)
         {
-            // StartAsync caught an exception and returned a failure result.
             logger.LogError(
                 "Failed to start workflow. " +
                 "EntityType={EntityType}, EntityId={EntityId}, Error={Error}.",

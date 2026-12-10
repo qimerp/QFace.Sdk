@@ -32,11 +32,7 @@ public sealed class TenantHeaderClientInterceptor(string tenantId, string workfl
     }
 }
 
-/// <summary>
-/// Default client interceptor: stamps every workflow start and schedule with the ambient tenant
-/// (<see cref="TemporalTenantScope"/> first, then <see cref="IAmbientTenantAccessor"/>). A start with no
-/// tenant carries no header, and its activities then fail unless marked <see cref="CrossTenantActivityAttribute"/>.
-/// </summary>
+/// <summary>Stamps starts and schedules with the ambient tenant; with no tenant there is no header and activities fail unless marked CrossTenantActivityAttribute.</summary>
 public sealed class AmbientTenantHeaderClientInterceptor(IAmbientTenantAccessor? accessor) : IClientInterceptor
 {
     public ClientOutboundInterceptor InterceptClient(ClientOutboundInterceptor nextInterceptor)
@@ -79,12 +75,7 @@ public sealed class AmbientTenantHeaderClientInterceptor(IAmbientTenantAccessor?
     }
 }
 
-/// <summary>
-/// Default worker interceptor. Workflows forward their tenant header to activities, child workflows and
-/// continue-as-new. Activities take the tenant only from the header and fail non-retryably
-/// (TenantScopeRequired / TenantScopeMismatch) when it is missing or an argument names another tenant,
-/// unless marked <see cref="CrossTenantActivityAttribute"/>.
-/// </summary>
+/// <summary>Activities take the tenant only from the header and fail non-retryably when it is missing or an argument names another tenant, unless marked CrossTenantActivityAttribute.</summary>
 public sealed class TenantHeaderWorkerInterceptor(IServiceScopeFactory scopeFactory) : IWorkerInterceptor
 {
     private const string SystemUser = "temporal-system";

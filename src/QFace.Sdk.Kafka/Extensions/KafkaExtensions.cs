@@ -6,16 +6,9 @@ using QFace.Sdk.Kafka.Services;
 
 namespace QFace.Sdk.Kafka.Extensions;
 
-/// <summary>
-/// Kafka producer registration helpers.
-/// Message-consumer hosts are retired — use Temporal workers in WebApi processes instead.
-/// </summary>
 public static class KafkaExtensions
 {
-    /// <summary>
-    /// Adds Kafka producer functionality. Consumer assemblies are ignored (consumers removed).
-    /// Prefer <see cref="AddKafkaProducer"/> for new code.
-    /// </summary>
+    /// <summary>Consumer assemblies are ignored; prefer AddKafkaProducer.</summary>
     [Obsolete("QimERP no longer uses Kafka consumer hosts. Use AddKafkaProducer + UseKafkaInApi, or Temporal workers in WebApi.")]
     public static IServiceCollection AddKafka(this IServiceCollection services,
         IConfiguration configuration, Assembly[] consumerAssemblies,
@@ -25,9 +18,6 @@ public static class KafkaExtensions
         return AddKafkaProducerCore(services, configuration, configureActorSystem);
     }
 
-    /// <summary>
-    /// Adds Kafka producer functionality to the service collection.
-    /// </summary>
     public static IServiceCollection AddKafkaProducer(this IServiceCollection services,
         IConfiguration? configuration = null,
         Action<ActorConfig>? configureActorSystem = null)
@@ -35,9 +25,6 @@ public static class KafkaExtensions
         return AddKafkaProducerCore(services, configuration, configureActorSystem);
     }
 
-    /// <summary>
-    /// Adds only the Kafka producer functionality to the service collection (no config binding).
-    /// </summary>
     public static IServiceCollection AddKafkaProducer(this IServiceCollection services)
     {
         return AddKafkaProducerCore(services, configuration: null, configureActorSystem: null);
@@ -83,9 +70,6 @@ public static class KafkaExtensions
         return services;
     }
 
-    /// <summary>
-    /// Initializes Kafka producer actors in a web application.
-    /// </summary>
     public static IApplicationBuilder UseKafkaInApi(this IApplicationBuilder app)
     {
         var actorSystem = app.ApplicationServices.GetRequiredService<ActorSystem>();
@@ -118,9 +102,6 @@ public static class KafkaExtensions
     }
 }
 
-/// <summary>
-/// Validator for Kafka producer configuration
-/// </summary>
 public class KafkaProducerConfigValidator : IValidateOptions<KafkaProducerConfig>
 {
     public ValidateOptionsResult Validate(string name, KafkaProducerConfig options)

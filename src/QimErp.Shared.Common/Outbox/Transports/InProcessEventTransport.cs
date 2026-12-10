@@ -4,11 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace QimErp.Shared.Common.Outbox.Transports;
 
-/// <summary>
-/// Monolith / default transport: deserializes the payload to a known <see cref="IDomainEvent"/>
-/// (or MediatR <see cref="INotification"/>) and publishes in-process. Uses Ask-equivalent
-/// semantics — exceptions fail the dispatch so the outbox retries.
-/// </summary>
 internal sealed class InProcessEventTransport(
     IServiceScopeFactory scopes,
     ILogger<InProcessEventTransport> logger) : IEventTransport
@@ -104,13 +99,11 @@ internal sealed class InProcessEventTransport(
     }
 }
 
-/// <summary>Maps outbox EventType names to CLR types for in-process deserialization.</summary>
 public interface IOutboxEventTypeResolver
 {
     Type? Resolve(string eventType);
 }
 
-/// <summary>Simple name→type map populated via DI registration helpers.</summary>
 public sealed class OutboxEventTypeResolver : IOutboxEventTypeResolver
 {
     private readonly Dictionary<string, Type> _map;

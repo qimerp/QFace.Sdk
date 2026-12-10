@@ -1,10 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// DATA-23 compliant person erasure contract: envelope + Ids only.
-/// No names, emails, phones, national Ids, staff codes, or other personal/display data.
-/// Consumers react via the erasure workflow; the event itself carries no fetchable PII.
-/// </summary>
+/// <summary>Ids-only erasure contract (DATA-23): never add personal or display data.</summary>
 public sealed class PersonErasedEvent
 {
     public const string EventTypeName = "PersonErased";

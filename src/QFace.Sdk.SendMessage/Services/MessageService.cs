@@ -13,7 +13,6 @@ public class MessageService : IMessageService
         _actorService = actorService;
     }
 
-    /// <inheritdoc />
     public Task<bool> SendEmailAsync(List<string> toEmail, string subject, string body)
     {
         try
@@ -32,7 +31,6 @@ public class MessageService : IMessageService
         }
     }
 
-    /// <inheritdoc />
     public Task<bool> SendEmailWithTemplateAsync(List<string> toEmail, string subject, 
         string template, Dictionary<string, string> replacements)
     {
@@ -52,7 +50,6 @@ public class MessageService : IMessageService
         }
     }
 
-    /// <inheritdoc />
     public Task<bool> SendSmsAsync(List<string> toPhoneNumbers, string message)
     {
         try
@@ -71,7 +68,6 @@ public class MessageService : IMessageService
         }
     }
 
-    /// <inheritdoc />
     public Task<bool> SendSmsWithTemplateAsync(List<string> toPhoneNumbers, string template, 
         Dictionary<string, string> replacements)
     {
@@ -91,7 +87,6 @@ public class MessageService : IMessageService
         }
     }
 
-    /// <inheritdoc />
     public Task<bool> SendBothAsync(List<string> toEmail, List<string> toPhoneNumbers, 
         string subject, string body)
     {
@@ -111,7 +106,6 @@ public class MessageService : IMessageService
         }
     }
 
-    /// <inheritdoc />
     public Task<bool> ProcessMessageCommandAsync(SendMessageCommand command)
     {
         try

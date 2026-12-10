@@ -14,7 +14,6 @@ public abstract class WorkflowEnabledEntityConfiguration<TEntity> : AuditableEnt
 
     public override void Configure(EntityTypeBuilder<TEntity> builder)
     {
-        // DATA-20: inherit Version concurrency token from AuditableEntityConfiguration.
         base.Configure(builder);
 
         builder.Property(e => e.WorkflowStatus).HasConversion(new EnumToStringConverter<WorkflowStatus>());
