@@ -56,4 +56,10 @@ public sealed class EmployeeSyncProjection
     public Guid? JobStatusId { get; init; }
     public string? JobStatusName { get; init; }
     public string? JobStatusCode { get; init; }
+
+    /// <summary>PII (DATA-25): never log; only Payroll persists it.</summary>
+    public string? SsnitNumber { get; init; }
+
+    /// <summary>PII (DATA-25): never log; only Payroll persists it.</summary>
+    public string? TaxIdentificationNumber { get; init; }
 }

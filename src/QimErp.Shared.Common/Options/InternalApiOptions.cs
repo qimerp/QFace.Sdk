@@ -6,6 +6,7 @@ namespace QimErp.Shared.Common.Options;
 public class InternalApiOptions
 {
     public const string SectionName = "InternalApi";
+    public const string StatutoryDataKeyConfigKey = SectionName + ":" + nameof(StatutoryDataKey);
 
     /// <summary>
     /// Expected value of X-Internal-Api-Key header. Empty rejects every request guarded by
@@ -13,4 +14,7 @@ public class InternalApiOptions
     /// </summary>
     public string ExpectedApiKey { get; set; } = string.Empty;
     public TimeSpan SignedTenantValidity { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Held only by CoreHr and Payroll; must differ from <see cref="ExpectedApiKey"/>. Empty denies SSNIT/TIN.</summary>
+    public string StatutoryDataKey { get; set; } = string.Empty;
 }

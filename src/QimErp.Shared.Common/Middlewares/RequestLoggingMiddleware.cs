@@ -1,3 +1,4 @@
+using QimErp.Shared.Common.Filters;
 using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Middlewares;
@@ -10,7 +11,7 @@ public class RequestLoggingOptions
     public bool LogQueryString { get; set; } = false;
     public int MaxBodyLength { get; set; } = 4096; // 4KB limit
     public string[] ExcludedPaths { get; set; } = { "/health", "/metrics", "/favicon.ico" };
-    public string[] SensitiveHeaders { get; set; } = { "Authorization", "Cookie", "X-API-Key", "X-Auth-Token", "X-Internal-Api-Key", "X-Session-Token", "Proxy-Authorization" };
+    public string[] SensitiveHeaders { get; set; } = { "Authorization", "Cookie", "X-API-Key", "X-Auth-Token", "X-Internal-Api-Key", InternalServiceSignature.StatutorySignatureHeader, "X-Session-Token", "Proxy-Authorization" };
     public string[] QueryValueAllowList { get; set; } = { "page", "pageNumber", "pageSize", "sortBy", "sortOrder", "orderBy", "sortDirection" };
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
 }
