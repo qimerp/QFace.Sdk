@@ -186,6 +186,16 @@ public abstract class EmployeeBase : GuidAuditableEntity
         return this;
     }
 
+    /// <summary>Frees Code and Email for a new row; a deleted row stays deleted.</summary>
+    public EmployeeBase ReleaseIdentity()
+    {
+        Code = $"{Code}~{Id:N}";
+        Email = null;
+        if (DataStatus != DataState.Deleted)
+            Deactivate();
+        return this;
+    }
+
     /// <summary>DATA-23: clear identifying fields; keep Id for decided-record integrity.</summary>
     public EmployeeBase Pseudonymise()
     {
