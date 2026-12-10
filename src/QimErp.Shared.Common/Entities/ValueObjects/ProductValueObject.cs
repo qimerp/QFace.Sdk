@@ -32,7 +32,7 @@ public class ProductValueObject
     public string? Measurement { get; set; }
     public string? BarcodeGtin { get; set; }
 
-    /// <summary>Production writes must use this; persists FileId and clears legacy ImageUrl.</summary>
+    /// <summary>DATA-18: production writes must use this; persists FileId and clears legacy ImageUrl.</summary>
     public ProductValueObject WithImageFileId(Guid? imageFileId)
     {
         ImageFileId = imageFileId;

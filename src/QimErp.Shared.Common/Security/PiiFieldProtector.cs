@@ -3,6 +3,7 @@ using System.Text;
 
 namespace QimErp.Shared.Common.Security;
 
+/// <summary>DATA-25: AES-GCM protector for PII/Sensitive columns at rest.</summary>
 public sealed class PiiFieldProtector(byte[] key)
 {
     private readonly byte[] _key = key ?? throw new ArgumentNullException(nameof(key));

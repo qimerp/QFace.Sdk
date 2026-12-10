@@ -2,6 +2,9 @@ using System.Diagnostics.Metrics;
 
 namespace QimErp.Shared.Common.Outbox;
 
+/// <summary>
+/// DATA-32 outbox drift signals (enqueued / published / processed / failed / purged / batch size / pending sample / unclaimable sample).
+/// </summary>
 public static class OutboxMetrics
 {
     public const string MeterName = "QimErp.Shared.Common.Outbox";
