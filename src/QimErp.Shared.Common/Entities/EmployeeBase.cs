@@ -190,6 +190,12 @@ public abstract class EmployeeBase : GuidAuditableEntity
     public EmployeeBase ReleaseIdentity()
     {
         Code = $"{Code}~{Id:N}";
+        return ReleaseEmail();
+    }
+
+    /// <summary>Frees Email only; Code stays, because payslips and statutory exports refer to it.</summary>
+    public EmployeeBase ReleaseEmail()
+    {
         Email = null;
         if (DataStatus != DataState.Deleted)
             Deactivate();
