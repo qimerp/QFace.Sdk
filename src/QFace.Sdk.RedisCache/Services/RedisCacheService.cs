@@ -3,9 +3,6 @@ using System.Runtime.CompilerServices;
 
 namespace QFace.Sdk.RedisCache.Services;
 
-/// <summary>
-/// Main implementation of Redis cache service
-/// </summary>
 public class RedisCacheService : IRedisCacheService
 {
     private readonly Providers.IRedisProvider _provider;

@@ -14,7 +14,6 @@ internal sealed class TransportRouting(IOptions<OutboxOptions> options) : ITrans
             return configured;
         }
 
-        // Workflow approval hand-off is Temporal by default (DATA-09 level S).
         if (string.Equals(eventType, "WorkflowApprovalRequired", StringComparison.OrdinalIgnoreCase)
             || string.Equals(eventType, "WorkflowEventMessage", StringComparison.OrdinalIgnoreCase))
         {

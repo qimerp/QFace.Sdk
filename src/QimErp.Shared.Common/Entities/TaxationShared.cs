@@ -4,7 +4,6 @@ namespace QimErp.Shared.Common.Entities;
 
 public class TaxationShared : GuidAuditableEntity
 {
-    // Private backing fields for distributions
     private readonly List<TaxDistributionLineShared> _invoiceDistributions = [];
     private readonly List<TaxDistributionLineShared> _refundDistributions = [];
     public string Name { get; set; } = string.Empty;
@@ -23,7 +22,6 @@ public class TaxationShared : GuidAuditableEntity
     public DateOnly? ValidFrom { get; set; }
     public DateOnly? ValidTo { get; set; }
 
-    // Public read-only access to distributions
     public IReadOnlyList<TaxDistributionLineShared> InvoiceDistributions => _invoiceDistributions.AsReadOnly();
     public IReadOnlyList<TaxDistributionLineShared> RefundDistributions => _refundDistributions.AsReadOnly();
     public int Sequence { get; set; }
@@ -44,7 +42,6 @@ public class TaxationShared : GuidAuditableEntity
             .WithTaxGroup();
     }
 
-    // Fluent methods for property assignment
     public TaxationShared WithComputationMethod(string method = TaxationConstants.TaxComputationMethod.Percentage)
     {
         ComputationMethod = method;
@@ -313,7 +310,6 @@ public class TaxDistributionLineShared
     public required AccountProperty Account { get; init; } // Financial account for tax (e.g., "451000 VAT Payable")
     public required string TaxGrid { get; init; } // Tax grid reference for reporting
 
-    // Fluent method for creating a TaxDistribution
     public static TaxDistributionLineShared CreatePercentageOfBase(decimal percentage, AccountProperty account,
         string taxGrid)
     {

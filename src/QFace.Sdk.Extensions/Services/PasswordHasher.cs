@@ -3,14 +3,8 @@ using System.Text;
 
 namespace QFace.Sdk.Extensions.Services;
 
-/// <summary>
-/// Implementation of password hasher using HMACSHA512
-/// </summary>
 public class PasswordHasher : IPasswordHasher
 {
-    /// <summary>
-    /// Creates a hash and salt for a password
-    /// </summary>
     public (string Hash, string Salt) HashPassword(string password)
     {
         if (string.IsNullOrEmpty(password))
@@ -23,9 +17,6 @@ public class PasswordHasher : IPasswordHasher
         return (hash, salt);
     }
         
-    /// <summary>
-    /// Verifies a password against a hash and salt
-    /// </summary>
     public bool VerifyPassword(string password, string hash, string salt)
     {
         if (string.IsNullOrEmpty(password))

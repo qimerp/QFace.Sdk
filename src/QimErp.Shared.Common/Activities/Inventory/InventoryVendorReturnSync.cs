@@ -51,7 +51,6 @@ public class InventoryVendorReturnLineData
     public decimal LineValue { get; set; }
 }
 
-/// <summary>Started by Operations on <see cref="InventoryVendorReturnSync.WorkflowTaskQueue"/> after a return to vendor posts.</summary>
 [Workflow(InventoryVendorReturnSync.WorkflowType)]
 public interface IInventoryVendorReturnSyncWorkflow
 {

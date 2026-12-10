@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Activities.Survey;
 
-/// <summary>
-/// Request DTO for syncing a survey record from Surveys module to EmployeeEngagement module.
-/// Passed by Surveys.WebApi to EmployeeEngagement.WebApi via Temporal.
-/// </summary>
 public class SurveyEngagementSyncRequest
 {
     public Guid SurveyId           { get; set; }

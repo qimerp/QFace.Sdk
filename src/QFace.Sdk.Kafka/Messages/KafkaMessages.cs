@@ -1,8 +1,5 @@
 namespace QFace.Sdk.Kafka.Messages;
 
-/// <summary>
-/// Message sent to Kafka producer actor
-/// </summary>
 internal class ProduceMessage
 {
     public object Message { get; }

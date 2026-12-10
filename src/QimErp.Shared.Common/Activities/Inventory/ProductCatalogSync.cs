@@ -69,7 +69,6 @@ public class ProductCatalogSyncWorkflowRequest
     public List<string>? SelectedModules { get; set; }
 }
 
-/// <summary>Started by Inventory on <see cref="ProductCatalogSync.WorkflowTaskQueue"/> when products are created, changed or removed.</summary>
 [Workflow(ProductCatalogSync.WorkflowType)]
 public interface IProductCatalogSyncWorkflow
 {
@@ -93,7 +92,6 @@ public class ProductCatalogResyncRequest
     public List<string>? SelectedModules { get; set; }
 }
 
-/// <summary>Hosted by Operations on <see cref="ProductCatalogSync.WorkflowTaskQueue"/>; started by Finance when Core Accounting is installed.</summary>
 [Workflow(ProductCatalogSync.ResyncWorkflowType)]
 public interface IProductCatalogResyncWorkflow
 {

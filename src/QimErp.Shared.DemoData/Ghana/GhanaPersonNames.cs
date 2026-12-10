@@ -4,10 +4,8 @@ public static class GhanaPersonNames
 {
     public static readonly IReadOnlyList<string> MaleFirstNames =
     [
-        // Ghanaian — Akan day names (Male)
         "Kwame", "Kwasi", "Kwadwo", "Kwabena", "Kwaku", "Yaw", "Kofi",
         "Kojo", "Kwesi", "Ato", "Ebo", "Kobina", "Yoofi", "Fiifi",
-        // Ghanaian — common male names
         "Kweku", "Ekow", "Akwasi", "Osei", "Mensah", "Boakye", "Nana",
         "Richmond", "Emmanuel", "Samuel", "Isaac", "Daniel", "Joseph",
         "Elijah", "Benjamin", "Solomon", "Francis", "Peter", "Stephen",
@@ -23,7 +21,6 @@ public static class GhanaPersonNames
         "Gerald", "Harold", "Ian", "James", "Kevin", "Louis",
         "Maxwell", "Nathan", "Oliver", "Percy", "Ralph", "Sebastian",
         "Theodore", "Ulysses", "Vernon", "William", "Yves", "Aaron",
-        // West African — Male
         "Chukwudi", "Uchenna", "Oluwaseun", "Ibrahim", "Mohammed", "Mamadou",
         "Sekou", "Ousmane", "Abdoulaye", "Amadou", "Bakary", "Cheikh",
         "Demba", "Ebrima", "Foday", "Gibril", "Habib", "Ismaila",
@@ -32,7 +29,6 @@ public static class GhanaPersonNames
         "Drissa", "Fode", "Ibrahima", "Karim", "Malik", "Musa",
         "Osman", "Samba", "Yaya", "Alassane", "Bocar", "Daouda",
         "Elhadji", "Fallou", "Hassan", "Idrissa", "Moussa", "Suleiman",
-        // International — Male
         "John", "Robert", "Ryan", "Tyler", "Dylan", "Brandon",
         "Justin", "Kyle", "Sean", "Adam", "Brian",
         "Connor", "Evan", "Jason", "Keith", "Lucas",
@@ -44,10 +40,8 @@ public static class GhanaPersonNames
 
     public static readonly IReadOnlyList<string> FemaleFirstNames =
     [
-        // Ghanaian — Akan day names (Female)
         "Akosua", "Adwoa", "Abenaa", "Akua", "Yaa", "Afua", "Ama",
         "Esi", "Abena", "Efua", "Afia", "Adjoa", "Araba", "Ekua",
-        // Ghanaian — common female names
         "Naa", "Fifi", "Mansa", "Serwaa",
         "Grace", "Patience", "Comfort", "Mercy", "Blessing", "Mary",
         "Elizabeth", "Abigail", "Esther", "Ruth", "Joyce", "Janet",
@@ -64,7 +58,6 @@ public static class GhanaPersonNames
         "Helen", "Ivy", "Joan", "Karen", "Louise", "Michelle",
         "Nancy", "Ophelia", "Penelope", "Regina", "Sandra", "Teresa",
         "Una", "Violet", "Winifred", "Yolanda", "Zelda", "Anastasia",
-        // West African — Female
         "Chioma", "Adaeze", "Ngozi", "Aisha", "Fatima", "Aminata", "Mariama",
         "Fatoumata", "Kadiatou", "Hawa", "Isatou", "Binta",
         "Ramata", "Sira", "Oumou", "Ndeye", "Awa", "Khady", "Mariam",
@@ -73,7 +66,6 @@ public static class GhanaPersonNames
         "Fatou", "Kadidia", "Korka", "Maimuna", "Nabou", "Oureye",
         "Penda", "Ramatoulaye", "Safiatou", "Tenin", "Umu", "Wassa",
         "Yama", "Zeynab", "Alima", "Bintu", "Cumba", "Dienaba",
-        // International — Female
         "Jane", "Emily", "Jessica", "Ashley", "Amanda", "Melissa",
         "Laura", "Kimberly", "Angela", "Nicole",
         "Donna", "Carol", "Sharon", "Catherine",
@@ -86,7 +78,6 @@ public static class GhanaPersonNames
 
     public static readonly IReadOnlyList<string> MaleMiddleNames =
     [
-        // Ghanaian male middle names — heavy on Akan day names + common
         "Kwame", "Kofi", "Kwabena", "Yaw", "Kwesi", "Kwaku", "Kojo",
         "Nana", "Mensah", "Osei", "Asante", "Boakye", "Owusu", "Agyei",
         "Emmanuel", "Samuel", "Joseph", "Daniel", "Isaac", "Elijah",
@@ -97,12 +88,10 @@ public static class GhanaPersonNames
         "Edward", "Richard", "William", "Henry", "Albert", "Frederick",
         "Yeboah", "Agyeman", "Appiah", "Ofori", "Opoku", "Adomako",
         "Frimpong", "Danso", "Amoah", "Bonsu", "Gyamfi", "Darko",
-        // West African male middle
         "Olusegun", "Oluwaseun", "Ibrahim", "Mohammed", "Abdul",
         "Mamadou", "Sekou", "Diallo", "Ousmane", "Abdoulaye", "Amadou",
         "Bakary", "Cheikh", "Demba", "Ebrima", "Foday", "Lamin",
         "Modou", "Omar", "Salifu", "Adama", "Boubacar", "Idrissa",
-        // International male middle
         "Alexander", "Lee", "Ray", "Jay", "Wayne", "Roy",
         "Alan", "Brian", "Carl", "Dean", "Earl", "Glen",
         "Keith", "Lance", "Neil", "Owen", "Ross", "Sean",
@@ -111,7 +100,6 @@ public static class GhanaPersonNames
 
     public static readonly IReadOnlyList<string> FemaleMiddleNames =
     [
-        // Ghanaian female middle
         "Ama", "Akua", "Abena", "Yaa", "Afua", "Akosua", "Adwoa",
         "Naa", "Adjoa", "Esi", "Efua", "Serwaa", "Afia", "Araba",
         "Grace", "Faith", "Hope", "Patience", "Comfort", "Mercy",
@@ -122,12 +110,10 @@ public static class GhanaPersonNames
         "Helena", "Isabella", "Jennifer", "Katherine", "Lucy", "Margaret",
         "Olivia", "Patricia", "Susanna", "Theresa", "Veronica", "Alice",
         "Christine", "Diana", "Emma", "Frances", "Helen", "Joan",
-        // West African female middle
         "Ngozi", "Adaeze", "Fatima", "Aisha", "Aminata", "Mariama",
         "Fatoumata", "Kadiatou", "Hawa", "Isatou", "Binta", "Ramata",
         "Sira", "Oumou", "Ndeye", "Awa", "Khady", "Mariam",
         "Aissatou", "Coumba", "Fanta", "Maimouna", "Rokia", "Salimata",
-        // International female middle
         "Marie", "Anne", "Louise", "Jane", "Mae", "Lynn",
         "Ann", "Nicole", "Michelle", "Amanda", "Christine", "Catherine",
         "Claire", "Sophie", "Elaine", "Faye", "Gail", "Holly",
@@ -136,7 +122,6 @@ public static class GhanaPersonNames
 
     public static readonly IReadOnlyList<string> LastNames =
     [
-        // Ghanaian surnames
         "Mensah", "Owusu", "Asante", "Boateng", "Agyeman", "Adjei", "Osei",
         "Frimpong", "Danso", "Amoah", "Opoku", "Acheampong", "Appiah", "Boakye",
         "Ofori", "Adomako", "Yeboah", "Ansah", "Bonsu", "Gyamfi", "Kyei",
@@ -148,7 +133,6 @@ public static class GhanaPersonNames
         "Aryeetey", "Asare", "Amoateng", "Annan", "Attah", "Awuku",
         "Baidoo", "Buabeng", "Dadzie", "Edusei", "Essel", "Gyan",
         "Kumi", "Manson", "Nyame", "Obeng", "Quansah",
-        // West African surnames
         "Adeyemi", "Okafor", "Nwankwo", "Eze", "Okonkwo", "Diallo", "Traore",
         "Kamara", "Sesay", "Koroma", "Bah", "Jalloh", "Conteh", "Fofana",
         "Cisse", "Toure", "Kone", "Coulibaly", "Sanogo", "Bamba",
@@ -156,7 +140,6 @@ public static class GhanaPersonNames
         "Sidibe", "Kaboré", "Ouédraogo", "Sawadogo", "Ndiaye", "Diop",
         "Sow", "Fall", "Kane", "Gueye", "Sarr", "Ba",
         "Sy", "Thiam", "Dia", "Faye", "Ndoye", "Seck",
-        // International surnames
         "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis",
         "Rodriguez", "Martinez", "Wilson", "Anderson", "Thomas", "Taylor",
         "Moore", "Jackson", "Martin", "Lee", "Thompson", "White", "Harris",

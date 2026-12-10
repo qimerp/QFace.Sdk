@@ -38,10 +38,7 @@ public record PosSalesGlTaxLine(string? TaxGroupId, string TaxName, decimal Rate
 /// <summary>Amount collected per tender (refunds negative) and the processor fee on it.</summary>
 public record PosSalesGlTenderLine(PosTender Tender, decimal Amount, decimal FeeAmount);
 
-/// <summary>
-/// Operations POS → Finance GL: one journal per closed shift or per office refund, idempotent by <see cref="PostingId"/>.
-/// Every amount has at most 2 dp, and Σ Tenders.Amount must equal Σ Revenue.Amount + Σ Taxes.TaxAmount + <see cref="RoundingAmount"/> exactly.
-/// </summary>
+/// <summary>Idempotent by <see cref="PostingId"/>. Amounts have at most 2 dp and Σ Tenders.Amount must equal Σ Revenue.Amount + Σ Taxes.TaxAmount + <see cref="RoundingAmount"/> exactly.</summary>
 public class PosSalesGlPostingRequest
 {
     public string TenantId { get; set; } = string.Empty;
@@ -65,7 +62,6 @@ public class PosSalesGlPostingRequest
     public int RefundCount { get; set; }
 }
 
-/// <summary>Started by Operations on <see cref="PosSalesGlPosting.WorkflowTaskQueue"/>.</summary>
 [Workflow(PosSalesGlPosting.WorkflowType)]
 public interface IPosSalesGlPostingWorkflow
 {

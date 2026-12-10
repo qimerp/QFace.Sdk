@@ -1,17 +1,7 @@
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for configuring EmployeeValueObject owned entities in Entity Framework Core.
-/// </summary>
 public static class EntityTypeBuilderEmployeeValueObjectExtensions
 {
-    /// <summary>
-    /// Maps every column of EmployeeValueObject — the slim 5 (Id, Name, Code,
-    /// Email, ProfilePicture) plus the eight denormalised job-info columns
-    /// (JobTitle, JobTitleCode, OrganizationalUnit, OrganizationalUnitCode,
-    /// Station, StationCode, Rank, RankCode). The eight extras have no max
-    /// length — open-ended PostgreSQL `text`.
-    /// </summary>
     private static void MapColumns<TEntity>(
         OwnedNavigationBuilder<TEntity, EmployeeValueObject> employee,
         string columnNamePrefix)
@@ -23,21 +13,17 @@ public static class EntityTypeBuilderEmployeeValueObjectExtensions
 
         employee.Property(p => p.Name)
             .HasColumnName($"{columnNamePrefix}Name")
-            .HasMaxLength(200)
             .IsRequired();
 
         employee.Property(p => p.Code)
             .HasColumnName($"{columnNamePrefix}Code")
-            .HasMaxLength(50)
             .IsRequired();
 
         employee.Property(p => p.Email)
-            .HasColumnName($"{columnNamePrefix}Email")
-            .HasMaxLength(255);
+            .HasColumnName($"{columnNamePrefix}Email");
 
         employee.Property(p => p.Picture)
-            .HasColumnName($"{columnNamePrefix}ProfilePicture")
-            .HasMaxLength(500);
+            .HasColumnName($"{columnNamePrefix}ProfilePicture");
 
         employee.Property(p => p.JobTitle).HasColumnName($"{columnNamePrefix}JobTitle");
         employee.Property(p => p.JobTitleCode).HasColumnName($"{columnNamePrefix}JobTitleCode");
@@ -49,11 +35,6 @@ public static class EntityTypeBuilderEmployeeValueObjectExtensions
         employee.Property(p => p.RankCode).HasColumnName($"{columnNamePrefix}RankCode");
     }
 
-    /// <summary>
-    /// Configures a required EmployeeValueObject property as an owned entity
-    /// with consistent column naming for all 13 columns (5 identity +
-    /// 8 denormalised job/org/station/rank fields).
-    /// </summary>
     public static EntityTypeBuilder<TEntity> ConfigureEmployee<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, EmployeeValueObject>> navigationExpression,
@@ -72,10 +53,6 @@ public static class EntityTypeBuilderEmployeeValueObjectExtensions
         return builder;
     }
 
-    /// <summary>
-    /// Configures an optional EmployeeValueObject property as an owned entity
-    /// with consistent column naming for all 13 columns.
-    /// </summary>
     public static EntityTypeBuilder<TEntity> ConfigureOptionalEmployee<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, EmployeeValueObject?>> navigationExpression,

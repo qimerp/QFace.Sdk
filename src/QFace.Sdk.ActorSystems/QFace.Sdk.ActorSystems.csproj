@@ -5,7 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <PackageId>QFace.Sdk.ActorSystems</PackageId>
-        <Version>1.0.2</Version>
+        <Version>1.0.3-standards.1</Version>
         <Authors>IAmQwame</Authors>
         <Company>QFace</Company>
         <Description>A lightweight wrapper around Akka.NET that simplifies the creation and management of actor-based systems in .NET applications.</Description>

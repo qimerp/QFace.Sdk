@@ -7,9 +7,6 @@ using QFace.Sdk.Kafka.Models;
 
 namespace QFace.Sdk.Kafka.Actors;
 
-/// <summary>
-/// Actor responsible for producing messages to Kafka topics
-/// </summary>
 internal class KafkaProducerActor : BaseActor
 {
     private readonly ILogger<KafkaProducerActor> _logger;
@@ -33,7 +30,7 @@ internal class KafkaProducerActor : BaseActor
     {
         try
         {
-            _logger.LogInformation("[Kafka] Initializing producer with BootstrapServers: {BootstrapServers}", _config.BootstrapServers);
+            _logger.LogInformation("Initializing producer with BootstrapServers: {BootstrapServers}", _config.BootstrapServers);
             
             var producerConfig = new ProducerConfig
             {
@@ -45,13 +42,10 @@ internal class KafkaProducerActor : BaseActor
                 EnableIdempotence = true
             };
             
-            // Set retries via string property (Kafka standard)
             producerConfig.Set("retries", _config.Retries.ToString());
             
-            // Enable auto topic creation by default
             producerConfig.Set("allow.auto.create.topics", "true");
             
-            // Apply extra properties
             foreach (var prop in _config.ExtraProperties)
             {
                 producerConfig.Set(prop.Key, prop.Value);
@@ -59,16 +53,16 @@ internal class KafkaProducerActor : BaseActor
 
             _producer = new ProducerBuilder<string, string>(producerConfig)
                 .SetErrorHandler((_, e) =>
-                    _logger.LogError("[Kafka] Producer error: {Reason} - {Code}", e.Reason, e.Code))
+                    _logger.LogError("Producer error: {Reason} - {Code}", e.Reason, e.Code))
                 .SetStatisticsHandler((_, json) =>
-                    _logger.LogDebug("[Kafka] Producer statistics: {Statistics}", json))
+                    _logger.LogDebug("Producer statistics: {Statistics}", json))
                 .Build();
                 
-            _logger.LogInformation("[Kafka] Producer actor initialized successfully");
+            _logger.LogInformation("Producer actor initialized successfully");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[Kafka] Failed to initialize producer actor");
+            _logger.LogError(ex, "Failed to initialize producer actor");
             throw;
         }
     }
@@ -94,7 +88,7 @@ internal class KafkaProducerActor : BaseActor
             {
                 if (_producer == null)
                 {
-                    _logger.LogWarning("[Kafka] Producer is null. Reinitializing...");
+                    _logger.LogWarning("Producer is null. Reinitializing...");
                     Initialize();
                 }
             }
@@ -130,19 +124,19 @@ internal class KafkaProducerActor : BaseActor
             }
 
             _logger.LogInformation(
-                "[Kafka] Produced message to {Topic}:{Partition}:{Offset} (Key: {Key})",
+                "Produced message to {Topic}:{Partition}:{Offset} (Key: {Key})",
                 result.Topic, result.Partition, result.Offset, message.Key ?? "null");
 
             return result;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[Kafka] Failed to produce message to topic {Topic}. Error: {ErrorMessage}", message.Topic, ex.Message);
+            _logger.LogError(ex, "Failed to produce message to topic {Topic}. Error: {ErrorMessage}", message.Topic, ex.Message);
 
-            if (currentRetry < 3) // TODO: Make configurable
+            if (currentRetry < 3)
             {
-                _logger.LogInformation("[Kafka] Retrying produce ({RetryAttempt}/3)...", currentRetry + 1);
-                await Task.Delay(1000 * (currentRetry + 1)); // Exponential backoff
+                _logger.LogInformation("Retrying produce ({RetryAttempt}/3)...", currentRetry + 1);
+                await Task.Delay(1000 * (currentRetry + 1));
                 return await ProduceWithRetryAsync(message, currentRetry + 1);
             }
             
@@ -158,11 +152,11 @@ internal class KafkaProducerActor : BaseActor
             {
                 _producer?.Flush(TimeSpan.FromSeconds(10));
                 _producer?.Dispose();
-                _logger.LogInformation("[Kafka] Producer actor stopped and disposed");
+                _logger.LogInformation("Producer actor stopped and disposed");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Kafka] Error disposing producer");
+                _logger.LogError(ex, "Error disposing producer");
             }
         }
         

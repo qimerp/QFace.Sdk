@@ -2,16 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Surveys-side child workflow that seeds a comprehensive demo dataset
-/// (surveys, questions, audiences, channels, schedules, participants,
-/// responses, answers, analytics snapshots, share links) so every page
-/// on the HR Operations Surveys sidebar has realistic content.
-///
-/// Owned by qimerp-hroperations-surveys-demo-seed task queue. May be invoked
-/// stand-alone (admin endpoint POST /hr/surveys/admin/demo-seed) or as a
-/// child of a platform DemoTenantSeedWorkflow.
-/// </summary>
 [Workflow("SeedDemoSurveyWorkflow")]
 public interface ISeedDemoSurveyWorkflow
 {
@@ -28,7 +18,6 @@ public sealed class SeedDemoSurveyRequest
     /// <summary>If true, removes previously seeded DEMO-* rows before reseeding.</summary>
     public bool Force { get; set; }
 
-    /// <summary>System identity used to attribute seeded rows' CreatedBy / LastModifiedBy.</summary>
     public string SystemUserId { get; set; } = "demo-seed-system";
     public string SystemUserEmail { get; set; } = "demo-seed@qimerp.com";
     public string SystemUserName { get; set; } = "DemoSeedOrchestrator";

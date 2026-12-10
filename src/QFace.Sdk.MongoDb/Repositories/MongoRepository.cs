@@ -1,25 +1,12 @@
 namespace QFace.Sdk.MongoDb.Repositories;
 
-/// <summary>
-/// Base implementation of the MongoDB repository
-/// </summary>
-/// <typeparam name="TDocument">The document type</typeparam>
 public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDocument : BaseDocument
 {
     protected readonly IMongoCollection<TDocument> _collection;
     protected readonly ILogger<MongoRepository<TDocument>> _logger;
 
-    /// <summary>
-    /// Gets the name of the collection
-    /// </summary>
     public string CollectionName { get; }
 
-    /// <summary>
-    /// Creates a new instance of the MongoDB repository
-    /// </summary>
-    /// <param name="database">The MongoDB database</param>
-    /// <param name="collectionName">The collection name</param>
-    /// <param name="logger">The logger</param>
     public MongoRepository(
         IMongoDatabase database,
         string collectionName,
@@ -30,9 +17,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         CollectionName = collectionName;
     }
 
-    /// <summary>
-    /// Gets all documents in the collection
-    /// </summary>
     public virtual async Task<IEnumerable<TDocument>> GetAllAsync(
         bool includeInactive = false,
         CancellationToken cancellationToken = default)
@@ -41,13 +25,11 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         {
             var filters = new List<FilterDefinition<TDocument>>();
                 
-            // Add active filter
             if (!includeInactive)
             {
                 filters.Add(Builders<TDocument>.Filter.Eq(doc => doc.IsActive, true));
             }
                 
-            // Combine filters
             var filter = filters.Count > 0
                 ? Builders<TDocument>.Filter.And(filters)
                 : Builders<TDocument>.Filter.Empty;
@@ -61,9 +43,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Gets a document by its ID
-    /// </summary>
     public virtual async Task<TDocument> GetByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -81,9 +60,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Finds a single document matching the filter expression
-    /// </summary>
     public virtual async Task<TDocument> FindOneAsync(
         Expression<Func<TDocument, bool>> filterExpression, 
         bool includeInactive = false,
@@ -96,7 +72,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
                 Builders<TDocument>.Filter.Where(filterExpression)
             };
                 
-            // Add active filter
             if (!includeInactive)
             {
                 filters.Add(Builders<TDocument>.Filter.Eq(doc => doc.IsActive, true));
@@ -112,9 +87,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Finds all documents matching the filter expression
-    /// </summary>
     public virtual async Task<IEnumerable<TDocument>> FindAsync(
         Expression<Func<TDocument, bool>> filterExpression, 
         bool includeInactive = false,
@@ -127,7 +99,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
                 Builders<TDocument>.Filter.Where(filterExpression)
             };
                 
-            // Add active filter
             if (!includeInactive)
             {
                 filters.Add(Builders<TDocument>.Filter.Eq(doc => doc.IsActive, true));
@@ -143,16 +114,12 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Inserts a document
-    /// </summary>
     public virtual async Task InsertOneAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Set audit fields
             document.CreatedDate = DateTime.UtcNow;
             document.LastModifiedDate = DateTime.UtcNow;
                 
@@ -168,16 +135,12 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Inserts multiple documents
-    /// </summary>
     public virtual async Task InsertManyAsync(
         IEnumerable<TDocument> documents,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Set audit fields
             var now = DateTime.UtcNow;
             foreach (var document in documents)
             {
@@ -197,16 +160,12 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Updates a document
-    /// </summary>
     public virtual async Task<bool> UpdateAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Update audit field
             document.LastModifiedDate = DateTime.UtcNow;
 
             var filter = Builders<TDocument>.Filter.Eq(doc => doc.Id, document.Id);
@@ -235,16 +194,12 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Replaces a document
-    /// </summary>
     public virtual async Task<bool> ReplaceOneAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Update audit field
             document.LastModifiedDate = DateTime.UtcNow;
 
             var filter = Builders<TDocument>.Filter.Eq(doc => doc.Id, document.Id);
@@ -273,9 +228,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Deletes a document by ID (hard delete)
-    /// </summary>
     public virtual async Task<bool> DeleteByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -307,9 +259,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Soft deletes a document by ID (sets IsActive to false)
-    /// </summary>
     public virtual async Task<bool> SoftDeleteByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -345,9 +294,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Restores a soft-deleted document
-    /// </summary>
     public virtual async Task<bool> RestoreByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -383,15 +329,10 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
 
-    /// <summary>
-    /// Creates indexes for the collection
-    /// </summary>
     public virtual Task CreateIndexesAsync(CancellationToken cancellationToken = default)
     {
-        // Base implementation creates standard indexes
         var indexes = new List<CreateIndexModel<TDocument>>();
             
-        // Create text index on all fields
         indexes.Add(new CreateIndexModel<TDocument>(
             Builders<TDocument>.IndexKeys.Text("$**"), 
             new CreateIndexOptions { Background = true, Name = "text_idx" }
@@ -400,9 +341,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         return _collection.Indexes.CreateManyAsync(indexes, cancellationToken);
     }
         
-    /// <summary>
-    /// Counts documents with optional filtering
-    /// </summary>
     public virtual async Task<long> CountAsync(
         Expression<Func<TDocument, bool>> filterExpression = null,
         bool includeInactive = false,
@@ -412,19 +350,16 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         {
             var filters = new List<FilterDefinition<TDocument>>();
                 
-            // Add expression filter if provided
             if (filterExpression != null)
             {
                 filters.Add(Builders<TDocument>.Filter.Where(filterExpression));
             }
                 
-            // Add active filter
             if (!includeInactive)
             {
                 filters.Add(Builders<TDocument>.Filter.Eq(doc => doc.IsActive, true));
             }
                 
-            // Combine filters
             var filter = filters.Count > 0
                 ? Builders<TDocument>.Filter.And(filters)
                 : Builders<TDocument>.Filter.Empty;
@@ -438,9 +373,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
         
-    /// <summary>
-    /// Executes a bulk write operation
-    /// </summary>
     public virtual async Task<BulkWriteResult<TDocument>> BulkWriteAsync(
         IEnumerable<WriteModel<TDocument>> writeModels,
         CancellationToken cancellationToken = default)
@@ -456,9 +388,6 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         }
     }
         
-    /// <summary>
-    /// Finds documents with paging and sorting
-    /// </summary>
     public virtual async Task<(IEnumerable<TDocument> Items, long TotalCount)> FindWithPagingAsync(
         Expression<Func<TDocument, bool>> filterExpression,
         Expression<Func<TDocument, object>> sortExpression,
@@ -472,32 +401,26 @@ public class MongoRepository<TDocument> : IMongoRepository<TDocument> where TDoc
         {
             var filters = new List<FilterDefinition<TDocument>>();
                 
-            // Add expression filter if provided
             if (filterExpression != null)
             {
                 filters.Add(Builders<TDocument>.Filter.Where(filterExpression));
             }
                 
-            // Add active filter
             if (!includeInactive)
             {
                 filters.Add(Builders<TDocument>.Filter.Eq(doc => doc.IsActive, true));
             }
                 
-            // Combine filters
             var filter = filters.Count > 0
                 ? Builders<TDocument>.Filter.And(filters)
                 : Builders<TDocument>.Filter.Empty;
                 
-            // Create sort definition
             var sort = sortDescending
                 ? Builders<TDocument>.Sort.Descending(sortExpression)
                 : Builders<TDocument>.Sort.Ascending(sortExpression);
                 
-            // Get total count
             var totalCount = await _collection.CountDocumentsAsync(filter, null, cancellationToken);
                 
-            // Get paged items
             var items = await _collection.Find(filter)
                 .Sort(sort)
                 .Skip((page - 1) * pageSize)

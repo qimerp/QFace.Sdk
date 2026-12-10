@@ -5,31 +5,20 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// Anthropic LLM provider implementation using Microsoft.Extensions.AI
-/// NOTE: Microsoft.Extensions.AI.Anthropic package may not be available yet.
-/// This is a stub implementation that will work when the package is available.
-/// </summary>
+/// <summary>Stub: completion calls throw NotImplementedException.</summary>
 public class AnthropicProvider : ILLMProvider
 {
     private readonly IAIOptionsProvider _optionsProvider;
     private readonly ILogger<AnthropicProvider> _logger;
 
-    /// <summary>
-    /// Provider name
-    /// </summary>
     public string ProviderName => "Anthropic";
 
-    /// <summary>
-    /// Initializes a new instance of AnthropicProvider
-    /// </summary>
     public AnthropicProvider(IAIOptionsProvider optionsProvider, ILogger<AnthropicProvider> logger)
     {
         _optionsProvider = optionsProvider;
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public async Task<bool> InitializeAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).Anthropic;
@@ -44,7 +33,6 @@ public class AnthropicProvider : ILLMProvider
         return true;
     }
 
-    /// <inheritdoc />
     public Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException(
@@ -52,7 +40,6 @@ public class AnthropicProvider : ILLMProvider
             "This package may not be available yet. Please check Microsoft.Extensions.AI documentation for Anthropic support.");
     }
 
-    /// <inheritdoc />
     public Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException(
@@ -60,7 +47,6 @@ public class AnthropicProvider : ILLMProvider
             "This package may not be available yet. Please check Microsoft.Extensions.AI documentation for Anthropic support.");
     }
 
-    /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).Anthropic;

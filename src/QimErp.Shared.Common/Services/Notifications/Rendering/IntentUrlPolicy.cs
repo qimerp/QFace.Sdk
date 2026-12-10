@@ -7,10 +7,7 @@ public sealed class IntentUrlPolicy
     private readonly IReadOnlyDictionary<string, Uri> _hostOrigins;
     private readonly IReadOnlyDictionary<string, Func<Uri, bool>> _purposeRules;
 
-    /// <summary>
-    /// A URL rule whose purpose has no entry in <paramref name="purposeRules"/> rejects every URL.
-    /// Each origin must be canonical (https, lowercase host, no default port, no path or trailing slash); see <see cref="NormalizeOrigin"/>.
-    /// </summary>
+    /// <summary>A purpose with no entry in purposeRules rejects every URL; origins must be canonical (see <see cref="NormalizeOrigin"/>).</summary>
     public IntentUrlPolicy(IReadOnlyDictionary<string, Uri> hostOrigins, IReadOnlyDictionary<string, Func<Uri, bool>> purposeRules)
     {
         _hostOrigins = hostOrigins ?? throw new ArgumentNullException(nameof(hostOrigins));

@@ -29,9 +29,6 @@ public static class SharedValidationExtensions
         }).WithMessage((model, phone) => $"Invalid phone number: '{phone}'.");
     }
 
-    // Same as MustBeValidPhoneNumber, but the region is resolved per-request (e.g. from a
-    // sibling country-code field) instead of a fixed default — for flows like tenant
-    // registration where the caller isn't assumed to be in a single country.
     public static IRuleBuilderOptions<T, string> MustBeValidPhoneNumberForRegion<T>(
         this IRuleBuilder<T, string> ruleBuilder, Func<T, string?> regionSelector)
     {
@@ -54,13 +51,7 @@ public static class SharedValidationExtensions
     private static readonly Regex BareGhanaMobileMoneyPhone = new("^0[2-9][0-9]{8}$", RegexOptions.Compiled);
     private static readonly Regex IntlGhanaMobileMoneyPhone = new("^\\+?233[2-9][0-9]{8}$", RegexOptions.Compiled);
 
-    /// <summary>
-    /// Normalises a Ghana mobile money number to the bare 10-digit local format
-    /// (e.g. "0241234567"), accepting either that form or +233/233 international
-    /// form. Returns null if the input matches neither — MoMo providers only
-    /// recognise these two shapes, so this is intentionally stricter than
-    /// <see cref="MustBeValidPhoneNumber{T}"/>.
-    /// </summary>
+    /// <summary>Returns the bare 10-digit local form, or null unless the input is that form or +233/233; stricter than general phone validation.</summary>
     public static string? NormaliseGhanaMobileMoneyPhone(string? input)
     {
         if (string.IsNullOrWhiteSpace(input)) return null;
@@ -81,7 +72,6 @@ public static class SharedValidationExtensions
             .WithMessage((model, phone) => $"Invalid Ghana mobile money number: '{phone}'.");
     }
 
-    // Validate Currency
     public static IRuleBuilderOptions<T, string> MustBeValidCurrency<T>(this IRuleBuilder<T, string> ruleBuilder)
     {
         return ruleBuilder.Must(code =>
@@ -98,14 +88,12 @@ public static class SharedValidationExtensions
         }).WithMessage((model, code) => $"Invalid currency code: '{code}'.");
     }
 
-    // Validate Email List
     public static IRuleBuilderOptions<T, string[]?> MustContainValidEmails<T>(this IRuleBuilder<T, string[]?> ruleBuilder)
     {
         return ruleBuilder.Must(emails => emails == null || emails.All(email => EmailRegex.IsMatch(email)))
             .WithMessage("All email addresses must be valid.");
     }
 
-    // Validate Measurement Code
     public static IRuleBuilderOptions<T, string> MustBeValidMeasurement<T>(this IRuleBuilder<T, string> ruleBuilder)
     {
         return ruleBuilder.Must(code =>
@@ -122,14 +110,12 @@ public static class SharedValidationExtensions
         }).WithMessage((model, code) => $"Invalid measurement code: '{code}'.");
     }
 
-    // Validate Full Name
     public static IRuleBuilderOptions<T, string> MustBeValidFullName<T>(this IRuleBuilder<T, string> ruleBuilder)
     {
         return ruleBuilder.Must(name => FullNameRegex.IsMatch(name))
             .WithMessage((model, name) => $"Invalid full name format: '{name}'.");
     }
 
-    // Validate Email Format
     public static IRuleBuilderOptions<T, string> MustBeValidEmail<T>(this IRuleBuilder<T, string> ruleBuilder)
     {
         return ruleBuilder.Must(email => EmailRegex.IsMatch(email))

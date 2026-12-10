@@ -32,7 +32,7 @@ public class ProductValueObject
     public string? Measurement { get; set; }
     public string? BarcodeGtin { get; set; }
 
-    /// <summary>DATA-18: persist FileId; clears legacy ImageUrl. Production writes must use this.</summary>
+    /// <summary>DATA-18: production writes must use this; persists FileId and clears legacy ImageUrl.</summary>
     public ProductValueObject WithImageFileId(Guid? imageFileId)
     {
         ImageFileId = imageFileId;
@@ -40,10 +40,7 @@ public class ProductValueObject
         return this;
     }
 
-    /// <summary>
-    /// Legacy URL writer. Null/whitespace clears both ImageUrl and ImageFileId.
-    /// Non-empty URL is a no-op (do not persist URL or synthesize FileId).
-    /// </summary>
+    /// <summary>Legacy: null or whitespace clears ImageUrl and ImageFileId; a non-empty URL is a no-op.</summary>
     public ProductValueObject WithImageUrl(string? imageUrl)
     {
         if (string.IsNullOrWhiteSpace(imageUrl))

@@ -2,18 +2,7 @@ using Temporalio.Activities;
 
 namespace QimErp.Shared.Common.Activities.Workflow;
 
-/// <summary>
-/// Activity interface implemented by QimErp.Platform.Workflow.WebApi to sync actor
-/// data into its local <c>Actors</c> projection.
-///
-/// Platform.Workflow registers a Temporal worker on task queue
-/// <c>qimerp-platform-workflow-actor-sync</c> and a scoped implementation of this
-/// interface.
-///
-/// Producer modules schedule V2 methods with <see cref="WorkflowActorSyncEnvelope"/>
-/// (ids-only). Legacy fat <see cref="WorkflowActorChangedEvent"/> methods remain for
-/// backfill / unmigrated callers.
-/// </summary>
+/// <summary>Producers schedule the ids-only V2 methods; the fat <see cref="WorkflowActorChangedEvent"/> methods remain only for backfill and unmigrated callers.</summary>
 public interface IWorkflowActorSyncActivity
 {
     [Activity]

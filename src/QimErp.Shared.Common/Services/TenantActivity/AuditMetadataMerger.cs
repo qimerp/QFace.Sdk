@@ -3,9 +3,7 @@ using QFace.Sdk.Extensions;
 
 namespace QimErp.Shared.Common.Services.TenantActivity;
 
-/// <summary>
-/// Merges request-context audit fields into caller-supplied metadata without overwriting business keys.
-/// </summary>
+/// <summary>Never overwrites business keys already in the caller-supplied metadata.</summary>
 public static class AuditMetadataMerger
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

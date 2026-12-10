@@ -1,15 +1,8 @@
 namespace QFace.Sdk.RedisMq.Extension;
 
-/// <summary>
-/// Redis MQ publisher registration helpers.
-/// Message-consumer hosts are retired — use Temporal workers in WebApi processes instead.
-/// </summary>
 public static class RedisMqExtensions
 {
-    /// <summary>
-    /// Adds Redis MQ publisher functionality. Consumer assemblies are ignored (consumers removed).
-    /// Prefer <see cref="AddRedisMqProducer"/> for new code.
-    /// </summary>
+    /// <summary>Consumer assemblies are ignored; prefer AddRedisMqProducer.</summary>
     [Obsolete("QimERP no longer uses RedisMq consumer hosts. Use AddRedisMqProducer + UseRedisMqInApi, or Temporal workers in WebApi.")]
     public static IServiceCollection AddRedisMq(this IServiceCollection services,
         IConfiguration configuration, Assembly[] consumerAssemblies,
@@ -19,9 +12,6 @@ public static class RedisMqExtensions
         return AddRedisMqProducerCore(services, configuration, configureActorSystem);
     }
 
-    /// <summary>
-    /// Adds Redis MQ publisher functionality to the service collection.
-    /// </summary>
     public static IServiceCollection AddRedisMqProducer(this IServiceCollection services,
         IConfiguration configuration,
         Action<ActorConfig>? configureActorSystem = null)
@@ -29,9 +19,6 @@ public static class RedisMqExtensions
         return AddRedisMqProducerCore(services, configuration, configureActorSystem);
     }
 
-    /// <summary>
-    /// Adds only the Redis publisher (assumes RedisMq options already configured).
-    /// </summary>
     public static IServiceCollection AddRedisMqProducer(this IServiceCollection services)
     {
         if (!services.Any(s => s.ServiceType == typeof(ActorSystem)))
@@ -95,9 +82,6 @@ public static class RedisMqExtensions
         return services;
     }
 
-    /// <summary>
-    /// Initializes Redis publisher actors in a web application.
-    /// </summary>
     public static IApplicationBuilder UseRedisMqInApi(this IApplicationBuilder app)
     {
         var actorSystem = app.ApplicationServices.GetRequiredService<ActorSystem>();
@@ -116,16 +100,16 @@ public static class RedisMqExtensions
             try
             {
                 actorSystem.ActorOf(props, "redis-publisher");
-                logger.LogInformation("[Redis] Successfully initialized publisher actor");
+                logger.LogInformation("Successfully initialized publisher actor");
             }
             catch (InvalidActorNameException)
             {
-                logger.LogInformation("[Redis] Publisher actor already exists");
+                logger.LogInformation("Publisher actor already exists");
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Redis] Failed to initialize publisher actor");
+            logger.LogError(ex, "Failed to initialize publisher actor");
         }
 
         return app;

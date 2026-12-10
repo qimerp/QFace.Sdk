@@ -1,20 +1,13 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
-/// <summary>
-/// Value object representing a Job Title for use in other modules.
-/// Contains essential job title information needed for job title references.
-/// </summary>
 public class JobTitleValueObject
 {
-    // Required for job title references
     public Guid Id { get; set; }
     public string? Code { get; set; }
     public string Name { get; set; } = string.Empty;
     
-    // Optional - useful for display/description
     public string? Description { get; set; }
     
-    // Constructors
     public JobTitleValueObject() { }
     
     public JobTitleValueObject(

@@ -14,7 +14,6 @@ public static class ProjectCostGlPosted
         $"project-cost-gl-posted-{tenantId}-{expenditureId:N}";
 }
 
-/// <summary>Finance GL → Operations: the outcome of a <see cref="ProjectCostGlPostingRequest"/>.</summary>
 public class ProjectCostGlPostedRequest
 {
     public string TenantId { get; set; } = string.Empty;
@@ -35,7 +34,6 @@ public class ProjectCostGlPostedRequest
     public string? ErrorMessage { get; set; }
 }
 
-/// <summary>Started by Finance on <see cref="ProjectCostGlPosted.WorkflowTaskQueue"/> after a posting attempt.</summary>
 [Workflow(ProjectCostGlPosted.WorkflowType)]
 public interface IProjectCostGlPostedWorkflow
 {

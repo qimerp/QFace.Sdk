@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Event published when a bank reconciliation is completed with adjustments
-/// Used by GL module to create adjustment journal entries
-/// </summary>
 public class BankReconciliationCompletedEvent : DomainEvent
 {
     public Guid ReconciliationId { get; set; }

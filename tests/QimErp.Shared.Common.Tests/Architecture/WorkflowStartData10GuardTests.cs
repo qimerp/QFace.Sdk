@@ -4,18 +4,25 @@ using Xunit;
 namespace QimErp.Shared.Common.Tests.Architecture;
 
 /// <summary>
-/// DATA-10: Temporal starts use deterministic workflow Id + UseExisting conflict policy.
+/// DATA-10: Temporal starts use a deterministic workflow Id; a duplicate start is idempotent.
 /// </summary>
 public class WorkflowStartData10GuardTests
 {
     [Fact]
-    public void WorkflowStarter_StartOrIgnoreAsync_uses_UseExisting_conflict_policy()
+    public void WorkflowStarter_StartOrIgnoreAsync_fails_on_conflict_and_reports_already_running()
     {
         var path = FindSourceFile("WorkflowStarter.cs", "QFace.Sdk.Temporal");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
-        content.Should().Contain("StartOrIgnoreAsync");
-        content.Should().Contain("WorkflowIdConflictPolicy.UseExisting");
+        var start = content.IndexOf("WorkflowStartLimits limits", StringComparison.Ordinal);
+        var end = content.IndexOf("StartOrRaiseAsync", StringComparison.Ordinal);
+        start.Should().BePositive();
+        end.Should().BeGreaterThan(start);
+        var body = content[start..end];
+        body.Should().Contain("WorkflowIdConflictPolicy.Fail");
+        body.Should().Contain("catch (WorkflowAlreadyStartedException");
+        body.Should().Contain("AlreadyRunning = true");
+        body.Should().Contain("ExecutionTimeout = limits.ExecutionTimeout");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using QimErp.Shared.Common.Filters;
 using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Middlewares;
@@ -8,9 +9,9 @@ public class RequestLoggingOptions
     public bool LogRequestBody { get; set; } = false;
     public bool LogRequestHeaders { get; set; } = true;
     public bool LogQueryString { get; set; } = false;
-    public int MaxBodyLength { get; set; } = 4096; // 4KB limit
+    public int MaxBodyLength { get; set; } = 4096;
     public string[] ExcludedPaths { get; set; } = { "/health", "/metrics", "/favicon.ico" };
-    public string[] SensitiveHeaders { get; set; } = { "Authorization", "Cookie", "X-API-Key", "X-Auth-Token", "X-Internal-Api-Key", "X-Session-Token", "Proxy-Authorization" };
+    public string[] SensitiveHeaders { get; set; } = { "Authorization", "Cookie", "X-API-Key", "X-Auth-Token", "X-Internal-Api-Key", InternalServiceSignature.SignatureHeader, InternalServiceSignature.StatutorySignatureHeader,"X-Session-Token", "Proxy-Authorization" };
     public string[] QueryValueAllowList { get; set; } = { "page", "pageNumber", "pageSize", "sortBy", "sortOrder", "orderBy", "sortDirection" };
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
 }
@@ -32,24 +33,20 @@ public class RequestLoggingMiddleware
     {
         try
         {
-            // Check if logging is disabled
             if (!_options.Enabled)
             {
                 await _next(context);
                 return;
             }
 
-            // Check if path should be excluded
             if (ShouldExcludePath(context.Request.Path))
             {
                 await _next(context);
                 return;
             }
 
-            // Log request details
             await LogRequestAsync(context);
             
-            // Continue with the request pipeline
             await _next(context);
         }
         catch (Exception ex)
@@ -91,7 +88,6 @@ public class RequestLoggingMiddleware
             context.TraceIdentifier,
             context.Connection.Id);
 
-        // Log headers (excluding sensitive ones)
         if (_options.LogRequestHeaders)
         {
             var headers = request.Headers
@@ -104,13 +100,11 @@ public class RequestLoggingMiddleware
             }
         }
 
-        // Log request body for POST, PUT, PATCH requests
         if (_options.LogRequestBody && ShouldLogRequestBody(request.Method))
         {
             var body = await GetRequestBodyAsync(request);
             if (!string.IsNullOrEmpty(body))
             {
-                // Truncate body if it's too long
                 if (body.Length > _options.MaxBodyLength)
                 {
                     body = body[.._options.MaxBodyLength] + "... [truncated]";
@@ -137,7 +131,6 @@ public class RequestLoggingMiddleware
     {
         try
         {
-            // Enable buffering so we can read the body multiple times
             request.EnableBuffering();
 
             using var reader = new StreamReader(
@@ -148,10 +141,8 @@ public class RequestLoggingMiddleware
 
             var body = await reader.ReadToEndAsync();
             
-            // Reset the request body position so it can be read again by the actual handler
             request.Body.Position = 0;
 
-            // Try to format JSON for better readability
             if (IsJsonContent(request.ContentType) && !string.IsNullOrEmpty(body))
             {
                 try
@@ -164,7 +155,6 @@ public class RequestLoggingMiddleware
                 }
                 catch
                 {
-                    // If JSON parsing fails, return the original body
                     return body;
                 }
             }
@@ -185,7 +175,6 @@ public class RequestLoggingMiddleware
     }
 }
 
-// Extension method for easy registration
 public static class RequestLoggingMiddlewareExtensions
 {
     public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder builder, Action<RequestLoggingOptions>? configureOptions = null)

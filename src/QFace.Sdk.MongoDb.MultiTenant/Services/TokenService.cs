@@ -3,21 +3,8 @@ using System.Security.Cryptography;
 
 namespace QFace.Sdk.MongoDb.MultiTenant.Services;
 
-/// <summary>
-/// Interface for token service
-/// </summary>
 public interface ITokenService
 {
-    /// <summary>
-    /// Generates an access token for a user in a tenant
-    /// </summary>
-    /// <param name="userId">User ID</param>
-    /// <param name="tenantId">Tenant ID</param>
-    /// <param name="tenantCode">Tenant code</param>
-    /// <param name="email">User email</param>
-    /// <param name="role">User role in tenant</param>
-    /// <param name="permissions">User permissions in tenant</param>
-    /// <returns>Token value and expiration</returns>
     (string Token, DateTime ExpiresAt) GenerateAccessToken(
         string userId,
         string tenantId,
@@ -26,40 +13,22 @@ public interface ITokenService
         string role,
         List<string> permissions);
             
-    /// <summary>
-    /// Generates a refresh token
-    /// </summary>
-    /// <returns>Token value and expiration</returns>
     (string Token, DateTime ExpiresAt) GenerateRefreshToken();
         
-    /// <summary>
-    /// Validates an access token
-    /// </summary>
-    /// <param name="token">The token to validate</param>
-    /// <returns>Validation result with claims</returns>
     (bool IsValid, IDictionary<string, string> Claims, string? ErrorMessage) ValidateAccessToken(string token);
 }
 
-/// <summary>
-/// JWT token service implementation
-/// </summary>
 public class JwtTokenService : ITokenService
 {
     private readonly JwtOptions _options;
     private readonly ILogger<JwtTokenService> _logger;
 
-    /// <summary>
-    /// Creates a new JWT token service
-    /// </summary>
     public JwtTokenService(JwtOptions options, ILogger<JwtTokenService> logger)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    /// <summary>
-    /// Generates an access token
-    /// </summary>
     public (string Token, DateTime ExpiresAt) GenerateAccessToken(
         string userId,
         string tenantId,
@@ -80,7 +49,6 @@ public class JwtTokenService : ITokenService
             new Claim(ClaimTypes.Role, role)
         };
 
-        // Add permissions as claims
         foreach (var permission in permissions)
         {
             claims.Add(new Claim("permission", permission));
@@ -106,9 +74,6 @@ public class JwtTokenService : ITokenService
         return (encodedToken, expiresAt);
     }
 
-    /// <summary>
-    /// Generates a refresh token
-    /// </summary>
     public (string Token, DateTime ExpiresAt) GenerateRefreshToken()
     {
         var randomBytes = new byte[64];
@@ -123,9 +88,6 @@ public class JwtTokenService : ITokenService
         return (refreshToken, expiresAt);
     }
 
-    /// <summary>
-    /// Validates an access token
-    /// </summary>
     public (bool IsValid, IDictionary<string, string> Claims, string? ErrorMessage) ValidateAccessToken(string token)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -173,5 +135,3 @@ public class JwtTokenService : ITokenService
 }
 
 
-
-// <summary>

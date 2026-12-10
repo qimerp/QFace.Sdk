@@ -19,41 +19,12 @@ public class WorkflowValidationService(
 {
     public Task<Result> ValidateCanEditAsync(IWorkflowEnabled entity)
     {
-        // Check workflow status
         if (!entity.CanBeEdited())
         {
             return Task.FromResult(Result.WithFailure(new Error(
                 "WorkflowValidation.CannotEdit",
                 $"Entity cannot be edited in current workflow status: {entity.WorkflowStatus}")));
         }
-
-        // Check if user has permission to edit
-        // Note: Module should be passed from caller, but for backward compatibility we'll skip if not available
-        // This method may need to be updated to accept module parameter in the future
-        // For now, we'll skip config check if module is not available
-        // TODO: Update this method to accept module parameter
-        // var config = await configCacheService.GetEntityConfigAsync(module, entity.EntityType);
-        // if (config != null)
-        // {
-        //     var currentUser = currentUserService.GetUserId();
-        //     var userRoles = currentUserService.GetUserRoles();
-        //
-        //     // Check if user is excluded
-        //     if (config.ExcludeUsers.Contains(currentUser))
-        //     {
-        //         return Result.WithFailure(new Error(
-        //             "WorkflowValidation.UserExcluded",
-        //             "Current user is excluded from editing this entity"));
-        //     }
-        //
-        //     // Check if user role is excluded
-        //     if (userRoles.Any(role => config.ExcludeRoles.Contains(role)))
-        //     {
-        //         return Result.WithFailure(new Error(
-        //             "WorkflowValidation.RoleExcluded",
-        //             "Current user role is excluded from editing this entity"));
-        //     }
-        // }
 
         return Task.FromResult(Result.WithSuccess());
     }
@@ -72,21 +43,10 @@ public class WorkflowValidationService(
 
     public Task<Result> ValidateCanCreateAsync(string entityType)
     {
-        // Note: Module should be passed from caller, but for backward compatibility we'll skip if not available
-        // This method may need to be updated to accept module parameter in the future
-        // TODO: Update this method to accept module parameter
-        // var config = await configCacheService.GetEntityConfigAsync(module, entityType);
-        // if (config != null && config.PreventDirectSaveOnCreate)
-        // {
-        //     return Result.WithFailure(new Error(
-        //         "WorkflowValidation.DirectCreatePrevented",
-        //         "Direct creation is prevented for this entity type. Use workflow submission."));
-        // }
-
         return Task.FromResult(Result.WithSuccess());
     }
 
-    /// <remarks>Uses the service-wide <c>Workflow:Module</c>; interceptors that map entities to other modules decide with their own mapping.</remarks>
+    /// <summary>Uses the service-wide <c>Workflow:Module</c>; interceptors that map entities to other modules must use their own mapping.</summary>
     public async Task<bool> RequiresApprovalAsync(IWorkflowEnabled entity, string operation)
     {
         var module = configuration?["Workflow:Module"]

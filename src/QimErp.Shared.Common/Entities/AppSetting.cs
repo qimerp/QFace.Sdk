@@ -97,7 +97,6 @@ public class AppSetting : GuidAuditableEntity
         DataType = AppSettingDataType.Object;
     }
 
-    // Fluent API methods
     public AppSetting WithDescription(string description)
     {
         Description = description;
@@ -127,9 +126,7 @@ public class AppSetting : GuidAuditableEntity
         if (Value.IsEmpty())
             return default;
 
-        // Create()/UpdateValue() store plain (non-JSON-encoded) text for string settings —
-        // only CreateArray/CreateObject JSON-serialize. Deserializing a bare string like "GHA"
-        // as JSON always throws (not valid JSON), silently returning default via the catch below.
+        // String settings are stored as plain text, not JSON, so deserializing them as JSON would throw.
         if (typeof(T) == typeof(string))
             return (T)(object)Value;
 

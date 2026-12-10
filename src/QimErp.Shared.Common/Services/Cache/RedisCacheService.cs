@@ -12,7 +12,6 @@ public class RedisCacheService(
 
     private static bool GetCacheEnabled(IConfiguration configuration)
     {
-        // Read Enabled from RedisCache section (defaults to true if not specified)
         var enabled = configuration.GetValue("RedisCache:Enabled", true);
         return enabled;
     }
@@ -35,11 +34,8 @@ public class RedisCacheService(
             var fullKey = GetFullKey(key, region);
             var cachedValue = await redisCacheService.GetAsync<T>(fullKey);
 
-            // SDK returns Task<T> which may be default(T) if not found
-            // Check if it's actually a cache hit by using ExistsAsync
             if (EqualityComparer<T>.Default.Equals(cachedValue, default(T)))
             {
-                // Double-check with ExistsAsync to distinguish between cache miss and null value
                 var exists = await redisCacheService.ExistsAsync(fullKey);
                 if (!exists)
                 {
@@ -58,10 +54,7 @@ public class RedisCacheService(
         }
     }
 
-    /// <remarks>
-    /// With <c>RedisCache:Enabled=false</c> every key reports <see cref="CacheReadStatus.Miss"/>; the warm marker is then
-    /// missing too, so approval gating refuses workflow-enabled saves. A startup Error is logged for that setting.
-    /// </remarks>
+    /// <summary>With <c>RedisCache:Enabled=false</c> every key is a Miss, so approval gating refuses workflow-enabled saves.</summary>
     public async Task<CacheReadResult<T>> ReadEntryAsync<T>(string key, string? region = null)
     {
         if (!_cacheEnabled)
@@ -109,8 +102,7 @@ public class RedisCacheService(
         try
         {
             var fullKey = GetFullKey(key, region);
-            // Enforce TTL - if no expiration provided, use default
-            var ttl = expiration ?? TimeSpan.FromMinutes(15); // Default 15 minutes
+            var ttl = expiration ?? TimeSpan.FromMinutes(15);
 
             await redisCacheService.SetAsync(fullKey, value, ttl);
             logger.LogDebug("Cached value for key: {Key} with TTL: {Ttl}", fullKey, ttl);
@@ -249,8 +241,7 @@ public class RedisCacheService(
 
     private async Task<long> RemoveByPatternWithFallbackAsync(string fullPattern)
     {
-        // Some deployments use an older QFace.Sdk.RedisCache contract that does not
-        // expose RemoveByPatternAsync on IRedisCacheService at compile time.
+        // Reflection: older QFace.Sdk.RedisCache contracts lack RemoveByPatternAsync on the interface.
         var method = redisCacheService.GetType().GetMethod("RemoveByPatternAsync", new[] { typeof(string) });
 
         if (method == null)

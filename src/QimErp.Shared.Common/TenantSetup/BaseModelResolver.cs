@@ -2,12 +2,7 @@ using QimErp.Shared.Common.Sync;
 
 namespace QimErp.Shared.Common.TenantSetup;
 
-/// <summary>
-/// Filters unknown module tokens, always unions <see cref="BaseModel.IncludedModuleKeys"/>, deduplicates.
-/// <see cref="Resolve"/> also adds transitive <see cref="ModuleSyncRegistry"/> prerequisites and drives
-/// sync fan-out; <see cref="ResolveExplicit"/> omits them and drives HTTP entitlement, which must stay
-/// billed-modules-only.
-/// </summary>
+/// <summary><see cref="ResolveExplicit"/> omits registry prerequisites and drives HTTP entitlement, which must stay billed-modules-only.</summary>
 public static class BaseModelResolver
 {
     private static readonly HashSet<string> KnownModuleKeys = new(StringComparer.OrdinalIgnoreCase)

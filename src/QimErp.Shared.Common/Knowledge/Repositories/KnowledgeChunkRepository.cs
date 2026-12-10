@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using QimErp.Shared.Common.Knowledge.Entities;
 using QimErp.Shared.Common.Repositories;
+using QimErp.Shared.Common.Services.MultiTenancy;
 
 namespace QimErp.Shared.Common.Knowledge.Repositories;
 
@@ -38,35 +39,31 @@ public class KnowledgeChunkRepository<TDbContext>(
         CancellationToken cancellationToken = default)
     {
         var vectorLiteral = ToVectorLiteral(queryEmbedding);
+        var scope = CompanyContext.CurrentScope;
 
-        var sql = documentId.HasValue
-            ? "SELECT c.\"DocumentId\", c.\"DocumentTitle\", c.\"Category\", c.\"ChunkIndex\", c.\"Content\", " +
-              "1 - (c.\"Embedding\" <=> " + vectorLiteral + "::vector) AS \"Score\" " +
-              "FROM \"KnowledgeChunks\" c " +
-              "WHERE c.\"TenantId\" = {0} AND c.\"CollectionKey\" = {1} AND c.\"DataStatus\" = 'Active' AND c.\"DocumentId\" = {3} " +
-              "ORDER BY c.\"Embedding\" <=> " + vectorLiteral + "::vector LIMIT {2}"
-            : "SELECT c.\"DocumentId\", c.\"DocumentTitle\", c.\"Category\", c.\"ChunkIndex\", c.\"Content\", " +
-              "1 - (c.\"Embedding\" <=> " + vectorLiteral + "::vector) AS \"Score\" " +
-              "FROM \"KnowledgeChunks\" c " +
-              "WHERE c.\"TenantId\" = {0} AND c.\"CollectionKey\" = {1} AND c.\"DataStatus\" = 'Active' " +
-              "ORDER BY c.\"Embedding\" <=> " + vectorLiteral + "::vector LIMIT {2}";
+        var parameters = new List<object> { tenantId, collectionKey, topK };
+        var where = "WHERE c.\"TenantId\" = {0} AND c.\"CollectionKey\" = {1} AND c.\"DataStatus\" = 'Active'";
 
-        return documentId.HasValue
-            ? await Context.Database
-                .SqlQueryRaw<KnowledgeChunkMatch>(
-                    sql,
-                    tenantId,
-                    collectionKey,
-                    topK,
-                    documentId.Value)
-                .ToListAsync(cancellationToken)
-            : await Context.Database
-                .SqlQueryRaw<KnowledgeChunkMatch>(
-                    sql,
-                    tenantId,
-                    collectionKey,
-                    topK)
-                .ToListAsync(cancellationToken);
+        if (documentId.HasValue)
+        {
+            where += " AND c.\"DocumentId\" = {" + parameters.Count + "}";
+            parameters.Add(documentId.Value);
+        }
+
+        if (scope.FilterActive)
+        {
+            where += " AND c.\"CompanyId\" = ANY({" + parameters.Count + "})";
+            parameters.Add(scope.AllowedCompanyIds);
+        }
+
+        var sql = "SELECT c.\"DocumentId\", c.\"DocumentTitle\", c.\"Category\", c.\"ChunkIndex\", c.\"Content\", " +
+                  "1 - (c.\"Embedding\" <=> " + vectorLiteral + "::vector) AS \"Score\" " +
+                  "FROM \"KnowledgeChunks\" c " + where + " " +
+                  "ORDER BY c.\"Embedding\" <=> " + vectorLiteral + "::vector LIMIT {2}";
+
+        return await Context.Database
+            .SqlQueryRaw<KnowledgeChunkMatch>(sql, parameters.ToArray())
+            .ToListAsync(cancellationToken);
     }
 
     private static string ToVectorLiteral(float[] values)

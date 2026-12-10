@@ -12,7 +12,6 @@ public sealed class ImageResizeService : IImageResizeService
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public Task<byte[]> ResizeToWebPAsync(
         Stream imageStream,
         int width,
@@ -33,7 +32,6 @@ public sealed class ImageResizeService : IImageResizeService
                     throw new InvalidOperationException("Failed to decode image: unsupported format or corrupt data.");
                 }
 
-                // Compute scale while maintaining aspect ratio (fit-within box)
                 var scaleX = (float)width / sourceBitmap.Width;
                 var scaleY = (float)height / sourceBitmap.Height;
                 var scale = Math.Min(scaleX, scaleY);

@@ -9,10 +9,6 @@ namespace QFace.Sdk.Logging;
 
 public static class LoggingExtensions
     {
-        /// <summary>
-        /// Configure Serilog + Graylog sink using a "Logs" section in IConfiguration.
-        /// Works for both Web API and Console applications.
-        /// </summary>
         public static IHostBuilder AddQFaceLogging(this IHostBuilder hostBuilder)
         {
             return hostBuilder.UseSerilog((context, loggerConfig) =>
@@ -21,10 +17,6 @@ public static class LoggingExtensions
             });
         }
 
-        /// <summary>
-        /// Configure Serilog + Graylog sink directly with an IConfiguration instance.
-        /// Useful for console applications where you need to configure logging before host building.
-        /// </summary>
         public static void ConfigureQFaceLogging(this IConfiguration configuration)
         {
             var loggerConfig = new LoggerConfiguration();
@@ -48,13 +40,6 @@ public static class LoggingExtensions
                     ? TransportType.Http
                     : TransportType.Udp;
 
-                var transportTypeName = transportType == TransportType.Http ? "HTTP" : "UDP";
-                
-                // Log transport type to console (visible in all environments)
-                var transportInfo = $"QFace Logging: Graylog {transportTypeName} transport configured -> {opts.Url}:{opts.Port} (Facility: {opts.Facility})";
-                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {transportInfo}");
-                Console.Error.WriteLine($"[{DateTime.Now:HH:mm:ss}] {transportInfo}");
-
                 loggerConfig.MinimumLevel.Is(opts.MinimumLevel);
                 foreach (var (category, level) in opts.Overrides)
                     loggerConfig.MinimumLevel.Override(category, level);
@@ -75,7 +60,6 @@ public static class LoggingExtensions
             }
             catch (Exception ex)
             {
-                // Fallback to console logging if Graylog configuration fails
                 loggerConfig
                     .MinimumLevel.Information()
                     .WriteTo.Console(outputTemplate:

@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Workflow;
 
-/// <summary>
-/// Tenant-scoped Redis cache keys for workflow definitions and configuration.
-/// </summary>
 public static class WorkflowDefinitionCacheKeys
 {
     private const string Prefix = "qface:qimerp:workflow:";

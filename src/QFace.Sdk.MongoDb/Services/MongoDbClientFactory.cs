@@ -1,8 +1,5 @@
 namespace QFace.Sdk.MongoDb.Services;
 
-/// <summary>
-/// Factory for creating MongoDB client instances
-/// </summary>
 public class MongoDbClientFactory : IMongoDbClientFactory
 {
     private readonly MongoDbOptions _options;
@@ -11,11 +8,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
     private IMongoClient _client;
     private IMongoDatabase _database;
 
-    /// <summary>
-    /// Creates a new MongoDB client factory
-    /// </summary>
-    /// <param name="options">MongoDB options</param>
-    /// <param name="logger">Logger</param>
     public MongoDbClientFactory(
         IOptions<MongoDbOptions> options,
         ILogger<MongoDbClientFactory> logger)
@@ -23,7 +15,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
         _options = options.Value;
         _logger = logger;
         
-        // Validate options
         if (!_options.IsValid)
         {
             var error = "Invalid MongoDB configuration. ConnectionString and DatabaseName are required.";
@@ -32,10 +23,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
         }
     }
     
-    /// <summary>
-    /// Gets a MongoDB client
-    /// </summary>
-    /// <returns>MongoDB client</returns>
     public IMongoClient GetClient()
     {
         if (_client == null)
@@ -52,11 +39,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
         return _client;
     }
     
-    /// <summary>
-    /// Gets a MongoDB database
-    /// </summary>
-    /// <param name="databaseName">Optional database name (overrides configuration)</param>
-    /// <returns>MongoDB database</returns>
     public IMongoDatabase GetDatabase(string databaseName = null)
     {
         if (_database == null || !string.IsNullOrEmpty(databaseName))
@@ -76,9 +58,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
         return _database;
     }
     
-    /// <summary>
-    /// Creates a new MongoDB client
-    /// </summary>
     private IMongoClient CreateClient()
     {
         try
@@ -86,10 +65,8 @@ public class MongoDbClientFactory : IMongoDbClientFactory
             _logger.LogInformation("Creating MongoDB client with connection string: {ConnectionString}", 
                 MaskConnectionString(_options.ConnectionString));
             
-            // Configure client settings
             var settings = MongoClientSettings.FromConnectionString(_options.ConnectionString);
             
-            // Apply additional settings from options
             settings.ConnectTimeout = TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds);
             settings.MaxConnectionPoolSize = _options.ConnectionPool.MaxSize;
             settings.MinConnectionPoolSize = _options.ConnectionPool.MinSize;
@@ -98,7 +75,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
             settings.ServerSelectionTimeout = TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds);
             settings.UseTls = _options.UseSsl;
             
-            // Add server monitoring for better diagnostics
             settings.ClusterConfigurator = builder =>
             {
                 builder.Subscribe<MongoDB.Driver.Core.Events.ClusterClosedEvent>(e =>
@@ -123,7 +99,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
                 });
             };
             
-            // Create client
             return new MongoClient(settings);
         }
         catch (Exception ex)
@@ -133,9 +108,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
         }
     }
     
-    /// <summary>
-    /// Masks sensitive parts of the connection string for logging
-    /// </summary>
     private string MaskConnectionString(string connectionString)
     {
         if (string.IsNullOrEmpty(connectionString))
@@ -143,7 +115,6 @@ public class MongoDbClientFactory : IMongoDbClientFactory
             return connectionString;
         }
         
-        // Mask password in connection string
         return System.Text.RegularExpressions.Regex.Replace(
             connectionString,
             "(?<=mongodb://[^:]+:)[^@]+(?=@)",
@@ -152,21 +123,10 @@ public class MongoDbClientFactory : IMongoDbClientFactory
     }
 }
 
-/// <summary>
-/// Interface for factory that creates MongoDB client instances
-/// </summary>
 public interface IMongoDbClientFactory
 {
-    /// <summary>
-    /// Gets a MongoDB client
-    /// </summary>
-    /// <returns>MongoDB client</returns>
     IMongoClient GetClient();
     
-    /// <summary>
-    /// Gets a MongoDB database
-    /// </summary>
-    /// <param name="databaseName">Optional database name (overrides configuration)</param>
-    /// <returns>MongoDB database</returns>
+    /// <summary>Null uses the configured database.</summary>
     IMongoDatabase GetDatabase(string databaseName = null);
 }

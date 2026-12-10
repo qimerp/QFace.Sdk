@@ -11,7 +11,6 @@ public class SocialContacts
     public string? GitHub { get; private set; }
     public string? Website { get; private set; }
 
-    // EF Core requires a parameterless constructor
     private SocialContacts() { }
 
     private SocialContacts(
@@ -34,7 +33,6 @@ public class SocialContacts
         Website = website;
     }
 
-    // Factory method to create a clean instance
     public static SocialContacts Create(
         string? linkedIn = null,
         string? twitter = null,
@@ -48,7 +46,6 @@ public class SocialContacts
         return new SocialContacts(linkedIn, twitter, facebook, instagram, skype, pinterest, gitHub, website);
     }
 
-    // With-methods for immutability: each returns a new instance
     public SocialContacts WithLinkedIn(string? linkedIn) =>
         new(linkedIn, Twitter, Facebook, Instagram, Skype, Pinterest, GitHub, Website);
 

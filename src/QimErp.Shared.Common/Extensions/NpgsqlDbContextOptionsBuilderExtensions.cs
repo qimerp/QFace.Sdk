@@ -4,9 +4,7 @@ namespace QimErp.Shared.Common.Extensions;
 
 public static class NpgsqlDbContextOptionsBuilderExtensions
 {
-    // Pins EF's parameterized-collection translation to a single `= ANY(@p)` array parameter
-    // (npgsql => npgsql.TranslateParameterizedCollectionsToParameters()) explicitly, so a future
-    // EF/Npgsql default change can't silently poison the query plan cache per distinct collection.
+    // Pinned explicitly so an EF/Npgsql default change cannot poison the plan cache per distinct collection.
     public static DbContextOptionsBuilder UseQimErpNpgsql(
         this DbContextOptionsBuilder optionsBuilder,
         string? connectionString,

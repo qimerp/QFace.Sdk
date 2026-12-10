@@ -12,7 +12,6 @@ public sealed class AiFieldDraftCatalogue
 {
     private readonly Dictionary<string, string> _instructions;
 
-    /// <param name="systemInstruction">Opening instruction naming the system, for example "You draft text for an accounting system."</param>
     public AiFieldDraftCatalogue(string systemInstruction, IEnumerable<AiFieldDraftPurpose> purposes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(systemInstruction);
@@ -32,9 +31,7 @@ public sealed class AiFieldDraftCatalogue
     }
 }
 
-/// <param name="Tone">neutral (default), formal or friendly.</param>
-/// <param name="Length">short, medium (default) or long.</param>
-/// <param name="Facts">Context the server read for this draft; never taken from the request body.</param>
+/// <summary>Tone: neutral (default), formal or friendly. Length: short, medium (default) or long. Facts come from the server, never the request body.</summary>
 public sealed record AiFieldDraftRequest(
     string? Purpose,
     string? Prompt,
@@ -49,13 +46,9 @@ public sealed record AiFieldDraftValidationError(string Code, string Message, IR
 
 public interface IAiFieldDraftService
 {
-    /// <summary>True when the resolved provider has an API key.</summary>
     Task<bool> IsConfiguredAsync(CancellationToken ct = default);
 
-    /// <summary>
-    /// Fails with Ai.ValidationFailed (400), Ai.NotConfigured (503) when no provider key is set, or Ai.Unavailable (503)
-    /// when the provider errors or returns nothing. Text is at most <see cref="AiFieldDraftService.MaxTextLength"/> characters.
-    /// </summary>
+    /// <summary>Fails with Ai.ValidationFailed (400), Ai.NotConfigured (503) or Ai.Unavailable (503); text is at most <see cref="AiFieldDraftService.MaxTextLength"/> characters.</summary>
     Task<Result<AiFieldDraftResponse>> DraftAsync(AiFieldDraftCatalogue catalogue, AiFieldDraftRequest request, CancellationToken ct = default);
 }
 

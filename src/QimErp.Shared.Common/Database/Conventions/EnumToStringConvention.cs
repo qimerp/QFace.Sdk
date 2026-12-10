@@ -4,10 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace QimErp.Shared.Common.Database.Conventions;
 
-/// <summary>
-/// Stores CLR enums as strings unless a property already has an explicit conversion
-/// (e.g. Import.Status → int via ImportConfiguration).
-/// </summary>
+/// <summary>Stores CLR enums as strings unless a property already has an explicit conversion.</summary>
 public sealed class EnumToStringConvention : IModelFinalizingConvention
 {
     public void ProcessModelFinalizing(
@@ -23,8 +20,7 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                 if (!enumType.IsEnum)
                     continue;
 
-                // Import.Status must stay int (DATA-16 exception) even if a broader
-                // Properties<Enum>() string default ran later in the pipeline.
+                // Import.Status must stay int (DATA-16 exception).
                 if (entityType.ClrType == typeof(Import)
                     && property.Name == nameof(Import.Status))
                 {

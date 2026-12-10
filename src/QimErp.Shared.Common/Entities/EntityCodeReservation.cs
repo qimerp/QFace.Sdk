@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Short-lived hold on a human-readable code so concurrent create UIs do not collide.
-/// Shared by EntityCode (formatted codes) and ChartOfAccount (numeric codes via entityType).
-/// </summary>
 public sealed class EntityCodeReservation : GuidAuditableEntity
 {
     public static readonly TimeSpan DefaultTtl = TimeSpan.FromMinutes(10);

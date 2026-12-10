@@ -2,9 +2,6 @@ using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Middlewares;
 
-/// <summary>
-/// After authentication, attaches TenantId / UserEmail / UserName to the logging scope for the remainder of the request.
-/// </summary>
 public sealed class UserLoggingScopeMiddleware(RequestDelegate next, ILoggerFactory loggerFactory)
 {
     private readonly RequestDelegate _next = next;

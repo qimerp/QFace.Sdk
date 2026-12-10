@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Shared intercept-time decisions for update/delete workflow initiation.
-/// </summary>
 public static class WorkflowInterceptDecisions
 {
     public static bool ShouldInitiateWorkflowOnUpdate(IWorkflowEnabled entity) =>
@@ -17,7 +14,7 @@ public static class WorkflowInterceptDecisions
     public static bool ShouldStartCreateWorkflow(EntityWorkflowConfig config, IWorkflowEnabled entity) =>
         ConfigRequiresCreateApproval(config, entity);
 
-    /// <remarks>Without an entity the trigger conditions cannot be evaluated and are treated as met.</remarks>
+    /// <summary>Without an entity the trigger conditions cannot be evaluated and are treated as met.</summary>
     public static bool ConfigRequiresCreateApproval(
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] EntityWorkflowConfig? config,
         IWorkflowEnabled? entity) =>

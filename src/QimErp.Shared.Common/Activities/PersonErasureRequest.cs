@@ -2,10 +2,7 @@ using QimErp.Shared.Common.Events;
 
 namespace QimErp.Shared.Common.Activities;
 
-/// <summary>
-/// Ids-only payload for <see cref="IPersonErasureWorkflow"/>.
-/// No AuthorizationHeader, email, or staff code.
-/// </summary>
+/// <summary>Ids-only: never add an authorization header, email or staff code.</summary>
 public sealed class PersonErasureRequest
 {
     public string TenantId { get; init; } = string.Empty;

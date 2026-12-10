@@ -1,24 +1,21 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Single read path for published workflow definitions (Redis cache → authoritative store).
-/// </summary>
 public interface IWorkflowDefinitionProvider
 {
-    /// <remarks>Returns null on a read failure; approval decisions must use <see cref="LookupPublishedDefinitionAsync"/>.</remarks>
+    /// <summary>Returns null on a read failure; approval decisions must use <see cref="LookupPublishedDefinitionAsync"/>.</summary>
     Task<PublishedWorkflowDefinition?> GetPublishedDefinitionAsync(
         string tenantId,
         string workflowCode,
         string entityType,
         CancellationToken cancellationToken = default);
 
-    /// <remarks>Returns null on a read failure; approval decisions must use <see cref="LookupPublishedDefinitionByEntityTypeAsync"/>.</remarks>
+    /// <summary>Returns null on a read failure; approval decisions must use <see cref="LookupPublishedDefinitionByEntityTypeAsync"/>.</summary>
     Task<PublishedWorkflowDefinition?> GetPublishedDefinitionByEntityTypeAsync(
         string tenantId,
         string entityType,
         CancellationToken cancellationToken = default);
 
-    /// <remarks>The default implementation cannot report <see cref="WorkflowDefinitionLookupStatus.Unknown"/>; override it.</remarks>
+    /// <summary>Override this: the default implementation cannot report <see cref="WorkflowDefinitionLookupStatus.Unknown"/>.</summary>
     async Task<WorkflowDefinitionLookup> LookupPublishedDefinitionAsync(
         string tenantId,
         string workflowCode,
@@ -29,7 +26,7 @@ public interface IWorkflowDefinitionProvider
         return definition is null ? WorkflowDefinitionLookup.Absent : WorkflowDefinitionLookup.Found(definition);
     }
 
-    /// <remarks>The default implementation cannot report <see cref="WorkflowDefinitionLookupStatus.Unknown"/>; override it.</remarks>
+    /// <summary>Override this: the default implementation cannot report <see cref="WorkflowDefinitionLookupStatus.Unknown"/>.</summary>
     async Task<WorkflowDefinitionLookup> LookupPublishedDefinitionByEntityTypeAsync(
         string tenantId,
         string entityType,

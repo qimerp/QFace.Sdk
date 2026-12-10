@@ -35,7 +35,7 @@ public sealed class SmsNotificationProvider(
         if (string.IsNullOrWhiteSpace(gatewayUrl))
         {
             logger.LogInformation(
-                "[Sms] Stub send (no gateway URL configured): {Title} via {SenderId}",
+                "Stub send (no gateway URL configured): {Title} via {SenderId}",
                 payload.Title, senderId);
             return SendResult.Succeeded(ProviderId, $"sms-stub-{Guid.CreateVersion7():N}");
         }
@@ -54,7 +54,7 @@ public sealed class SmsNotificationProvider(
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                logger.LogWarning("[Sms] Gateway returned {Status}: {Error}", response.StatusCode, error);
+                logger.LogWarning("Gateway returned {Status}: {Error}", response.StatusCode, error);
                 return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
             }
 
@@ -62,7 +62,7 @@ public sealed class SmsNotificationProvider(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Sms] Gateway send failed");
+            logger.LogError(ex, "Gateway send failed");
             return SendResult.Failed(ProviderId, ex.Message);
         }
     }

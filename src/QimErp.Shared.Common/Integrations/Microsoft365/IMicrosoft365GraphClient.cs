@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Integrations.Microsoft365;
 
-/// <summary>
-/// Cached tenant Graph credentials + feature toggles. Written by IAM on save;
-/// read by Leave OOF and Company Events Teams meeting flows. Never log secrets.
-/// </summary>
+/// <summary>Holds tenant Graph credentials; never log secrets.</summary>
 public sealed class TenantMicrosoft365ResolvedOptions
 {
     public string EntraTenantId { get; set; } = string.Empty;

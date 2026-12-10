@@ -54,7 +54,6 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
                 Array.Empty<IndividualTaxRecord>().ToList());
         }
 
-        // Filter active taxes and order by sequence
         var applicableTaxes = taxes
             .Where(t => t.IsActive)
             .OrderBy(t => t.Sequence)
@@ -73,16 +72,15 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
         }
 
         var baseAmount = amount;
-        var adjustedBaseAmount = baseAmount; // Use this for calculations
+        var adjustedBaseAmount = baseAmount;
         var totalTaxAmount = 0m;
         var allDistributions = new List<TaxDistributionResult>();
         var groupings = new Dictionary<string, decimal>();
-        var individualTaxes = new List<IndividualTaxRecord>(); // New dictionary for individual taxes
+        var individualTaxes = new List<IndividualTaxRecord>();
         var cumulativeTax = 0m;
-        var afterPrice = baseAmount; // Track AfterPrice for IncludedInPrice logic
+        var afterPrice = baseAmount;
         foreach (var tax in applicableTaxes)
         {
-            // Determine base for the current tax
             if (tax.AffectsSubsequentTaxes)
             {
                 adjustedBaseAmount = cumulativeTax + baseAmount;
@@ -90,7 +88,7 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
             if (tax.IncludedInPrice == TaxationConstants.IncludedInPrice.TaxIncluded)
             {
                 var (taxableBase, taxAmount) = CalculateTaxAmount(afterPrice, tax);
-                afterPrice = taxableBase; // Update AfterPrice to reflect tax-included adjustments
+                afterPrice = taxableBase;
             }
 
             var currentBase = tax.AffectsSubsequentTaxes ? adjustedBaseAmount : baseAmount;
@@ -101,11 +99,9 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
             totalTaxAmount += taxResult.TaxAmount;
             allDistributions.AddRange(taxResult.Distributions);
 
-            // Add individual tax
             individualTaxes.Add(new IndividualTaxRecord(tax.Id.ToString(), tax.Rate, tax.Name,
                 taxResult.TaxAmount));
 
-            // Group taxes by their group name and sum tax amounts
             if (!string.IsNullOrEmpty(tax.TaxGroup))
             {
                 if (groupings.ContainsKey(tax.TaxGroup))
@@ -125,7 +121,7 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
             finalAmount,
             allDistributions,
             groupings,
-            individualTaxes); // Return individual taxes
+            individualTaxes);
     }
 
 
@@ -156,7 +152,7 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
                 if (tax.IncludedInPrice == TaxationConstants.IncludedInPrice.TaxIncluded)
                 {
                     taxableBase = amount / (1 + (tax.Rate / 100m));
-                    taxAmount = amount - taxableBase; // Separate tax from the total
+                    taxAmount = amount - taxableBase;
                 }
                 else
                 {
@@ -166,10 +162,9 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
                 break;
 
             case TaxationConstants.TaxComputationMethod.PercentageOfTaxIncluded:
-                // Correct formula for Percentage of Price Tax Included
                 var taxRate = tax.Rate / 100m;
                 taxAmount = (amount * taxRate) / (1 - taxRate);
-                taxableBase = amount - taxAmount; // Base amount is total minus tax amount
+                taxableBase = amount - taxAmount;
                 break;
 
             case TaxationConstants.TaxComputationMethod.Group:
@@ -180,7 +175,6 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
                     $"Unsupported tax computation method: {tax.ComputationMethod}");
         }
 
-        // Round the taxable base and tax amount for precision
         taxableBase = Math.Round(taxableBase, DefaultPrecision, MidpointRounding.AwayFromZero);
         taxAmount = Math.Round(taxAmount, DefaultPrecision, MidpointRounding.AwayFromZero);
 
@@ -221,7 +215,6 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
     {
         foreach (var tax in taxes)
         {
-            // Validate distributions sum to 100%
             var invoiceTotal = tax.InvoiceDistributions
                 .Where(x => x.BasedOn != TaxationConstants.Core.DistributionBaseOnTheBase)
                 .Sum(d => d.Percentage);
@@ -235,7 +228,6 @@ public class TaxationProcessor(ILogger<TaxationProcessor> logger)
                     $"Tax {tax.Name} distributions must sum to 100%. Found: Invoice={invoiceTotal}, Refund={refundTotal}");
             }
 
-            // Validate that all distributions have valid "BasedOn" values
             foreach (var distribution in tax.InvoiceDistributions.Concat(tax.RefundDistributions))
             {
                 if (distribution.BasedOn != TaxationConstants.Core.DistributionBaseOnTheBase &&

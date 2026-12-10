@@ -2,9 +2,6 @@ namespace QimErp.Shared.Common.Entities.ValueObjects;
 
 public static class StationValueObjectExtensions
 {
-    /// <summary>
-    /// Converts a StationBase to StationValueObject
-    /// </summary>
     public static StationValueObject ToValueObject(this StationBase station)
     {
         if (station == null)
@@ -16,9 +13,6 @@ public static class StationValueObjectExtensions
             station.Code);
     }
 
-    /// <summary>
-    /// Creates a StationValueObject from individual properties
-    /// </summary>
     public static StationValueObject ToValueObject(
         Guid id,
         string name,

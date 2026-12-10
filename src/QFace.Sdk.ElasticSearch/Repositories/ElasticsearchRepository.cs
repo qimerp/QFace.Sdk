@@ -1,29 +1,13 @@
 ﻿namespace QFace.Sdk.Elasticsearch.Repositories
 {
-    /// <summary>
-    /// Base implementation of the Elasticsearch repository
-    /// </summary>
-    /// <typeparam name="TDocument">The document type</typeparam>
     public class ElasticsearchRepository<TDocument> : IElasticsearchRepository<TDocument> where TDocument : EsBaseDocument
     {
-        /// <summary>
-        /// OpenSearch client
-        /// </summary>
         protected readonly IOpenSearchClient _client;
         
-        /// <summary>
-        /// Logger instance
-        /// </summary>
         protected readonly ILogger<ElasticsearchRepository<TDocument>> _logger;
 
-        /// <summary>
-        /// Gets the name of the index
-        /// </summary>
         public string IndexName { get; }
 
-        /// <summary>
-        /// Creates a new instance of the OpenSearch repository
-        /// </summary>
         public ElasticsearchRepository(
             IOpenSearchClient client,
             string indexName,
@@ -33,7 +17,6 @@
             _logger = logger;
             IndexName = indexName;
             
-            // Try to create index if it doesn't exist
             try
             {
                 CreateIndexAsync().GetAwaiter().GetResult();
@@ -44,9 +27,6 @@
             }
         }
 
-        /// <summary>
-        /// Gets all documents in the index
-        /// </summary>
         public virtual async Task<IEnumerable<TDocument>> GetAllAsync(
             bool includeInactive = false,
             CancellationToken cancellationToken = default)
@@ -55,9 +35,8 @@
             {
                 var searchDescriptor = new SearchDescriptor<TDocument>()
                     .Index(IndexName)
-                    .Size(1000); // Use a reasonable default size
+                    .Size(1000); // GetAllAsync returns at most 1000 documents
                 
-                // Add active filter
                 if (!includeInactive)
                 {
                     searchDescriptor = searchDescriptor.Query(q => q
@@ -75,7 +54,6 @@
                     return Enumerable.Empty<TDocument>();
                 }
                 
-                // Update scores
                 foreach (var hit in response.Hits)
                 {
                     hit.Source.Score = hit.Score;
@@ -90,9 +68,6 @@
             }
         }
 
-        /// <summary>
-        /// Gets a document by its ID
-        /// </summary>
         public virtual async Task<TDocument> GetByIdAsync(
             string id,
             CancellationToken cancellationToken = default)
@@ -123,9 +98,6 @@
             }
         }
 
-        /// <summary>
-        /// Finds documents matching the search query
-        /// </summary>
         public virtual async Task<(IEnumerable<TDocument> Documents, long Total)> SearchAsync(
             string searchText,
             string[] fields = null,
@@ -141,7 +113,6 @@
                     .From((page - 1) * pageSize)
                     .Size(pageSize);
                 
-                // Build query based on search text and fields
                 QueryContainer query = null;
                 
                 if (!string.IsNullOrEmpty(searchText))
@@ -168,7 +139,6 @@
                     }
                 }
                 
-                // Add active filter if needed
                 if (!includeInactive)
                 {
                     var activeFilter = new TermQuery
@@ -192,7 +162,6 @@
                     }
                 }
                 
-                // Add query to search descriptor if we have one
                 if (query != null)
                 {
                     searchDescriptor = searchDescriptor.Query(_ => query);
@@ -207,7 +176,6 @@
                     return (Enumerable.Empty<TDocument>(), 0);
                 }
                 
-                // Update scores
                 foreach (var hit in response.Hits)
                 {
                     hit.Source.Score = hit.Score;
@@ -222,9 +190,6 @@
             }
         }
 
-        /// <summary>
-        /// Finds documents matching a query descriptor
-        /// </summary>
         public virtual async Task<(IEnumerable<TDocument> Documents, long Total)> QueryAsync(
             Func<QueryContainerDescriptor<TDocument>, QueryContainer> queryDescriptor,
             int page = 1,
@@ -273,7 +238,6 @@
                     return (Enumerable.Empty<TDocument>(), 0);
                 }
                 
-                // Update scores
                 foreach (var hit in response.Hits)
                 {
                     hit.Source.Score = hit.Score;
@@ -288,9 +252,6 @@
             }
         }
 
-        /// <summary>
-        /// Finds documents matching a filter expression
-        /// </summary>
         public virtual async Task<(IEnumerable<TDocument> Documents, long Total)> FilterAsync(
             Expression<Func<TDocument, bool>> filterExpression,
             int page = 1,
@@ -300,7 +261,6 @@
         {
             try
             {
-                // Create a query from the filter expression
                 string queryString = GetQueryFromExpression(filterExpression);
                 return await QueryAsync(
                     q => q.QueryString(qs => qs.Query(queryString)),
@@ -316,27 +276,23 @@
             }
         }
 
-        // Helper method for FilterAsync
         private string GetQueryFromExpression(Expression<Func<TDocument, bool>> expression)
         {
-            // Simple implementation - ideally use a proper LINQ to Elasticsearch converter
+            // Converts by string replacement; only simple comparisons translate correctly.
             if (expression == null)
                 return "*";
             
             var expressionString = expression.ToString();
             
-            // Extract the condition part
             var arrowIndex = expressionString.IndexOf("=>");
             if (arrowIndex >= 0)
             {
                 expressionString = expressionString.Substring(arrowIndex + 2).Trim();
             }
             
-            // Replace parameter name
             var paramName = expression.Parameters[0].Name;
             expressionString = expressionString.Replace(paramName + ".", string.Empty);
             
-            // Convert common operators
             expressionString = expressionString
                 .Replace(" == ", ":")
                 .Replace(" != ", ":-")
@@ -354,9 +310,6 @@
             return expressionString;
         }
 
-        /// <summary>
-        /// Indexes a document
-        /// </summary>
         public virtual async Task<bool> IndexAsync(
             TDocument document,
             Refresh refresh = Refresh.WaitFor,
@@ -364,10 +317,8 @@
         {
             try
             {
-                // Set audit fields
                 document.LastModifiedDate = DateTime.UtcNow;
                 
-                // If it's a new document, set created date
                 if (string.IsNullOrEmpty(document.Id))
                 {
                     document.Id = Guid.NewGuid().ToString();
@@ -400,9 +351,6 @@
             }
         }
 
-        /// <summary>
-        /// Indexes multiple documents
-        /// </summary>
         public virtual async Task<bool> IndexManyAsync(
             IEnumerable<TDocument> documents,
             Refresh refresh = Refresh.WaitFor,
@@ -410,13 +358,11 @@
         {
             try
             {
-                // Set audit fields
                 var now = DateTime.UtcNow;
                 foreach (var document in documents)
                 {
                     document.LastModifiedDate = now;
                     
-                    // If it's a new document, set created date
                     if (string.IsNullOrEmpty(document.Id))
                     {
                         document.Id = Guid.NewGuid().ToString();
@@ -449,9 +395,6 @@
             }
         }
 
-        /// <summary>
-        /// Updates a document
-        /// </summary>
         public virtual async Task<bool> UpdateAsync(
             TDocument document,
             Refresh refresh = Refresh.WaitFor,
@@ -465,7 +408,6 @@
                     return false;
                 }
                 
-                // Set audit fields
                 document.LastModifiedDate = DateTime.UtcNow;
                 
                 var response = await _client.UpdateAsync<TDocument>(document.Id, u => u
@@ -494,9 +436,6 @@
             }
         }
 
-        /// <summary>
-        /// Updates a document partially using a script
-        /// </summary>
         public virtual async Task<bool> UpdatePartialAsync(
             string id,
             Func<ScriptDescriptor, IScript> scriptBuilder,
@@ -517,7 +456,6 @@
                     .Refresh(refresh), 
                     cancellationToken);
                 
-                // Update the last modified date in a separate request
                 if (response.IsValid)
                 {
                     await _client.UpdateAsync<TDocument>(id, u => u
@@ -549,9 +487,6 @@
             }
         }
 
-        /// <summary>
-        /// Deletes a document by ID
-        /// </summary>
         public virtual async Task<bool> DeleteAsync(
             string id,
             Refresh refresh = Refresh.WaitFor,
@@ -590,9 +525,6 @@
             }
         }
 
-        /// <summary>
-        /// Soft deletes a document by ID (sets IsActive to false)
-        /// </summary>
         public virtual async Task<bool> SoftDeleteAsync(
             string id,
             Refresh refresh = Refresh.WaitFor,
@@ -628,9 +560,6 @@
             }
         }
 
-        /// <summary>
-        /// Restores a soft-deleted document by ID (sets IsActive to true)
-        /// </summary>
         public virtual async Task<bool> RestoreAsync(
             string id,
             Refresh refresh = Refresh.WaitFor,
@@ -666,9 +595,6 @@
             }
         }
 
-        /// <summary>
-        /// Checks if an index exists
-        /// </summary>
         public virtual async Task<bool> IndexExistsAsync(CancellationToken cancellationToken = default)
         {
             try
@@ -683,23 +609,18 @@
             }
         }
 
-        /// <summary>
-        /// Creates an index if it doesn't exist
-        /// </summary>
         public virtual async Task<bool> CreateIndexAsync(
             Func<CreateIndexDescriptor, ICreateIndexRequest> mappingSelector = null,
             CancellationToken cancellationToken = default)
         {
             try
             {
-                // Check if index exists
                 var exists = await IndexExistsAsync(cancellationToken);
                 if (exists)
                 {
-                    return true; // Index already exists
+                    return true;
                 }
                 
-                // Create the index
                 var descriptor = new CreateIndexDescriptor(IndexName);
                 
                 if (mappingSelector != null)
@@ -731,16 +652,13 @@
             }
         }
 
-        /// <summary>
-        /// Deletes an index
-        /// </summary>
         public virtual async Task<bool> DeleteIndexAsync(CancellationToken cancellationToken = default)
         {
             try
             {
                 var response = await _client.Indices.DeleteAsync(IndexName, ct: cancellationToken);
                 
-                if (!response.IsValid && response.ServerError?.Status != 404) // Ignore 404 (index not found)
+                if (!response.IsValid && response.ServerError?.Status != 404)
                 {
                     _logger.LogError("Error deleting index {IndexName}: {Error}", 
                         IndexName, response.DebugInformation);
@@ -758,9 +676,6 @@
             }
         }
 
-        /// <summary>
-        /// Counts documents with optional filtering
-        /// </summary>
         public virtual async Task<long> CountAsync(
             Expression<Func<TDocument, bool>> filterExpression = null,
             bool includeInactive = false,
@@ -768,7 +683,6 @@
         {
             try
             {
-                // Use a request approach instead of descriptor to avoid type conversion issues
                 var countRequest = new CountRequest(IndexName);
                 
                 if (filterExpression != null)
@@ -811,9 +725,6 @@
             }
         }
 
-        /// <summary>
-        /// Executes an aggregation query
-        /// </summary>
         public virtual async Task<TAggregate> AggregateAsync<TAggregate>(
             Func<AggregationContainerDescriptor<TDocument>, IAggregationContainer> aggregationSelector,
             Expression<Func<TDocument, bool>> filterExpression = null,
@@ -824,7 +735,7 @@
             {
                 var searchDescriptor = new SearchDescriptor<TDocument>()
                     .Index(IndexName)
-                    .Size(0) // No documents, only aggregations
+                    .Size(0)
                     .Aggregations(aggregationSelector);
                 
                 if (filterExpression != null)

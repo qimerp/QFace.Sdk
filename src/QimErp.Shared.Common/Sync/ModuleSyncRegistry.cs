@@ -4,20 +4,12 @@ using QimErp.Shared.Common.TenantSetup;
 
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>
-/// Canonical registry for install wiring and runtime sync fan-out.
-/// Special cases (not gated by a single module key):
-/// <list type="bullet">
-/// <item><b>IAM</b> — <see cref="SyncType.Employee"/> subscriber with <c>RequiresModuleSelection=false</c>; invitation/password flags only.</item>
-/// <item><b>TenantBilling</b> — employee seat count; always runs when employee sync fires.</item>
-/// <item><b>Workflow</b> — <see cref="SyncType.Employee"/> actor sync when selected is handled in <c>EmployeeSyncWorkflow</c>; <see cref="SyncType.PersonErasure"/> fans out via this table.</item>
-/// </list>
-/// Cross-module business events (AP↔Inventory, AR↔Project) stay on dedicated per-contract workflows — not install fan-out.
-/// </summary>
 public static class ModuleSyncRegistry
 {
     public const string LoadTenantModulesQueue = "qimerp-platform-tenant-activity";
     public const string LoadTenantModulesActivityName = "LoadTenantModules";
+
+    private static readonly string[] GhanaOnly = ["GH"];
 
     private static readonly ModuleSyncDefinition[] Modules =
     [
@@ -33,7 +25,6 @@ public static class ModuleSyncRegistry
             SampleSeedStep: "SeedSampleLeave"),
         new("recruitment", ModuleKeys.Recruitment,
             ["SetupRecruitmentTenant", "InitialSetupRecruitment"],
-            EmployeeBackfillStep: "EnsureEmployeeInRecruitment",
             AdminDataBackfillStep: "EnsureAdminDataInRecruitment",
             SampleSeedStep: "SeedSampleRecruitment"),
         new("workflows", ModuleKeys.Workflow, ["InitialSetupWorkflow"], DisableStep: "DisableWorkflowModule", SampleSeedStep: "SeedSampleWorkflows"),
@@ -48,64 +39,61 @@ public static class ModuleSyncRegistry
             AdminDataBackfillStep: "EnsureAdminDataInBenefit"),
         new("surveys", ModuleKeys.Surveys,
             ["SetupSurveysTenant", "InitialSetupSurveys"],
-            EmployeeBackfillStep: "EnsureEmployeeInSurveys",
             AdminDataBackfillStep: "EnsureAdminDataInSurveys",
             SampleSeedStep: "SeedSampleSurveys"),
         new("employee-engagement", ModuleKeys.EmployeeEngagement,
             ["InitialSetupEmployeeEngagement"],
-            EmployeeBackfillStep: "EnsureEmployeeInEmployeeEngagement",
             AdminDataBackfillStep: "EnsureAdminDataInEmployeeEngagement",
             SampleSeedStep: "SeedSampleEmployeeEngagement"),
         new("learning", ModuleKeys.Learning,
             ["InitialSetupLearning"],
             EmployeeBackfillStep: "EnsureEmployeeInLearning"),
         new("talent", ModuleKeys.Talent,
-            ["InitialSetupTalent"],
-            EmployeeBackfillStep: "EnsureEmployeeInTalent"),
+            ["InitialSetupTalent"]),
         new("workforce-planning", ModuleKeys.WorkforcePlanning,
             ["InitialSetupWorkforcePlanning"],
-            EmployeeBackfillStep: "EnsureEmployeeInWorkforcePlanning",
             SampleSeedStep: "SeedSampleWorkforcePlanning"),
         new("core-accounting", ModuleKeys.CoreAccounting,
             ["SetupAccountingGlTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInCashManagement",
-            AdminDataBackfillStep: "EnsureAdminDataInAccounting"),
+            AdminDataBackfillStep: "EnsureAdminDataInAccounting",
+            SupportedCountryCodes: GhanaOnly),
         new("accounts-payable", ModuleKeys.AccountsPayable,
             ["SetupAccountingApTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("accounts-receivable", ModuleKeys.AccountsReceivable,
             ["SetupAccountingArTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("budget-planning", ModuleKeys.BudgetPlanning,
             ["SetupBudgetPlanningTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("cash-management", ModuleKeys.CashManagement,
             ["SetupCashManagementTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("inventory", ModuleKeys.Inventory, ["SetupOperationsInventoryTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInInventory",
+            AdminDataBackfillStep: "EnsureAdminDataInInventory",
             SampleSeedStep: "SeedSampleInventory"),
-        new("pos", ModuleKeys.POS, ["SetupPosTenant"], RequiresItemKey: "inventory", PrerequisiteItemKeys: ["inventory"], SampleSeedStep: "SeedSamplePos"),
+        new("pos", ModuleKeys.POS, ["SetupPosTenant"], RequiresItemKey: "inventory", PrerequisiteItemKeys: ["inventory"], SampleSeedStep: "SeedSamplePos",
+            SupportedCountryCodes: GhanaOnly),
         new("project", ModuleKeys.Project,
             ["SetupOperationsProjectTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInProject",
             AdminDataBackfillStep: "EnsureAdminDataInProject"),
 
-        // Attendance — catalog module stub so biometric-sync plugin can declare a prerequisite.
         new("attendance", ModuleKeys.Attendance, ["SetupAttendanceTenant"]),
         new("qim-ai", ModuleKeys.QimAI, []),
         new("reporting", ModuleKeys.Reporting, []),
 
-        // Plugins — narrower than a module install: flip on one capability inside an
-        // already-installed module, via the module's own idempotent Enable/Disable activity.
-        // ModuleKey is the OWNING module (used only to build the outgoing SelectedModules
-        // payload for the setup-step dispatch, harmless since it's already selected) — it is
-        // NOT used for Tenant.SelectedModules dual-write, which is skipped entirely for
-        // IsPlugin=true entries (see AppStoreModuleRegistry.ResolveModuleKey).
+        // Plugins: ModuleKey is the owning module and is never dual-written to Tenant.SelectedModules (IsPlugin=true).
         new(PluginKeys.SsnitFiling, ModuleKeys.Payroll,
             ["EnablePluginSsnitFiling"],
             RequiresItemKey: "payroll",
@@ -207,8 +195,6 @@ public static class ModuleSyncRegistry
         new("EnsureEmployeeInInventory", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInCashManagement", "qimerp-finance-cash-management-employee-sync"),
 
-        // Plugin enable/disable — dispatched to the owning module's existing setup queue,
-        // no new worker process.
         new("EnablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
         new("DisablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
         new("EnablePluginGhIpssExport", "qimerp-payroll-tenant-setup"),
@@ -271,6 +257,7 @@ public static class ModuleSyncRegistry
         new(SyncType.AdminData, ModuleKeys.Benefits, "qimerp-benefit-admin-sync", "Benefit"),
         new(SyncType.AdminData, ModuleKeys.Performance, "qimerp-performance-admin-sync", "Performance"),
         new(SyncType.AdminData, ModuleKeys.Project, "qimerp-operations-project-admin-sync", "Project"),
+        new(SyncType.AdminData, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
 
         new(SyncType.GlReference, ModuleKeys.Project, "qimerp-operations-project-gl-sync", "Project"),
         new(SyncType.GlReference, ModuleKeys.BudgetPlanning, "qimerp-finance-budget-planning-gl-sync", "BudgetPlanning"),
@@ -346,6 +333,16 @@ public static class ModuleSyncRegistry
 
     public static string? ResolveSampleSeedStep(string itemKey) =>
         TryGetModule(itemKey)?.SampleSeedStep;
+
+    public static bool IsCountrySupported(string itemKey, string? countryCode)
+    {
+        var supported = TryGetModule(itemKey)?.SupportedCountryCodes;
+        if (supported is null)
+            return true;
+
+        return !string.IsNullOrWhiteSpace(countryCode)
+            && supported.Contains(countryCode.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
 
     public static bool IsPlugin(string itemKey) =>
         TryGetModule(itemKey)?.IsPlugin ?? false;

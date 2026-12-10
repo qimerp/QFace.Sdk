@@ -1,38 +1,19 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Base class for all lookup/value reference tables.
-/// Provides common properties for configurable enum replacements.
-/// </summary>
 public abstract class LookupBase : GuidAuditableEntity
 {
-    /// <summary>
-    /// Unique code for the lookup value (e.g., "HOUSING", "TECHNICAL")
-    /// Must be unique within the lookup type and tenant.
-    /// </summary>
+    /// <summary>Must be unique within the lookup type and tenant.</summary>
     public string Code { get; private set; } = string.Empty;
 
-    /// <summary>
-    /// Display name of the lookup value (e.g., "Housing Allowance", "Technical")
-    /// </summary>
     public string Name { get; private set; } = string.Empty;
 
     public string? Description { get; private set; }
 
-    /// <summary>
-    /// Display order for sorting lookups in UI
-    /// </summary>
     public int DisplayOrder { get; private set; }
 
-    /// <summary>
-    /// Indicates if this is a system default value that cannot be deleted
-    /// </summary>
+    /// <summary>System default values cannot be deleted.</summary>
     public bool IsSystemDefault { get; private set; }
 
-    /// <summary>
-    /// Type identifier for the lookup (e.g., "AllowanceType", "CourseCategory")
-    /// Used to differentiate lookup types when using a shared table approach
-    /// </summary>
     public string LookupType { get; private set; } = string.Empty;
 
     protected LookupBase() { }
@@ -60,7 +41,6 @@ public abstract class LookupBase : GuidAuditableEntity
     protected static T CreateSystemDefault<T>(string code, string name, string lookupType, int displayOrder = 0)
         where T : LookupBase
     {
-        // Use reflection to create instance via protected parameterless constructor
         var lookup = (T)Activator.CreateInstance(typeof(T), BindingFlags.NonPublic | BindingFlags.Instance, null, null, null)!;
         lookup.Id = CreateId();
         lookup.Code = code.ToUpperInvariant();

@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Notifications-side child workflow that seeds demo notification templates,
-/// channel configurations, and historical delivery logs for the seeded tenant.
-/// Owned by qimerp-platform-notifications-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoNotificationsWorkflow")]
 public interface ISeedDemoNotificationsWorkflow
 {

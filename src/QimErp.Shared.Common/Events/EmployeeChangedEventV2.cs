@@ -1,14 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// DATA-11 / DATA-25 compliant employee change contract: envelope + Ids only.
-/// No names, emails, phones, national Ids, or other personal/display data.
-/// Consumers fetch current state from People (owner) via activity → internal API.
-/// </summary>
-/// <remarks>
-/// Breaking replacement for <see cref="EmployeeChangedEvent"/>. Publish alongside V1
-/// until all consumers migrate (DATA-11 additive/V2 rule at level S).
-/// </remarks>
+/// <summary>Ids-only employee change contract (DATA-11/25): never add personal or display data.</summary>
 public sealed class EmployeeChangedEventV2
 {
     public const string EventTypeName = "EmployeeChanged";
@@ -48,7 +40,6 @@ public sealed class EmployeeChangedEventV2
     public bool MustChangePassword { get; init; } = true;
     public bool IsSeed { get; init; }
 
-    /// <summary>Tenant installed modules — set by EmployeeSyncWorkflow before fan-out.</summary>
     public IReadOnlyList<string>? SelectedModules { get; set; }
 
     public static EmployeeChangedEventV2 Create(
