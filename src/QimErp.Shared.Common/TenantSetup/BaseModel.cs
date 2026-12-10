@@ -10,6 +10,7 @@ public static class BaseModel
         ModuleKeys.CoreHR,
         ModuleKeys.Leave,
         ModuleKeys.Reporting,
+        ModuleKeys.Workflow,
     ];
 
     public static readonly string[] AppStoreItemKeys =
@@ -17,6 +18,7 @@ public static class BaseModel
         "core-hr",
         "leave",
         "reporting",
+        "workflows",
     ];
 
     /// <summary>Non-billable surfaces always available when authenticated.</summary>

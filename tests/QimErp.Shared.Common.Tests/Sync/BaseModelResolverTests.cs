@@ -12,8 +12,7 @@ public class BaseModelResolverTests
     {
         var resolved = BaseModelResolver.Resolve([]);
 
-        resolved.Should().Contain(ModuleKeys.CoreHR);
-        resolved.Should().Contain(ModuleKeys.Leave);
+        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Workflow]);
     }
 
     [Fact]
@@ -24,8 +23,9 @@ public class BaseModelResolverTests
         resolved.Should().Contain(ModuleKeys.CoreHR);
         resolved.Should().Contain(ModuleKeys.Leave);
         resolved.Should().Contain(ModuleKeys.Reporting);
+        resolved.Should().Contain(ModuleKeys.Workflow);
         resolved.Should().NotContain("BaseModules");
-        resolved.Should().HaveCount(3);
+        resolved.Should().HaveCount(4);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class BaseModelResolverTests
     {
         var resolved = BaseModelResolver.ResolveExplicitFromCsv("BaseModules,POS");
 
-        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.POS]);
+        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Workflow, ModuleKeys.POS]);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class BaseModelResolverTests
     {
         var resolved = BaseModelResolver.Resolve([ModuleKeys.Attendance]);
 
-        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Attendance]);
+        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Workflow, ModuleKeys.Attendance]);
     }
 
     [Fact]
