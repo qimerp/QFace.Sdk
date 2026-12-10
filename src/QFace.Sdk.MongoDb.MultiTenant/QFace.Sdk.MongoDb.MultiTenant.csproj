@@ -4,6 +4,7 @@
         <TargetFramework>net6.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <PackageId>QFace.Sdk.MongoDb.MultiTenant</PackageId>
         <Version>1.0.1-standards.1</Version>
         <Authors>QFace</Authors>
         <Description>Multi-tenant extension for QFace MongoDB SDK</Description>
