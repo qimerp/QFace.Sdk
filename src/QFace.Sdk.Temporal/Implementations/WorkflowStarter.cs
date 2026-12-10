@@ -16,13 +16,23 @@ internal sealed class WorkflowStarter(
 {
     private readonly TemporalOptions _opts = options.Value;
 
+    public Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
+        string workflowId,
+        string taskQueue,
+        Expression<Func<TWorkflow, Task>> startExpression,
+        CancellationToken cancellationToken = default) =>
+        StartOrIgnoreAsync(workflowId, taskQueue, startExpression, new WorkflowStartLimits(), cancellationToken);
+
     public async Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
         string workflowId,
         string taskQueue,
         Expression<Func<TWorkflow, Task>> startExpression,
+        WorkflowStartLimits limits,
         CancellationToken cancellationToken = default)
     {
-        // DATA-10: deterministic workflow Id + UseExisting — safe to start twice.
+        ArgumentNullException.ThrowIfNull(limits);
+
+        // DATA-10: deterministic workflow Id + Fail policy — a duplicate start reports AlreadyRunning.
         // Callers pass the BASE queue name; the SDK appends Temporal:TaskQueueSuffix
         // so each environment routes to its own workers without coordination.
         var resolvedTaskQueue = _opts.WithTaskQueueSuffix(taskQueue);
@@ -33,11 +43,13 @@ internal sealed class WorkflowStarter(
                 startExpression,
                 new WorkflowOptions(workflowId, resolvedTaskQueue)
                 {
-                    IdConflictPolicy = WorkflowIdConflictPolicy.UseExisting
+                    IdConflictPolicy = WorkflowIdConflictPolicy.Fail,
+                    ExecutionTimeout = limits.ExecutionTimeout,
+                    RunTimeout = limits.RunTimeout
                 });
 
             logger.LogDebug(
-                "[WorkflowStarter] Started or reused workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
+                "[WorkflowStarter] Started workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
                 workflowId, handle.ResultRunId, resolvedTaskQueue);
 
             return new WorkflowStartResult

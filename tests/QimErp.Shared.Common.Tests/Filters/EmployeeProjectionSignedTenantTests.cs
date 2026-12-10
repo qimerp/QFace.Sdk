@@ -68,6 +68,68 @@ public sealed class EmployeeProjectionSignedTenantTests
         }
     }
 
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "?includeStatutory=true")]
+    public async Task Statutory_flag_is_sent_as_a_query_parameter_and_the_signature_still_covers_only_the_path(
+        bool includeStatutory, string expectedQuery)
+    {
+        const string key = "test-shared-key";
+        var clock = new InternalApiSignedTenantFilterTests.Clock(DateTimeOffset.UtcNow);
+        var options = Microsoft.Extensions.Options.Options.Create(new InternalApiOptions
+        {
+            ExpectedApiKey = key, StatutoryDataKey = "test-statutory-key"
+        });
+        var caller = new Mock<ICurrentUserService>(); caller.Setup(c => c.GetTenantId()).Returns("tenant-a");
+        var employeeId = Guid.NewGuid();
+        string? seenQuery = null;
+        string? verifiedTenant = null;
+        bool? statutoryVerified = null;
+        var sent = 0;
+        var handler = new Handler(async request =>
+        {
+            sent++;
+            seenQuery = request.RequestUri!.Query;
+            var http = new DefaultHttpContext();
+            http.Request.Method = request.Method.Method;
+            http.Request.Path = request.RequestUri.AbsolutePath;
+            http.Request.QueryString = new QueryString(request.RequestUri.Query);
+            foreach (var header in request.Headers) http.Request.Headers[header.Key] = header.Value.ToArray();
+            var statutory = new InternalApiStatutoryDataFilter(options, clock);
+            var result = await new InternalApiSignedTenantFilter(options, clock).InvokeAsync(
+                EndpointFilterInvocationContext.Create(http), context => statutory.InvokeAsync(context, _ =>
+                {
+                    verifiedTenant = http.GetVerifiedServiceTenant();
+                    statutoryVerified = http.HasVerifiedStatutoryDataAccess();
+                    return ValueTask.FromResult<object?>(Results.Ok());
+                }));
+            return new HttpResponseMessage(result is IStatusCodeHttpResult { StatusCode: { } status } ? (HttpStatusCode)status : HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new EmployeeSyncProjection { EmployeeId = employeeId, TenantId = "tenant-a" })
+            };
+        });
+        using var httpClient = new HttpClient(handler);
+        var factory = new Mock<IHttpClientFactory>(); factory.Setup(f => f.CreateClient(EmployeeSyncProjectionClient.HttpClientName)).Returns(httpClient);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["People:BaseUrl"] = "http://people.test" }).Build();
+        var client = new EmployeeSyncProjectionClient(factory.Object, configuration, options, caller.Object,
+            NullLogger<EmployeeSyncProjectionClient>.Instance, clock);
+
+        var projection = await client.GetAsync(employeeId, includeStatutory);
+
+        projection!.EmployeeId.Should().Be(employeeId);
+        seenQuery.Should().Be(expectedQuery);
+        verifiedTenant.Should().Be("tenant-a");
+        statutoryVerified.Should().Be(includeStatutory);
+        EmployeeSyncProjectionClient.IncludeStatutoryQueryParameter.Should().Be("includeStatutory");
+        var unkeyed = new EmployeeSyncProjectionClient(factory.Object, configuration,
+            Microsoft.Extensions.Options.Options.Create(new InternalApiOptions { ExpectedApiKey = key }), caller.Object,
+            NullLogger<EmployeeSyncProjectionClient>.Instance, clock);
+        if (includeStatutory)
+            await FluentActions.Awaiting(() => unkeyed.GetAsync(employeeId, includeStatutory))
+                .Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{InternalApiOptions.StatutoryDataKeyConfigKey}*");
+        sent.Should().Be(1);
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> handle) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => handle(request);

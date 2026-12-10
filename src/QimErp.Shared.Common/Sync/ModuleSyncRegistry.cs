@@ -19,6 +19,8 @@ public static class ModuleSyncRegistry
     public const string LoadTenantModulesQueue = "qimerp-platform-tenant-activity";
     public const string LoadTenantModulesActivityName = "LoadTenantModules";
 
+    private static readonly string[] GhanaOnly = ["GH"];
+
     private static readonly ModuleSyncDefinition[] Modules =
     [
         new("core-hr", ModuleKeys.CoreHR, [], SampleSeedStep: "SeedSampleCoreHr"),
@@ -33,7 +35,6 @@ public static class ModuleSyncRegistry
             SampleSeedStep: "SeedSampleLeave"),
         new("recruitment", ModuleKeys.Recruitment,
             ["SetupRecruitmentTenant", "InitialSetupRecruitment"],
-            EmployeeBackfillStep: "EnsureEmployeeInRecruitment",
             AdminDataBackfillStep: "EnsureAdminDataInRecruitment",
             SampleSeedStep: "SeedSampleRecruitment"),
         new("workflows", ModuleKeys.Workflow, ["InitialSetupWorkflow"], DisableStep: "DisableWorkflowModule", SampleSeedStep: "SeedSampleWorkflows"),
@@ -48,48 +49,51 @@ public static class ModuleSyncRegistry
             AdminDataBackfillStep: "EnsureAdminDataInBenefit"),
         new("surveys", ModuleKeys.Surveys,
             ["SetupSurveysTenant", "InitialSetupSurveys"],
-            EmployeeBackfillStep: "EnsureEmployeeInSurveys",
             AdminDataBackfillStep: "EnsureAdminDataInSurveys",
             SampleSeedStep: "SeedSampleSurveys"),
         new("employee-engagement", ModuleKeys.EmployeeEngagement,
             ["InitialSetupEmployeeEngagement"],
-            EmployeeBackfillStep: "EnsureEmployeeInEmployeeEngagement",
             AdminDataBackfillStep: "EnsureAdminDataInEmployeeEngagement",
             SampleSeedStep: "SeedSampleEmployeeEngagement"),
         new("learning", ModuleKeys.Learning,
             ["InitialSetupLearning"],
             EmployeeBackfillStep: "EnsureEmployeeInLearning"),
         new("talent", ModuleKeys.Talent,
-            ["InitialSetupTalent"],
-            EmployeeBackfillStep: "EnsureEmployeeInTalent"),
+            ["InitialSetupTalent"]),
         new("workforce-planning", ModuleKeys.WorkforcePlanning,
             ["InitialSetupWorkforcePlanning"],
-            EmployeeBackfillStep: "EnsureEmployeeInWorkforcePlanning",
             SampleSeedStep: "SeedSampleWorkforcePlanning"),
         new("core-accounting", ModuleKeys.CoreAccounting,
             ["SetupAccountingGlTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInCashManagement",
-            AdminDataBackfillStep: "EnsureAdminDataInAccounting"),
+            AdminDataBackfillStep: "EnsureAdminDataInAccounting",
+            SupportedCountryCodes: GhanaOnly),
         new("accounts-payable", ModuleKeys.AccountsPayable,
             ["SetupAccountingApTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("accounts-receivable", ModuleKeys.AccountsReceivable,
             ["SetupAccountingArTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("budget-planning", ModuleKeys.BudgetPlanning,
             ["SetupBudgetPlanningTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("cash-management", ModuleKeys.CashManagement,
             ["SetupCashManagementTenant"],
             RequiresItemKey: "core-accounting",
-            PrerequisiteItemKeys: ["core-accounting"]),
+            PrerequisiteItemKeys: ["core-accounting"],
+            SupportedCountryCodes: GhanaOnly),
         new("inventory", ModuleKeys.Inventory, ["SetupOperationsInventoryTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInInventory",
+            AdminDataBackfillStep: "EnsureAdminDataInInventory",
             SampleSeedStep: "SeedSampleInventory"),
-        new("pos", ModuleKeys.POS, ["SetupPosTenant"], RequiresItemKey: "inventory", PrerequisiteItemKeys: ["inventory"], SampleSeedStep: "SeedSamplePos"),
+        new("pos", ModuleKeys.POS, ["SetupPosTenant"], RequiresItemKey: "inventory", PrerequisiteItemKeys: ["inventory"], SampleSeedStep: "SeedSamplePos",
+            SupportedCountryCodes: GhanaOnly),
         new("project", ModuleKeys.Project,
             ["SetupOperationsProjectTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInProject",
@@ -271,6 +275,7 @@ public static class ModuleSyncRegistry
         new(SyncType.AdminData, ModuleKeys.Benefits, "qimerp-benefit-admin-sync", "Benefit"),
         new(SyncType.AdminData, ModuleKeys.Performance, "qimerp-performance-admin-sync", "Performance"),
         new(SyncType.AdminData, ModuleKeys.Project, "qimerp-operations-project-admin-sync", "Project"),
+        new(SyncType.AdminData, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
 
         new(SyncType.GlReference, ModuleKeys.Project, "qimerp-operations-project-gl-sync", "Project"),
         new(SyncType.GlReference, ModuleKeys.BudgetPlanning, "qimerp-finance-budget-planning-gl-sync", "BudgetPlanning"),
@@ -346,6 +351,16 @@ public static class ModuleSyncRegistry
 
     public static string? ResolveSampleSeedStep(string itemKey) =>
         TryGetModule(itemKey)?.SampleSeedStep;
+
+    public static bool IsCountrySupported(string itemKey, string? countryCode)
+    {
+        var supported = TryGetModule(itemKey)?.SupportedCountryCodes;
+        if (supported is null)
+            return true;
+
+        return !string.IsNullOrWhiteSpace(countryCode)
+            && supported.Contains(countryCode.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
 
     public static bool IsPlugin(string itemKey) =>
         TryGetModule(itemKey)?.IsPlugin ?? false;

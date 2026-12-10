@@ -26,4 +26,8 @@ public class AdminDataSyncRequest
 
     /// <summary>Tenant installed modules — loaded by orchestrator when not supplied by caller.</summary>
     public List<string>? SelectedModules { get; set; }
+
+    public long? Version { get; set; }
+    public Guid? CompanyId { get; set; }
+    public Guid? OrganizationalUnitId { get; set; }
 }

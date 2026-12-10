@@ -19,19 +19,32 @@ public sealed class EmployeeSyncProjectionClient(
 {
     public const string HttpClientName = nameof(EmployeeSyncProjectionClient);
 
+    /// <summary>SSNIT and TIN are filled only when this query parameter is "true"; only Payroll may send it.</summary>
+    public const string IncludeStatutoryQueryParameter = "includeStatutory";
+    internal const string IncludeStatutoryFlag = IncludeStatutoryQueryParameter + "=true";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
     public Task<EmployeeSyncProjection?> GetAsync(Guid employeeId, CancellationToken cancellationToken = default)
-        => GetProjectionAsync(employeeId, "sync-projection", cancellationToken);
+        => GetAsync(employeeId, includeStatutory: false, cancellationToken);
+
+    public Task<EmployeeSyncProjection?> GetAsync(Guid employeeId, bool includeStatutory, CancellationToken cancellationToken = default)
+        => GetProjectionAsync(employeeId, "sync-projection", includeStatutory, cancellationToken);
 
     public async Task<string?> GetDeletionEmailAsync(Guid employeeId, CancellationToken cancellationToken = default)
-        => (await GetProjectionAsync(employeeId, "deletion-identity", cancellationToken))?.Email;
+        => (await GetProjectionAsync(employeeId, "deletion-identity", includeStatutory: false, cancellationToken))?.Email;
 
-    private async Task<EmployeeSyncProjection?> GetProjectionAsync(Guid employeeId, string resource, CancellationToken cancellationToken)
+    private async Task<EmployeeSyncProjection?> GetProjectionAsync(Guid employeeId, string resource, bool includeStatutory,
+        CancellationToken cancellationToken)
     {
+        var statutoryKey = internalApiOptions.Value.StatutoryDataKey;
+        if (includeStatutory && string.IsNullOrEmpty(statutoryKey))
+            throw new InvalidOperationException(
+                $"{InternalApiOptions.StatutoryDataKeyConfigKey} is not configured; SSNIT and TIN cannot be requested.");
+
         var baseUrl = configuration["People:BaseUrl"];
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
@@ -57,12 +70,16 @@ public sealed class EmployeeSyncProjectionClient(
         var tenant = tenantId.Trim();
         var path = $"/internal/employees/{employeeId:D}/{resource}";
         var timestamp = timeProvider.GetUtcNow();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), path.TrimStart('/')));
+        var query = includeStatutory ? "?" + IncludeStatutoryFlag : string.Empty;
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(baseUrl.TrimEnd('/') + "/"), path.TrimStart('/') + query));
         request.Headers.Add("X-Internal-Api-Key", apiKey);
         request.Headers.Add(InternalServiceSignature.TenantHeader, tenant);
         request.Headers.Add(InternalServiceSignature.TimestampHeader, timestamp.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
         request.Headers.Add(InternalServiceSignature.SignatureHeader,
             InternalServiceSignature.Sign(apiKey, tenant, request.Method.Method, path, timestamp));
+        if (includeStatutory)
+            request.Headers.Add(InternalServiceSignature.StatutorySignatureHeader,
+                InternalServiceSignature.SignStatutory(statutoryKey, tenant, request.Method.Method, path, timestamp));
         using var response = await client.SendAsync(request, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
