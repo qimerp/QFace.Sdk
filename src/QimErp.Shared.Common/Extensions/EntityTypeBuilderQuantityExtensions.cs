@@ -30,11 +30,9 @@ public static class EntityTypeBuilderQuantityExtensions
         {
             quantity.Property(q => q.Amount)
                 .IsRequired()
-                .HasPrecision(18, 4)
                 .HasColumnName(columnNamePrefix);
 
             quantity.Property(q => q.UnitOfMeasure)
-                .HasMaxLength(20)
                 .HasColumnName($"{columnNamePrefix}UnitOfMeasure");
         });
 #pragma warning restore CS8620

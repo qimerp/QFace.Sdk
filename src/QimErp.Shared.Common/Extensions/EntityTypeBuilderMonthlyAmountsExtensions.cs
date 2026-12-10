@@ -31,21 +31,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             {
                 janMoney.Property(m => m.Amount)
                     .IsRequired()
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}January");
 
                 janMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}JanuaryCurrencyCode");
 
                 janMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}JanuaryExchangeRate");
 
                 janMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}JanuaryBaseCurrencyAmount");
             });
 
@@ -53,21 +48,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.February, febMoney =>
             {
                 febMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}February");
 
                 febMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}FebruaryCurrencyCode");
 
                 febMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}FebruaryExchangeRate");
 
                 febMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}FebruaryBaseCurrencyAmount");
             });
 
@@ -75,21 +65,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.March, marMoney =>
             {
                 marMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}March");
 
                 marMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}MarchCurrencyCode");
 
                 marMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}MarchExchangeRate");
 
                 marMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}MarchBaseCurrencyAmount");
             });
 
@@ -97,21 +82,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.April, aprMoney =>
             {
                 aprMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}April");
 
                 aprMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}AprilCurrencyCode");
 
                 aprMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}AprilExchangeRate");
 
                 aprMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}AprilBaseCurrencyAmount");
             });
 
@@ -119,21 +99,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.May, mayMoney =>
             {
                 mayMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}May");
 
                 mayMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}MayCurrencyCode");
 
                 mayMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}MayExchangeRate");
 
                 mayMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}MayBaseCurrencyAmount");
             });
 
@@ -141,21 +116,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.June, junMoney =>
             {
                 junMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}June");
 
                 junMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}JuneCurrencyCode");
 
                 junMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}JuneExchangeRate");
 
                 junMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}JuneBaseCurrencyAmount");
             });
 
@@ -163,21 +133,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.July, julMoney =>
             {
                 julMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}July");
 
                 julMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}JulyCurrencyCode");
 
                 julMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}JulyExchangeRate");
 
                 julMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}JulyBaseCurrencyAmount");
             });
 
@@ -185,21 +150,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.August, augMoney =>
             {
                 augMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}August");
 
                 augMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}AugustCurrencyCode");
 
                 augMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}AugustExchangeRate");
 
                 augMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}AugustBaseCurrencyAmount");
             });
 
@@ -207,21 +167,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.September, sepMoney =>
             {
                 sepMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}September");
 
                 sepMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}SeptemberCurrencyCode");
 
                 sepMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}SeptemberExchangeRate");
 
                 sepMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}SeptemberBaseCurrencyAmount");
             });
 
@@ -229,21 +184,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.October, octMoney =>
             {
                 octMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}October");
 
                 octMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}OctoberCurrencyCode");
 
                 octMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}OctoberExchangeRate");
 
                 octMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}OctoberBaseCurrencyAmount");
             });
 
@@ -251,21 +201,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.November, novMoney =>
             {
                 novMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}November");
 
                 novMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}NovemberCurrencyCode");
 
                 novMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}NovemberExchangeRate");
 
                 novMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}NovemberBaseCurrencyAmount");
             });
 
@@ -273,21 +218,16 @@ public static class EntityTypeBuilderMonthlyAmountsExtensions
             monthly.OwnsOne(m => m.December, decMoney =>
             {
                 decMoney.Property(m => m.Amount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}December");
 
                 decMoney.Property(m => m.CurrencyCode)
-                    .HasMaxLength(10)
-                    .HasDefaultValue("GHS")
                     .HasColumnName($"{columnNamePrefix}DecemberCurrencyCode");
 
                 decMoney.Property(m => m.ExchangeRate)
-                    .HasPrecision(18, 6)
                     .HasDefaultValue(1.0m)
                     .HasColumnName($"{columnNamePrefix}DecemberExchangeRate");
 
                 decMoney.Property(m => m.BaseCurrencyAmount)
-                    .HasPrecision(18, 2)
                     .HasColumnName($"{columnNamePrefix}DecemberBaseCurrencyAmount");
             });
         });

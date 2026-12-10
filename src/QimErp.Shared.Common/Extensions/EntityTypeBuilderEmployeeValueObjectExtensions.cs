@@ -23,21 +23,17 @@ public static class EntityTypeBuilderEmployeeValueObjectExtensions
 
         employee.Property(p => p.Name)
             .HasColumnName($"{columnNamePrefix}Name")
-            .HasMaxLength(200)
             .IsRequired();
 
         employee.Property(p => p.Code)
             .HasColumnName($"{columnNamePrefix}Code")
-            .HasMaxLength(50)
             .IsRequired();
 
         employee.Property(p => p.Email)
-            .HasColumnName($"{columnNamePrefix}Email")
-            .HasMaxLength(255);
+            .HasColumnName($"{columnNamePrefix}Email");
 
         employee.Property(p => p.Picture)
-            .HasColumnName($"{columnNamePrefix}ProfilePicture")
-            .HasMaxLength(500);
+            .HasColumnName($"{columnNamePrefix}ProfilePicture");
 
         employee.Property(p => p.JobTitle).HasColumnName($"{columnNamePrefix}JobTitle");
         employee.Property(p => p.JobTitleCode).HasColumnName($"{columnNamePrefix}JobTitleCode");

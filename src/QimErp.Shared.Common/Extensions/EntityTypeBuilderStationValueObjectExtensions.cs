@@ -34,12 +34,10 @@ public static class EntityTypeBuilderStationValueObjectExtensions
                 .IsRequired();
 
             station.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             station.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) station.HasIndex(p => p.Id);
@@ -77,12 +75,10 @@ public static class EntityTypeBuilderStationValueObjectExtensions
                 .IsRequired();
             
             station.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
             
             station.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) station.HasIndex(p => p.Id);

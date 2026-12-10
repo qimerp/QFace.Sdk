@@ -35,17 +35,14 @@ public static class EntityTypeBuilderCostCenterValueObjectExtensions
 
             costCenter.Property(p => p.Code)
                 .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50)
                 .IsRequired();
 
             costCenter.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             costCenter.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) costCenter.HasIndex(p => p.Id);
         });
@@ -88,17 +85,14 @@ public static class EntityTypeBuilderCostCenterValueObjectExtensions
 
             costCenter.Property(p => p.Code)
                 .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50)
                 .IsRequired();
 
             costCenter.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             costCenter.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) costCenter.HasIndex(p => p.Id);
         });

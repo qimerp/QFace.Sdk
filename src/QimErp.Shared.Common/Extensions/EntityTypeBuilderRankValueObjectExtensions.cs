@@ -23,12 +23,10 @@ public static class EntityTypeBuilderRankValueObjectExtensions
                 .IsRequired();
 
             rank.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             rank.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) rank.HasIndex(p => p.Id);
@@ -55,12 +53,10 @@ public static class EntityTypeBuilderRankValueObjectExtensions
                 .IsRequired();
 
             rank.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             rank.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) rank.HasIndex(p => p.Id);

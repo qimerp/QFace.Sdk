@@ -33,17 +33,14 @@ public static class EntityTypeBuilderJobTitleValueObjectExtensions
                 .IsRequired();
 
             jobTitle.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             jobTitle.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             jobTitle.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) jobTitle.HasIndex(p => p.Id);
         });
@@ -79,17 +76,14 @@ public static class EntityTypeBuilderJobTitleValueObjectExtensions
                 .IsRequired();
             
             jobTitle.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
             
             jobTitle.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
             
             jobTitle.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) jobTitle.HasIndex(p => p.Id);
         });

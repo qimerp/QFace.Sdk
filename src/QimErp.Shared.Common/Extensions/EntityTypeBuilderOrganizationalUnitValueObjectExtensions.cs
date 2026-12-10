@@ -34,17 +34,14 @@ public static class EntityTypeBuilderOrganizationalUnitValueObjectExtensions
                 .IsRequired();
 
             orgUnit.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             orgUnit.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             orgUnit.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) orgUnit.HasIndex(p => p.Id);
         });
@@ -85,17 +82,14 @@ public static class EntityTypeBuilderOrganizationalUnitValueObjectExtensions
                 .IsRequired();
 
             orgUnit.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             orgUnit.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             orgUnit.Property(p => p.Description)
-                .HasColumnName($"{columnNamePrefix}Description")
-                .HasMaxLength(500);
+                .HasColumnName($"{columnNamePrefix}Description");
 
             if (includeIndex) orgUnit.HasIndex(p => p.Id);
         });

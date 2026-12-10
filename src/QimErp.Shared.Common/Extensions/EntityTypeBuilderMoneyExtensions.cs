@@ -30,31 +30,24 @@ public static class EntityTypeBuilderMoneyExtensions
         {
             money.Property(m => m.Amount)
                 .IsRequired()
-                .HasPrecision(18, 2)
                 .HasColumnName(columnNamePrefix);
 
             money.Property(m => m.CurrencyCode)
                 .IsRequired()
-                .HasMaxLength(10)
-                .HasDefaultValue("GHS")
                 .HasColumnName($"{columnNamePrefix}CurrencyCode");
 
             money.Property(m => m.ExchangeRate)
                 .IsRequired()
-                .HasPrecision(18, 6)
                 .HasDefaultValue(1.0m)
                 .HasColumnName($"{columnNamePrefix}ExchangeRate");
 
             money.Property(m => m.BaseCurrencyAmount)
-                .HasPrecision(18, 2)
                 .HasColumnName($"{columnNamePrefix}BaseCurrencyAmount");
 
             money.Property(m => m.BuyRate)
-                .HasPrecision(19, 12)
                 .HasColumnName($"{columnNamePrefix}BuyRate");
 
             money.Property(m => m.SellRate)
-                .HasPrecision(19, 12)
                 .HasColumnName($"{columnNamePrefix}SellRate");
         });
 #pragma warning restore CS8620
@@ -91,31 +84,24 @@ public static class EntityTypeBuilderMoneyExtensions
         {
             money.Property(m => m.Amount)
                 .IsRequired()
-                .HasPrecision(18, 2)
                 .HasColumnName(columnNamePrefix);
 
             money.Property(m => m.CurrencyCode)
                 .IsRequired()
-                .HasMaxLength(10)
-                .HasDefaultValue("GHS")
                 .HasColumnName($"{columnNamePrefix}CurrencyCode");
 
             money.Property(m => m.ExchangeRate)
                 .IsRequired()
-                .HasPrecision(18, 6)
                 .HasDefaultValue(1.0m)
                 .HasColumnName($"{columnNamePrefix}ExchangeRate");
 
             money.Property(m => m.BaseCurrencyAmount)
-                .HasPrecision(18, 2)
                 .HasColumnName($"{columnNamePrefix}BaseCurrencyAmount");
 
             money.Property(m => m.BuyRate)
-                .HasPrecision(19, 12)
                 .HasColumnName($"{columnNamePrefix}BuyRate");
 
             money.Property(m => m.SellRate)
-                .HasPrecision(19, 12)
                 .HasColumnName($"{columnNamePrefix}SellRate");
         });
 

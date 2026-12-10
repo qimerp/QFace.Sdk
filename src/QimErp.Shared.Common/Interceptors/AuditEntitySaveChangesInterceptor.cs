@@ -256,6 +256,7 @@ public class AuditEntitySaveChangesInterceptor(
     {
         StampOutboxOrigin(context);
         GuardTenantOwnedRowsAreNotGlobal(context);
+        GuardMoneyHasCurrency(context);
         SetTenantIdOnEntities(context);
         SetCompanyIdOnEntities(context);
         GuardCrossCompanyWrites(context);
@@ -337,6 +338,19 @@ public class AuditEntitySaveChangesInterceptor(
         }
 
         return Guid.CreateVersion7();
+    }
+
+    private static void GuardMoneyHasCurrency(DbContext context)
+    {
+        foreach (var entry in context.ChangeTracker.Entries<Money>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified
+                && string.IsNullOrWhiteSpace(entry.Entity.CurrencyCode))
+            {
+                throw new InvalidOperationException(
+                    $"SaveChanges aborted: a {entry.Metadata.DisplayName()} amount has no currency.");
+            }
+        }
     }
 
     private static void GuardTenantOwnedRowsAreNotGlobal(DbContext context)

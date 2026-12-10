@@ -35,12 +35,10 @@ public static class EntityTypeBuilderChartOfAccountValueObjectExtensions
 
             account.Property(p => p.Code)
                 .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50)
                 .IsRequired();
 
             account.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             account.Property(p => p.AccountType)
@@ -60,8 +58,7 @@ public static class EntityTypeBuilderChartOfAccountValueObjectExtensions
                 .IsRequired();
 
             account.Property(p => p.AccountCategoryName)
-                .HasColumnName($"{columnNamePrefix}CategoryName")
-                .HasMaxLength(200);
+                .HasColumnName($"{columnNamePrefix}CategoryName");
 
             if (includeIndex) account.HasIndex(p => p.Id);
         });
@@ -104,12 +101,10 @@ public static class EntityTypeBuilderChartOfAccountValueObjectExtensions
 
             account.Property(p => p.Code)
                 .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50)
                 .IsRequired();
 
             account.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             account.Property(p => p.AccountType)
@@ -129,8 +124,7 @@ public static class EntityTypeBuilderChartOfAccountValueObjectExtensions
                 .IsRequired();
 
             account.Property(p => p.AccountCategoryName)
-                .HasColumnName($"{columnNamePrefix}CategoryName")
-                .HasMaxLength(200);
+                .HasColumnName($"{columnNamePrefix}CategoryName");
 
             if (includeIndex) account.HasIndex(p => p.Id);
         });
