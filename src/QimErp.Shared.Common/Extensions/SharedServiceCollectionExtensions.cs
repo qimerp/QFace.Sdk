@@ -545,7 +545,6 @@ public static class SharedServiceCollectionExtensions
         JwtSettings jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>() ?? throw new InvalidOperationException("JWT settings not found.");
         var accessTokenAuthority = AccessTokenAuthority.Configure(services, configuration);
 
-        // ✅ Configure Authentication (JWT Bearer)
         services
             .AddAuthorization(options =>
             {
@@ -590,27 +589,6 @@ public static class SharedServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>());
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
-        // ✅ Apply Global Authorization Policy
-        // services.AddAuthorization(options =>
-        // {
-        //     options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        //         .RequireAuthenticatedUser()
-        //         .Build();
-        //     
-        //     // 🔹 Allow `/scalar/*` endpoints to be accessed without authentication
-        //     options.AddPolicy("AllowScalar", policy =>
-        //     {
-        //         policy.RequireAssertion(context =>
-        //         {
-        //             if (context.Resource is HttpContext httpContext)
-        //             {
-        //                 return httpContext.Request.Path.StartsWithSegments("/scalar");
-        //             }
-        //             return false;
-        //         });
-        //     });
-        // });
-
         services.AddHttpContextAccessor();
         // Register UserContextService as the concrete type first so both interfaces resolve to the same instance.
         services.AddScoped<UserContextService>();
@@ -643,75 +621,22 @@ public static class SharedServiceCollectionExtensions
 
     private static void ApplyDatabaseMigrations<TContext>(IServiceScope scope) where TContext : DbContext
     {
-        TContext dbContext = scope.ServiceProvider.GetRequiredService<TContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(TContext));
         try
         {
-            // Ensure database exists and apply all migrations
             dbContext.Database.Migrate();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsDatabaseAlreadyExists(ex))
         {
-            // 42P04 = database already exists (Postgres error code).
-            // This is a benign race condition: on the very first container boot the DB
-            // may not yet exist when Migrate() checks, but by the time CREATE DATABASE
-            // executes another process has already created it.  The DB is usable — skip
-            // the creation step and apply only pending migrations on the next restart.
-            var isDbAlreadyExists = ex.Message.Contains("42P04")
-                || (ex.InnerException?.Message?.Contains("42P04") ?? false);
-
-            if (isDbAlreadyExists)
-            {
-                logger.LogInformation("Database already exists, skipping database creation");
-                try
-                {
-                    var pending = dbContext.Database.GetPendingMigrations().ToList();
-                    if (pending.Count > 0)
-                    {
-                        Console.WriteLine($"[Migration] Applying {pending.Count} pending migration(s)...");
-                        dbContext.Database.Migrate();
-                    }
-                    else
-                    {
-                        Console.WriteLine("[Migration] No pending migrations.");
-                    }
-                }
-                catch (Exception innerEx)
-                {
-                    Console.WriteLine($"[Migration] Pending migration apply failed: {innerEx.Message}");
-                    // Non-fatal on second attempt — let the app start; schema should already be current.
-                }
-                return;
-            }
-
-            Console.WriteLine($"Migration failed: {ex.Message}");
-            throw;
+            logger.LogInformation("Database was created concurrently; applying pending migrations");
+            dbContext.Database.Migrate();
         }
     }
 
-
-    public static void ApplyMigrations<TDbContext>(this IServiceProvider serviceProvider) where TDbContext : DbContext
-    {
-        using IServiceScope scope = serviceProvider.CreateScope();
-        TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
-
-        try
-        {
-            // Check if there are pending migrations
-            if (dbContext.Database.GetPendingMigrations().Any())
-            {
-                // Apply migrations with error handling
-                dbContext.Database.Migrate();
-            }
-        }
-        catch (Exception ex)
-        {
-            //  Log the error and try to create database from scratch
-            Console.WriteLine($"Migration failed: {ex.Message}");
-            Console.WriteLine("Attempting to recreate database...");
-
-        }
-    }
+    private static bool IsDatabaseAlreadyExists(Exception ex) =>
+        ex is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.DuplicateDatabase }
+        || ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.DuplicateDatabase };
 
     public static async Task SeedDatabaseAsync<TContext>(
         this IApplicationBuilder app, Func<TContext, Task> seedFunc) where TContext : DbContext

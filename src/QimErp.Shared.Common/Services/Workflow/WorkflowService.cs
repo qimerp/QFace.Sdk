@@ -149,47 +149,6 @@ public class WorkflowService(
         return Task.CompletedTask;
     }
 
-
-    public Task UpdateWorkflowStateAsync(Guid workflowHistoryId, string newState, string? comments = null)
-    {
-        try
-        {
-            string currentUser = currentUserService?.GetUserId() ?? _systemOptions.DefaultUserId;
-
-            // TODO: Update workflow history in database
-            // TODO: Log activity
-
-            logger.LogInformation("Updated workflow {WorkflowHistoryId} to state {NewState}",
-                workflowHistoryId, newState);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error updating workflow state for {WorkflowHistoryId}", workflowHistoryId);
-            throw;
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public Task CompleteWorkflowAsync(Guid workflowHistoryId, WorkflowStatus finalStatus, string completedByEmail, string? completedByEmployeeId = null, string? completedByName = null, string? comments = null)
-    {
-        try
-        {
-            // TODO: Update workflow history in database
-            // TODO: Log completion activity
-
-            logger.LogInformation("Completed workflow {WorkflowHistoryId} with status {FinalStatus} by {CompletedByEmployeeId}",
-                workflowHistoryId, finalStatus, completedByEmployeeId ?? "unknown");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error completing workflow {WorkflowHistoryId}", workflowHistoryId);
-            throw;
-        }
-
-        return Task.CompletedTask;
-    }
-
     private string ResolveTenantId(IWorkflowEnabled entity)
     {
         var tenantId = currentUserService?.GetTenantId();

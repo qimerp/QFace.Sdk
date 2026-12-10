@@ -37,8 +37,6 @@ public interface IWorkflowService
 {
     Task<bool> ShouldTriggerWorkflow(IWorkflowEnabled entity, string operation, string? module = null);
     Task InitiateWorkflowAsync(IWorkflowEnabled entity, string operation, WorkflowDefinition? workflowDefinition = null);
-    Task UpdateWorkflowStateAsync(Guid workflowHistoryId, string newState, string? comments = null);
-    Task CompleteWorkflowAsync(Guid workflowHistoryId, WorkflowStatus finalStatus, string completedByEmail, string? completedByEmployeeId = null, string? completedByName = null, string? comments = null);
 }
 
 
