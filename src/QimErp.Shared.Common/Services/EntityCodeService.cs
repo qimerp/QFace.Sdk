@@ -728,6 +728,11 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
     {
         if (string.IsNullOrWhiteSpace(tenantId))
             throw new ArgumentException("TenantId is required.", nameof(tenantId));
+
+        var ambientTenantId = new TenantContext().TenantId;
+        if (!string.IsNullOrWhiteSpace(ambientTenantId)
+            && !string.Equals(ambientTenantId, tenantId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("TenantId does not match the current tenant.");
     }
 
     private static long? ExtractNumericSuffix(string code)

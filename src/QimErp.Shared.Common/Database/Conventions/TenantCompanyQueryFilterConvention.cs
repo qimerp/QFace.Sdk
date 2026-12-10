@@ -82,6 +82,10 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
             return (LambdaExpression)builder.MakeGenericMethod(entityType.ClrType).Invoke(null, [context])!;
         }
 
+        if (!ReferencesTenant(existing, entityType.ClrType))
+            throw new InvalidOperationException(
+                $"The query filter on {entityType.ClrType.Name} replaces the tenant filter but never compares a TenantId to the current tenant.");
+
         // A filter that already references CompanyId owns its own company scoping — do not AND the generic clause on.
         if (tenantWide || ReferencesCompanyId(existing))
             return existing;
@@ -194,6 +198,13 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
         ((IMutableEntityType)entityType).SetQueryFilter(filter);
     }
 
+    private static bool ReferencesTenant(LambdaExpression filter, Type entityClrType)
+    {
+        var detector = new TenantIdDetector(entityClrType);
+        detector.Visit(filter.Body);
+        return detector.Found;
+    }
+
     private static bool ReferencesCompanyId(LambdaExpression filter)
     {
         var detector = new CompanyIdDetector();
@@ -287,6 +298,23 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
             if (node.Member.Name == nameof(AuditableEntity.CompanyId)
                 && node.Member.DeclaringType is not null
                 && typeof(AuditableEntity).IsAssignableFrom(node.Member.DeclaringType))
+            {
+                Found = true;
+            }
+
+            return base.VisitMember(node);
+        }
+    }
+
+    private sealed class TenantIdDetector(Type entityClrType) : ExpressionVisitor
+    {
+        public bool Found { get; private set; }
+
+        protected override Expression VisitMember(MemberExpression node)
+        {
+            if (node.Member.Name.EndsWith("TenantId", StringComparison.Ordinal)
+                && node.Member.DeclaringType is not null
+                && node.Member.DeclaringType.IsAssignableFrom(entityClrType))
             {
                 Found = true;
             }
