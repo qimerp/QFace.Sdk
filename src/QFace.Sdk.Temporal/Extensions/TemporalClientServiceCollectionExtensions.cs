@@ -111,7 +111,7 @@ public static class TemporalClientServiceCollectionExtensions
             ?? (!string.IsNullOrEmpty(apiKey) || !TemporalNaming.IsLocalAddress(address));
 
         logger.LogInformation(
-            "[QFace.Sdk.Temporal] Connecting. Address={Address}, Namespace={Namespace}, TLS={UseTls}, ApiKey={HasApiKey}",
+            "Connecting. Address={Address}, Namespace={Namespace}, TLS={UseTls}, ApiKey={HasApiKey}",
             address, @namespace, useTls, !string.IsNullOrEmpty(apiKey));
 
         var connectOptions = new TemporalClientConnectOptions

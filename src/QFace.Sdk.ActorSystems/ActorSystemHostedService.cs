@@ -29,11 +29,11 @@ public class ActorSystemHostedService : IHostedService
     /// </summary>
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("[ActorSystem] Starting actor system '{ActorSystemName}'", _actorSystem.Name);
+        _logger.LogInformation("Starting actor system '{ActorSystemName}'", _actorSystem.Name);
         
         _appLifetime.ApplicationStopping.Register(() =>
         {
-            _logger.LogInformation("[ActorSystem] Application stopping, initiating actor system shutdown");
+            _logger.LogInformation("Application stopping, initiating actor system shutdown");
         });
         
         return Task.CompletedTask;
@@ -44,7 +44,7 @@ public class ActorSystemHostedService : IHostedService
     /// </summary>
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("[ActorSystem] Stopping actor system '{ActorSystemName}'", _actorSystem.Name);
+        _logger.LogInformation("Stopping actor system '{ActorSystemName}'", _actorSystem.Name);
         
         try
         {
@@ -56,7 +56,7 @@ public class ActorSystemHostedService : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[ActorSystem] Error stopping actor system");
+            _logger.LogError(ex, "Error stopping actor system");
             return Task.CompletedTask;
         }
     }

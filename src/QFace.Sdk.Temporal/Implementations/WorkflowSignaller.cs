@@ -21,7 +21,7 @@ internal sealed class WorkflowSignaller(
             await handle.SignalAsync(signalName, [payload]);
 
             logger.LogDebug(
-                "[WorkflowSignaller] Signal sent. WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Signal sent. WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult { Success = true };
@@ -29,7 +29,7 @@ internal sealed class WorkflowSignaller(
         catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
         {
             logger.LogWarning(
-                "[WorkflowSignaller] Workflow not found for signal. WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Workflow not found for signal. WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult
@@ -42,7 +42,7 @@ internal sealed class WorkflowSignaller(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowSignaller] Failed to send signal. WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Failed to send signal. WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult
@@ -64,7 +64,7 @@ internal sealed class WorkflowSignaller(
             await handle.SignalAsync(signalName, Array.Empty<object?>());
 
             logger.LogDebug(
-                "[WorkflowSignaller] Signal sent (no payload). WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Signal sent (no payload). WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult { Success = true };
@@ -72,7 +72,7 @@ internal sealed class WorkflowSignaller(
         catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
         {
             logger.LogWarning(
-                "[WorkflowSignaller] Workflow not found. WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Workflow not found. WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult
@@ -85,7 +85,7 @@ internal sealed class WorkflowSignaller(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowSignaller] Failed to send signal. WorkflowId={WorkflowId}, Signal={SignalName}",
+                "Failed to send signal. WorkflowId={WorkflowId}, Signal={SignalName}",
                 workflowId, signalName);
 
             return new WorkflowSignalResult

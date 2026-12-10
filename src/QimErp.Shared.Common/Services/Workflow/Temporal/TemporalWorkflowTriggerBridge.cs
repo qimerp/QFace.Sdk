@@ -26,7 +26,7 @@ public sealed class TemporalWorkflowTriggerBridge(
         {
             // StartAsync caught an exception and returned a failure result.
             logger.LogError(
-                "[TemporalWorkflowTriggerBridge] Failed to start workflow. " +
+                "Failed to start workflow. " +
                 "EntityType={EntityType}, EntityId={EntityId}, Error={Error}.",
                 message.EntityType, message.EntityId, result.ErrorMessage);
 
@@ -34,7 +34,7 @@ public sealed class TemporalWorkflowTriggerBridge(
         }
 
         logger.LogInformation(
-            "[TemporalWorkflowTriggerBridge] Temporal workflow {Status}. " +
+            "Temporal workflow {Status}. " +
             "WorkflowId={WorkflowId}, EntityType={EntityType}, EntityId={EntityId}",
             result.AlreadyRunning ? "already running (skipped)" : "started",
             result.WorkflowId, message.EntityType, message.EntityId);

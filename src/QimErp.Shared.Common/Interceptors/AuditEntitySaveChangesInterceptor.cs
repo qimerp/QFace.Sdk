@@ -948,13 +948,13 @@ public class AuditEntitySaveChangesInterceptor(
             if (entry.State == EntityState.Added)
             {
                 oldStatus = WorkflowStatus.NotStarted;
-                logger.LogDebug("[CaptureWorkflowEvents] Entity {EntityType} {EntityId} is Added. Assuming oldStatus=NotStarted (default for new entities)",
+                logger.LogDebug("Entity {EntityType} {EntityId} is Added. Assuming oldStatus=NotStarted (default for new entities)",
                     entity.EntityType, GetEntityId(entity));
             }
             else if (originalValue == null)
             {
                 oldStatus = WorkflowStatus.NotStarted;
-                logger.LogWarning("[CaptureWorkflowEvents] OriginalValue is null for {EntityType} {EntityId} in state {EntityState}. Assuming oldStatus=NotStarted",
+                logger.LogWarning("OriginalValue is null for {EntityType} {EntityId} in state {EntityState}. Assuming oldStatus=NotStarted",
                     entity.EntityType, GetEntityId(entity), entry.State);
             }
             else
@@ -964,7 +964,7 @@ public class AuditEntitySaveChangesInterceptor(
 
             WorkflowStatus newStatus = entity.WorkflowStatus;
 
-            logger.LogDebug("[CaptureWorkflowEvents] Checking status change for {EntityType} {EntityId}. EntityState={EntityState}, OldStatus={OldStatus}, NewStatus={NewStatus}",
+            logger.LogDebug("Checking status change for {EntityType} {EntityId}. EntityState={EntityState}, OldStatus={OldStatus}, NewStatus={NewStatus}",
                 entity.EntityType, GetEntityId(entity), entry.State, oldStatus, newStatus);
 
             WorkflowStatusChangedEvent statusChangeEvent = new()
@@ -984,7 +984,7 @@ public class AuditEntitySaveChangesInterceptor(
 
             if (newStatus == WorkflowStatus.InProgress && oldStatus != WorkflowStatus.InProgress)
             {
-                logger.LogInformation("[CaptureWorkflowEvents] Status change detected: {EntityType} {EntityId} changed from {OldStatus} to InProgress. Will publish workflow event.",
+                logger.LogInformation("Status change detected: {EntityType} {EntityId} changed from {OldStatus} to InProgress. Will publish workflow event.",
                     entity.EntityType, GetEntityId(entity), oldStatus);
 
                 // Resolve TenantId - try userContextService first, then entity as fallback
@@ -998,12 +998,12 @@ public class AuditEntitySaveChangesInterceptor(
                     {
                         resolvedTenantId = auditableEntity.TenantId;
                         tenantIdSource = "entity";
-                        logger.LogDebug("[CaptureWorkflowEvents] TenantId from userContextService is empty. Using TenantId from entity: {TenantId}",
+                        logger.LogDebug("TenantId from userContextService is empty. Using TenantId from entity: {TenantId}",
                             resolvedTenantId);
                     }
                     else
                     {
-                        logger.LogWarning("[CaptureWorkflowEvents] TenantId is empty from both userContextService and entity for {EntityType} {EntityId}",
+                        logger.LogWarning("TenantId is empty from both userContextService and entity for {EntityType} {EntityId}",
                             entity.EntityType, GetEntityId(entity));
                     }
                 }
@@ -1011,12 +1011,12 @@ public class AuditEntitySaveChangesInterceptor(
                 // Validate TenantId before proceeding
                 if (string.IsNullOrWhiteSpace(resolvedTenantId))
                 {
-                    logger.LogError("[CaptureWorkflowEvents] Cannot create WorkflowEventMessage - TenantId is empty for {EntityType} {EntityId}. Workflow event will not be published.",
+                    logger.LogError("Cannot create WorkflowEventMessage - TenantId is empty for {EntityType} {EntityId}. Workflow event will not be published.",
                         entity.EntityType, GetEntityId(entity));
                     continue; // Skip this entity and continue with the next one
                 }
 
-                logger.LogDebug("[CaptureWorkflowEvents] Using TenantId={TenantId} (source: {TenantIdSource}) for {EntityType} {EntityId}",
+                logger.LogDebug("Using TenantId={TenantId} (source: {TenantIdSource}) for {EntityType} {EntityId}",
                     resolvedTenantId, tenantIdSource, entity.EntityType, GetEntityId(entity));
 
                 var workflowCode = GetWorkflowCodeFromEntity(entity);
@@ -1078,15 +1078,13 @@ public class AuditEntitySaveChangesInterceptor(
 
                 if (string.IsNullOrWhiteSpace(workflowHistoryId))
                 {
-                    logger.LogWarning("[CaptureWorkflowEvents] CurrentWorkflowHistoryId is not set for {EntityType} {EntityId}. Workflow history may not be recorded correctly. WorkflowCode={WorkflowCode}",
-                        entity.EntityType, GetEntityId(entity), workflowCode);
+                    var generatedWorkflowHistoryId = Guid.CreateVersion7();
+                    entity.CurrentWorkflowHistoryId = generatedWorkflowHistoryId;
+                    workflowHistoryId = generatedWorkflowHistoryId.ToString();
 
-                    var fallbackWorkflowHistoryId = Guid.NewGuid();
-                    entity.CurrentWorkflowHistoryId = fallbackWorkflowHistoryId;
-                    workflowHistoryId = fallbackWorkflowHistoryId.ToString();
-
-                    logger.LogInformation("Generated fallback WorkflowHistoryId={WorkflowHistoryId} for {EntityType} {EntityId}",
-                        workflowHistoryId, entity.EntityType, GetEntityId(entity));
+                    logger.LogWarning(
+                        "CurrentWorkflowHistoryId was not set for {EntityType} {EntityId}; generated {WorkflowHistoryId}. WorkflowCode={WorkflowCode}",
+                        entity.EntityType, GetEntityId(entity), workflowHistoryId, workflowCode);
                 }
                 else
                 {
@@ -1116,7 +1114,7 @@ public class AuditEntitySaveChangesInterceptor(
                     SubjectContextId = subjectContext.ContextId
                 };
 
-                logger.LogDebug("[CaptureWorkflowEvents] Created WorkflowEventMessage for {EntityType} {EntityId}. WorkflowId={WorkflowId}, WorkflowCode={WorkflowCode}, TenantId={TenantId} (source: {TenantIdSource})",
+                logger.LogDebug("Created WorkflowEventMessage for {EntityType} {EntityId}. WorkflowId={WorkflowId}, WorkflowCode={WorkflowCode}, TenantId={TenantId} (source: {TenantIdSource})",
                     entity.EntityType, GetEntityId(entity), workflowHistoryId, workflowCode, resolvedTenantId, tenantIdSource);
 
                 var approvalGate = serviceProvider.GetService<IWorkflowModuleApprovalGate>();
@@ -1124,7 +1122,7 @@ public class AuditEntitySaveChangesInterceptor(
                     && !await approvalGate.IsApprovalModuleEnabledAsync(resolvedTenantId, cancellationToken))
                 {
                     logger.LogDebug(
-                        "[CaptureWorkflowEvents] Workflow module not installed for tenant {TenantId} — skipping outbox Temporal hand-off for {EntityType} {EntityId}",
+                        "Workflow module not installed for tenant {TenantId} — skipping outbox Temporal hand-off for {EntityType} {EntityId}",
                         resolvedTenantId, entity.EntityType, GetEntityId(entity));
                     continue;
                 }
@@ -1134,7 +1132,7 @@ public class AuditEntitySaveChangesInterceptor(
                 if (approvalOutbox is null)
                 {
                     logger.LogError(
-                        "[CaptureWorkflowEvents] IOutbox is not registered. Cannot durably enqueue WorkflowApprovalRequired for {EntityType} {EntityId}.",
+                        "IOutbox is not registered. Cannot durably enqueue WorkflowApprovalRequired for {EntityType} {EntityId}.",
                         entity.EntityType, GetEntityId(entity));
                 }
                 else
@@ -1148,13 +1146,13 @@ public class AuditEntitySaveChangesInterceptor(
                         workflowMessage);
 
                     logger.LogInformation(
-                        "[CaptureWorkflowEvents] Enqueued WorkflowApprovalRequired outbox row for {EntityType} {EntityId} (Temporal delivery via relay)",
+                        "Enqueued WorkflowApprovalRequired outbox row for {EntityType} {EntityId} (Temporal delivery via relay)",
                         entity.EntityType, GetEntityId(entity));
                 }
             }
             else
             {
-                logger.LogDebug("[CaptureWorkflowEvents] Status change condition not met for {EntityType} {EntityId}. OldStatus={OldStatus}, NewStatus={NewStatus}. Expected transition into InProgress.",
+                logger.LogDebug("Status change condition not met for {EntityType} {EntityId}. OldStatus={OldStatus}, NewStatus={NewStatus}. Expected transition into InProgress.",
                     entity.EntityType, GetEntityId(entity), oldStatus, newStatus);
             }
 

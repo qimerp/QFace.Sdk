@@ -116,16 +116,16 @@ public static class RedisMqExtensions
             try
             {
                 actorSystem.ActorOf(props, "redis-publisher");
-                logger.LogInformation("[Redis] Successfully initialized publisher actor");
+                logger.LogInformation("Successfully initialized publisher actor");
             }
             catch (InvalidActorNameException)
             {
-                logger.LogInformation("[Redis] Publisher actor already exists");
+                logger.LogInformation("Publisher actor already exists");
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Redis] Failed to initialize publisher actor");
+            logger.LogError(ex, "Failed to initialize publisher actor");
         }
 
         return app;

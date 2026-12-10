@@ -48,13 +48,6 @@ public static class LoggingExtensions
                     ? TransportType.Http
                     : TransportType.Udp;
 
-                var transportTypeName = transportType == TransportType.Http ? "HTTP" : "UDP";
-                
-                // Log transport type to console (visible in all environments)
-                var transportInfo = $"QFace Logging: Graylog {transportTypeName} transport configured -> {opts.Url}:{opts.Port} (Facility: {opts.Facility})";
-                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {transportInfo}");
-                Console.Error.WriteLine($"[{DateTime.Now:HH:mm:ss}] {transportInfo}");
-
                 loggerConfig.MinimumLevel.Is(opts.MinimumLevel);
                 foreach (var (category, level) in opts.Overrides)
                     loggerConfig.MinimumLevel.Override(category, level);

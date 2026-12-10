@@ -32,7 +32,7 @@ internal sealed class ApprovalWorkflowTerminator(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowTerminator] Cancelling. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
+            "Cancelling. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
             workflowId, reason, cancelledByEmail);
 
         var result = await terminator.CancelAsync(workflowId, reason, cancellationToken);
@@ -62,7 +62,7 @@ internal sealed class ApprovalWorkflowTerminator(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogWarning(
-            "[ApprovalWorkflowTerminator] TERMINATING. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
+            "TERMINATING. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
             workflowId, reason, terminatedByEmail);
 
         var result = await terminator.TerminateAsync(workflowId, reason, cancellationToken);

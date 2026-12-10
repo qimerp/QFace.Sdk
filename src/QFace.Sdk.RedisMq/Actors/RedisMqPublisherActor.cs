@@ -85,7 +85,7 @@ namespace QFace.Sdk.RedisMq.Actors
 
         protected override void PostStop()
         {
-            _logger.LogInformation("[Redis] Publisher actor stopped");
+            _logger.LogInformation("Publisher actor stopped");
             base.PostStop();
         }
     }

@@ -46,17 +46,17 @@ public class KafkaProducer : IKafkaProducer, IDisposable
                 ));
 
                 _producerActor = _actorSystem.ActorOf(props, "kafka-producer");
-                _logger.LogInformation("[Kafka] Created producer actor successfully");
+                _logger.LogInformation("Created producer actor successfully");
             }
             catch (InvalidActorNameException)
             {
                 // Actor already exists, get reference to it
                 _producerActor = _actorSystem.ActorSelection("user/kafka-producer").ResolveOne(TimeSpan.FromSeconds(5)).Result;
-                _logger.LogInformation("[Kafka] Using existing producer actor");
+                _logger.LogInformation("Using existing producer actor");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Kafka] Failed to initialize producer actor");
+                _logger.LogError(ex, "Failed to initialize producer actor");
                 throw;
             }
         }
@@ -78,7 +78,7 @@ public class KafkaProducer : IKafkaProducer, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[Kafka] Failed to produce message to topic {Topic}", topic);
+            _logger.LogError(ex, "Failed to produce message to topic {Topic}", topic);
             throw;
         }
     }

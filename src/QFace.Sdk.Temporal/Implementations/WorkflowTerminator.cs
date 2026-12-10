@@ -20,7 +20,7 @@ internal sealed class WorkflowTerminator(
             await handle.CancelAsync();
 
             logger.LogInformation(
-                "[WorkflowTerminator] Cancellation requested. WorkflowId={WorkflowId}, Reason={Reason}",
+                "Cancellation requested. WorkflowId={WorkflowId}, Reason={Reason}",
                 workflowId, reason);
 
             return new WorkflowTerminationResult { Success = true };
@@ -28,7 +28,7 @@ internal sealed class WorkflowTerminator(
         catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
         {
             logger.LogWarning(
-                "[WorkflowTerminator] Workflow not found for cancel. WorkflowId={WorkflowId}",
+                "Workflow not found for cancel. WorkflowId={WorkflowId}",
                 workflowId);
 
             return new WorkflowTerminationResult { Success = true, AlreadyGone = true };
@@ -36,7 +36,7 @@ internal sealed class WorkflowTerminator(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowTerminator] Cancel failed. WorkflowId={WorkflowId}", workflowId);
+                "Cancel failed. WorkflowId={WorkflowId}", workflowId);
 
             return new WorkflowTerminationResult
             {
@@ -57,7 +57,7 @@ internal sealed class WorkflowTerminator(
             await handle.TerminateAsync(reason);
 
             logger.LogWarning(
-                "[WorkflowTerminator] Workflow TERMINATED. WorkflowId={WorkflowId}, Reason={Reason}",
+                "Workflow TERMINATED. WorkflowId={WorkflowId}, Reason={Reason}",
                 workflowId, reason);
 
             return new WorkflowTerminationResult { Success = true };
@@ -65,7 +65,7 @@ internal sealed class WorkflowTerminator(
         catch (RpcException ex) when (ex.Code == RpcException.StatusCode.NotFound)
         {
             logger.LogWarning(
-                "[WorkflowTerminator] Workflow not found for terminate. WorkflowId={WorkflowId}",
+                "Workflow not found for terminate. WorkflowId={WorkflowId}",
                 workflowId);
 
             return new WorkflowTerminationResult { Success = true, AlreadyGone = true };
@@ -73,7 +73,7 @@ internal sealed class WorkflowTerminator(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowTerminator] Terminate failed. WorkflowId={WorkflowId}", workflowId);
+                "Terminate failed. WorkflowId={WorkflowId}", workflowId);
 
             return new WorkflowTerminationResult
             {

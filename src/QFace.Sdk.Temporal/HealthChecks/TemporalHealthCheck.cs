@@ -36,7 +36,7 @@ public sealed class TemporalHealthCheck(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[TemporalHealthCheck] Temporal connection check failed.");
+            logger.LogError(ex, "Temporal connection check failed.");
             return HealthCheckResult.Unhealthy(
                 $"Temporal connection failed: {ex.Message}", ex);
         }

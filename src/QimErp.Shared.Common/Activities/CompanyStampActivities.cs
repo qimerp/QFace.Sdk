@@ -55,7 +55,7 @@ public sealed class CompanyStampActivities<TContext>(TContext context, ILogger<C
         await context.SaveChangesAsync(ct);
 
         logger?.LogInformation(
-            "[StampCompanyOnExistingRows] tenant={TenantId} company={CompanyId} rows={Rows}",
+            "tenant={TenantId} company={CompanyId} rows={Rows}",
             request.TenantId, request.CompanyId, stamped);
 
         return new CompanyStampResult { Success = true, RowsStamped = stamped };

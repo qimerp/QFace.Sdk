@@ -102,16 +102,16 @@ public static class KafkaExtensions
             try
             {
                 actorSystem.ActorOf(props, "kafka-producer");
-                logger.LogInformation("[Kafka] Successfully initialized producer actor");
+                logger.LogInformation("Successfully initialized producer actor");
             }
             catch (InvalidActorNameException)
             {
-                logger.LogInformation("[Kafka] Producer actor already exists");
+                logger.LogInformation("Producer actor already exists");
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Kafka] Failed to initialize producer actor");
+            logger.LogError(ex, "Failed to initialize producer actor");
         }
 
         return app;

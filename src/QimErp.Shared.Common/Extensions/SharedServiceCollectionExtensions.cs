@@ -785,7 +785,7 @@ public static class SharedServiceCollectionExtensions
         var hcBuilder = builder.Services.AddHealthChecks()
             .AddDbContextCheck<TDbContext>(
                 "Database Health Check",
-                failureStatus: HealthStatus.Degraded, // ✅ Instead of failing completely, mark it as 'Degraded'
+                failureStatus: HealthStatus.Degraded,
                 tags: ["ready"])
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
 

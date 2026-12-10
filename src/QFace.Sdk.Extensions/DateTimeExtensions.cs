@@ -154,7 +154,7 @@ public static class DateTimeExtensions
     /// <returns>The age in years.</returns>
     public static int GetAge(this DateTime dateOfBirth)
     {
-        var today = DateTime.Today;
+        var today = DateTime.UtcNow.Date;
         int age = today.Year - dateOfBirth.Year;
         if (dateOfBirth > today.AddYears(-age)) age--;
         return age;
@@ -164,11 +164,11 @@ public static class DateTimeExtensions
     /// Formats a date as a relative time (e.g. "2 days ago", "in 3 hours").
     /// </summary>
     /// <param name="dateTime">The date to format.</param>
-    /// <param name="referenceDate">The reference date (default is DateTime.Now).</param>
+    /// <param name="referenceDate">The reference date (default is DateTime.UtcNow).</param>
     /// <returns>A string representing the relative time.</returns>
     public static string ToRelativeTime(this DateTime dateTime, DateTime? referenceDate = null)
     {
-        var reference = referenceDate ?? DateTime.Now;
+        var reference = referenceDate ?? DateTime.UtcNow;
         var ts = reference - dateTime;
         var delta = Math.Abs(ts.TotalSeconds);
 
