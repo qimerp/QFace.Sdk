@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Globalization;
 using QimErp.Shared.Common.Filters;
@@ -6,6 +7,8 @@ using Microsoft.Extensions.Options;
 using QimErp.Shared.Common.Contracts;
 using QimErp.Shared.Common.Options;
 using QimErp.Shared.Common.Services.Auth;
+using QimErp.Shared.Common.Sync;
+using Temporalio.Exceptions;
 
 namespace QimErp.Shared.Common.Services.Employees;
 
@@ -41,9 +44,9 @@ public sealed class EmployeeSyncProjectionClient(
         CancellationToken cancellationToken)
     {
         var statutoryKey = internalApiOptions.Value.StatutoryDataKey;
-        if (includeStatutory && string.IsNullOrEmpty(statutoryKey))
+        if (includeStatutory && !InternalApiOptions.IsStrongStatutoryDataKey(statutoryKey))
             throw new InvalidOperationException(
-                $"{InternalApiOptions.StatutoryDataKeyConfigKey} is not configured; SSNIT and TIN cannot be requested.");
+                $"{InternalApiOptions.StatutoryDataKeyConfigKey} is not configured or is shorter than {InternalApiOptions.MinimumStatutoryDataKeyBytes} bytes; SSNIT and TIN cannot be requested.");
 
         var baseUrl = configuration["People:BaseUrl"];
         if (string.IsNullOrWhiteSpace(baseUrl))
@@ -81,8 +84,14 @@ public sealed class EmployeeSyncProjectionClient(
             request.Headers.Add(InternalServiceSignature.StatutorySignatureHeader,
                 InternalServiceSignature.SignStatutory(statutoryKey, tenant, request.Method.Method, path, timestamp));
         using var response = await client.SendAsync(request, cancellationToken);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
+
+        if (includeStatutory && response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            throw new ApplicationFailureException(
+                $"People denied the statutory projection request; check that {InternalApiOptions.StatutoryDataKeyConfigKey} is configured identically on both services.",
+                errorType: BulkSyncReasons.StatutoryAccessDenied,
+                nonRetryable: true);
 
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<EmployeeSyncProjection>(JsonOptions, cancellationToken);

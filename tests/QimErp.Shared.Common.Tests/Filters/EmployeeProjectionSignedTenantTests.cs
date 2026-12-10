@@ -12,6 +12,8 @@ using QimErp.Shared.Common.Filters;
 using QimErp.Shared.Common.Options;
 using QimErp.Shared.Common.Services.Auth;
 using QimErp.Shared.Common.Services.Employees;
+using QimErp.Shared.Common.Sync;
+using Temporalio.Exceptions;
 using Xunit;
 
 namespace QimErp.Shared.Common.Tests.Filters;
@@ -78,7 +80,7 @@ public sealed class EmployeeProjectionSignedTenantTests
         var clock = new InternalApiSignedTenantFilterTests.Clock(DateTimeOffset.UtcNow);
         var options = Microsoft.Extensions.Options.Options.Create(new InternalApiOptions
         {
-            ExpectedApiKey = key, StatutoryDataKey = "test-statutory-key"
+            ExpectedApiKey = key, StatutoryDataKey = "test-statutory-key-0123456789abcdef"
         });
         var caller = new Mock<ICurrentUserService>(); caller.Setup(c => c.GetTenantId()).Returns("tenant-a");
         var employeeId = Guid.NewGuid();
@@ -124,10 +126,31 @@ public sealed class EmployeeProjectionSignedTenantTests
         var unkeyed = new EmployeeSyncProjectionClient(factory.Object, configuration,
             Microsoft.Extensions.Options.Options.Create(new InternalApiOptions { ExpectedApiKey = key }), caller.Object,
             NullLogger<EmployeeSyncProjectionClient>.Instance, clock);
+        var weak = new EmployeeSyncProjectionClient(factory.Object, configuration,
+            Microsoft.Extensions.Options.Options.Create(new InternalApiOptions { ExpectedApiKey = key, StatutoryDataKey = "short-statutory-key" }),
+            caller.Object, NullLogger<EmployeeSyncProjectionClient>.Instance, clock);
+        var mismatched = new EmployeeSyncProjectionClient(factory.Object, configuration,
+            Microsoft.Extensions.Options.Options.Create(new InternalApiOptions { ExpectedApiKey = key, StatutoryDataKey = "other-statutory-key-0123456789abcdef" }),
+            caller.Object, NullLogger<EmployeeSyncProjectionClient>.Instance, clock);
         if (includeStatutory)
+        {
             await FluentActions.Awaiting(() => unkeyed.GetAsync(employeeId, includeStatutory))
                 .Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{InternalApiOptions.StatutoryDataKeyConfigKey}*");
-        sent.Should().Be(1);
+            await FluentActions.Awaiting(() => weak.GetAsync(employeeId, includeStatutory))
+                .Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{InternalApiOptions.StatutoryDataKeyConfigKey}*");
+            sent.Should().Be(1);
+            var denied = (await FluentActions.Awaiting(() => mismatched.GetAsync(employeeId, includeStatutory))
+                .Should().ThrowAsync<ApplicationFailureException>()).Which;
+            denied.ErrorType.Should().Be(BulkSyncReasons.StatutoryAccessDenied);
+            denied.NonRetryable.Should().BeTrue();
+            denied.Message.Should().NotContain("statutory-key-0123456789abcdef");
+            BulkSyncRunner.Classify(denied).Should().Be((BulkSyncReasons.StatutoryAccessDenied, false));
+            sent.Should().Be(2);
+        }
+        else
+        {
+            sent.Should().Be(1);
+        }
     }
 
     private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> handle) : HttpMessageHandler
