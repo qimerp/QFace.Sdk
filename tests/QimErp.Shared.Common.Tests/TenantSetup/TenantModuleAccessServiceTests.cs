@@ -136,6 +136,7 @@ public class TenantModuleAccessServiceTests
     [Theory]
     [InlineData(ModuleKeys.CoreHR)]
     [InlineData(ModuleKeys.Leave)]
+    [InlineData(ModuleKeys.Workflow)]
     public async Task IsModuleEnabledAsync_BaseModelModule_ReturnsFalse_WhenTenantIdIsMissing(string moduleKey)
     {
         var service = CreateService(new InMemoryDistributedCacheService());
@@ -179,10 +180,10 @@ public class TenantModuleAccessServiceTests
         var cache = new InMemoryDistributedCacheService();
         await cache.SetAsync(
             SharedCacheKeys.TenantModuleSnapshot(Guid.Parse(TenantId)),
-            new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR, ModuleKeys.Workflow]),
+            new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR, ModuleKeys.Payroll]),
             expiration: null);
 
-        (await CreateService(cache).GetModuleAccessAsync(TenantId, ModuleKeys.Workflow))
+        (await CreateService(cache).GetModuleAccessAsync(TenantId, ModuleKeys.Payroll))
             .Should().Be(ModuleAccess.Enabled);
     }
 
@@ -195,7 +196,7 @@ public class TenantModuleAccessServiceTests
             new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR]),
             expiration: null);
 
-        (await CreateService(cache).GetModuleAccessAsync(TenantId, ModuleKeys.Workflow))
+        (await CreateService(cache).GetModuleAccessAsync(TenantId, ModuleKeys.Payroll))
             .Should().Be(ModuleAccess.NotInstalled);
     }
 
@@ -204,8 +205,8 @@ public class TenantModuleAccessServiceTests
     {
         var service = CreateService(new InMemoryDistributedCacheService());
 
-        (await service.GetModuleAccessAsync(TenantId, ModuleKeys.Workflow)).Should().Be(ModuleAccess.Unknown);
-        (await service.IsModuleEnabledAsync(TenantId, ModuleKeys.Workflow)).Should().BeFalse();
+        (await service.GetModuleAccessAsync(TenantId, ModuleKeys.Payroll)).Should().Be(ModuleAccess.Unknown);
+        (await service.IsModuleEnabledAsync(TenantId, ModuleKeys.Payroll)).Should().BeFalse();
     }
 
     [Fact]
@@ -218,15 +219,17 @@ public class TenantModuleAccessServiceTests
             redis.Object, NullLogger<RedisCacheService>.Instance, new ConfigurationBuilder().Build());
         var service = CreateService(cache);
 
-        (await service.GetModuleAccessAsync(TenantId, ModuleKeys.Workflow)).Should().Be(ModuleAccess.Unknown);
-        (await service.IsModuleEnabledAsync(TenantId, ModuleKeys.Workflow)).Should().BeFalse();
+        (await service.GetModuleAccessAsync(TenantId, ModuleKeys.Payroll)).Should().Be(ModuleAccess.Unknown);
+        (await service.IsModuleEnabledAsync(TenantId, ModuleKeys.Payroll)).Should().BeFalse();
         (await service.GetInstalledModuleKeysAsync(TenantId)).Should().BeNull();
     }
 
-    [Fact]
-    public async Task GetModuleAccessAsync_BaseModelModule_EnabledWithoutSnapshot()
+    [Theory]
+    [InlineData(ModuleKeys.Leave)]
+    [InlineData(ModuleKeys.Workflow)]
+    public async Task GetModuleAccessAsync_BaseModelModule_EnabledWithoutSnapshot(string moduleKey)
     {
-        (await CreateService(new InMemoryDistributedCacheService()).GetModuleAccessAsync(TenantId, ModuleKeys.Leave))
+        (await CreateService(new InMemoryDistributedCacheService()).GetModuleAccessAsync(TenantId, moduleKey))
             .Should().Be(ModuleAccess.Enabled);
     }
 
