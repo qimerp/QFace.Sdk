@@ -33,17 +33,14 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         CancellationToken cancellationToken)
     {
         var endpoint = httpContext.GetEndpoint()?.DisplayName ?? httpContext.Request.Path.Value ?? "(unknown)";
-        var tenantId = httpContext.User.FindFirst("tenant_id")?.Value;
+        var tenantId = httpContext.User.FindFirst("tenantId")?.Value ?? httpContext.User.FindFirst("TenantId")?.Value;
         var anonymous = AnonymousRequests.IsAnonymous(httpContext);
 
         if (exception is ValidationException validationException)
         {
-            if (anonymous)
-                logger.LogWarning("Validation failure in {Endpoint} (TenantId={TenantId})", endpoint, tenantId);
-            else
-                logger.LogWarning(
-                    "Validation failure in {Endpoint} (TenantId={TenantId}): {Errors}",
-                    endpoint, tenantId, validationException.Message);
+            logger.LogWarning(
+                "Validation failure in {Endpoint} (TenantId={TenantId}) on {Properties}",
+                endpoint, tenantId, string.Join(",", validationException.Errors.Select(e => e.PropertyName).Distinct()));
 
             httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
             await httpContext.Response.WriteAsJsonAsync(new ValidationProblemDetails(

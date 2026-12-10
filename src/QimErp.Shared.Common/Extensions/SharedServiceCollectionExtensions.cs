@@ -215,39 +215,41 @@ public static class SharedServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Adds CORS configuration allowing all origins, methods, and headers.
-    /// Also creates a SignalR-specific CORS policy with credentials support.
-    /// </summary>
-    /// <param name="services">The service collection</param>
-    /// <param name="configuration">The configuration to read CORS origins from (optional)</param>
-    /// <remarks>
-    /// SignalR requires specific origins with AllowCredentials() for JWT authentication.
-    /// The browser CORS specification prohibits AllowAnyOrigin() with AllowCredentials() together.
-    /// </remarks>
+    public const string CorsOriginsKey = "Cors:AllowedOrigins";
+    public const string DefaultCorsPolicy = "ConfiguredOrigins";
+    public const string SignalRCorsPolicy = "SignalRCors";
+
+    /// <summary>Allows only origins listed under Cors:AllowedOrigins; Development also allows any localhost origin.</summary>
     public static IServiceCollection AddCorsConfig(this IServiceCollection services, IConfiguration? configuration = null)
     {
-        services.AddCors(options =>
-        {
-            // General API CORS policy (for development, allows any origin without credentials)
-            options.AddPolicy("AllowAll",
-                policy => policy.AllowAnyOrigin()
+        services.AddCors();
+        services.AddOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions>()
+            .Configure<IHostEnvironment, IConfiguration>((options, environment, appConfiguration) =>
+            {
+                var allowedOrigins = (configuration ?? appConfiguration).GetSection(CorsOriginsKey).Get<string[]>() ?? [];
+                var allowLocalhost = environment.IsDevelopment();
+
+                bool IsAllowed(string origin) =>
+                    allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)
+                    || (allowLocalhost && IsLocalhostOrigin(origin));
+
+                options.AddPolicy(DefaultCorsPolicy, policy => policy
+                    .SetIsOriginAllowed(IsAllowed)
                     .AllowAnyMethod()
                     .AllowAnyHeader());
 
-            // SignalR CORS policy with credentials support
-            // Must use specific origins when AllowCredentials() is used (cannot use AllowAnyOrigin())
-            var allowedOrigins = configuration?.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                                 ?? ["http://localhost:3000", "https://localhost:3000"];
-
-            options.AddPolicy("SignalRCors",
-                policy => policy.WithOrigins(allowedOrigins)
+                options.AddPolicy(SignalRCorsPolicy, policy => policy
+                    .SetIsOriginAllowed(IsAllowed)
                     .AllowAnyMethod()
                     .AllowAnyHeader()
                     .AllowCredentials());
-        });
+            });
         return services;
     }
+
+    private static bool IsLocalhostOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        && (uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Adds Swagger documentation services with JWT Bearer authentication support.
@@ -377,7 +379,7 @@ public static class SharedServiceCollectionExtensions
 
         app.UseAntiforgery();
 
-        app.UseCors("AllowAll");
+        app.UseCors(DefaultCorsPolicy);
         var httpsPort = configuration["HTTPS_PORT"]
             ?? configuration["ASPNETCORE_HTTPS_PORT"];
         var aspNetCoreUrls = configuration["ASPNETCORE_URLS"];
