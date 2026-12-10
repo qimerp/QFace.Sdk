@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,14 +9,7 @@ using Xunit;
 
 namespace QimErp.Shared.Common.Tests.Temporal;
 
-/// <summary>
-/// Tests for <see cref="TenantContextActivityInterceptor"/>.
-///
-/// These tests verify the interceptor correctly seeds ICurrentUserService with the TenantId
-/// from activity payloads. If ALL tests pass it is safe to remove the manual WithTenantId()
-/// calls from activity code. Until then those calls remain as a safety net.
-/// </summary>
-public sealed class TenantContextActivityInterceptorTests
+public sealed class TenantHeaderWorkerInterceptorActivityTests
 {
     private const string TenantA = "tenant-aaa-111";
     private const string TenantB = "tenant-bbb-222";
@@ -83,7 +75,7 @@ public sealed class TenantContextActivityInterceptorTests
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static (TenantContextActivityInterceptor interceptor, FakeTenantSetter setter)
+    private static (TenantHeaderWorkerInterceptor interceptor, FakeTenantSetter setter)
         BuildSut()
     {
         var setter = new FakeTenantSetter();
@@ -91,39 +83,21 @@ public sealed class TenantContextActivityInterceptorTests
         services.AddSingleton<ITenantContextSetter>(setter);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
         var sp = services.BuildServiceProvider();
-        var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+        var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
         return (interceptor, setter);
     }
 
-    private static ExecuteActivityInput MakeInput(object payload)
+    private static ExecuteActivityInput MakeInput(object payload, string? tenantHeader = TenantA)
     {
-        // ExecuteActivityInput has no public constructor — build via reflection.
-        var ctors = typeof(ExecuteActivityInput)
-            .GetConstructors(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
-
-        var ctor = ctors.FirstOrDefault()
-            ?? throw new InvalidOperationException("No ExecuteActivityInput constructor found.");
-
-        var ps = ctor.GetParameters();
-        var args = new object?[ps.Length];
-        for (var i = 0; i < ps.Length; i++)
-        {
-            var p = ps[i];
-            if (p.ParameterType == typeof(object[]))
-                args[i] = new object[] { payload };
-            else if (p.HasDefaultValue)
-                args[i] = p.DefaultValue;
-            else if (p.ParameterType.IsValueType)
-                args[i] = Activator.CreateInstance(p.ParameterType);
-            else
-                args[i] = null;
-        }
-
-        return (ExecuteActivityInput)ctor.Invoke(args);
+        var activity = ActivityDefinition.Create("TestActivity", typeof(object), [payload.GetType()], 1, _ => null);
+        var headers = tenantHeader is null
+            ? new Dictionary<string, Temporalio.Api.Common.V1.Payload>()
+            : new Dictionary<string, Temporalio.Api.Common.V1.Payload> { [TenantHeaders.Name] = TenantHeaders.Encode(tenantHeader) };
+        return new ExecuteActivityInput(activity, [payload], headers);
     }
 
     private static async Task<string?> RunAsync(
-        TenantContextActivityInterceptor interceptor,
+        TenantHeaderWorkerInterceptor interceptor,
         FakeTenantSetter setter,
         object payload)
     {
@@ -195,18 +169,30 @@ public sealed class TenantContextActivityInterceptorTests
             "ClearTenantContext must run in finally even when the activity throws");
     }
 
-    [Fact(DisplayName = "Activity without TenantId property does not throw (logs warning)")]
-    public async Task Activity_without_tenantId_does_not_throw()
+    [Fact(DisplayName = "Activity without a tenant header fails non-retryably")]
+    public async Task Activity_without_tenant_header_fails()
     {
         var (interceptor, setter) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
 
-        var act = async () => await RunAsync(interceptor, setter, new InputWithoutTenant());
+        var act = () => wrapped.ExecuteActivityAsync(MakeInput(new InputWithoutTenant(), tenantHeader: null));
 
-        await act.Should().NotThrowAsync(
-            "an activity whose input has no TenantId property must not crash the worker");
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeRequired");
+        setter.CapturedTenantId.Should().BeNull();
+    }
 
-        setter.CapturedTenantId.Should().BeNull(
-            "no TenantId should be seeded when the input payload has no TenantId property");
+    [Fact(DisplayName = "Argument naming another tenant than the header fails non-retryably")]
+    public async Task Argument_with_other_tenant_fails()
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var act = () => wrapped.ExecuteActivityAsync(
+            MakeInput(new List<InputWithTenant> { new(TenantA), new(TenantB) }, TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
     }
 
     [Fact(DisplayName = "CRITICAL: concurrent activities with different tenants do not bleed into each other")]
@@ -233,7 +219,7 @@ public sealed class TenantContextActivityInterceptorTests
             services.AddSingleton<ITenantContextSetter>(setter);
             services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
             var sp = services.BuildServiceProvider();
-            var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+            var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
 
             var terminal = new TerminalInterceptor(onExecute: async () =>
             {
@@ -244,7 +230,7 @@ public sealed class TenantContextActivityInterceptorTests
             // TerminalInterceptor.ExecuteActivityAsync is synchronous — use a wrapper
             var delayTerminal = new AsyncDelayInterceptor(delayMs, setter, capture);
             var wrapped = interceptor.InterceptActivity(delayTerminal);
-            await wrapped.ExecuteActivityAsync(MakeInput(new InputWithTenant(tenantId)));
+            await wrapped.ExecuteActivityAsync(MakeInput(new InputWithTenant(tenantId), tenantId));
         }
 
         var taskA = SimulateActivity(TenantA, setterA, delayMs: 50, capture: v => seenByA = v);
@@ -267,7 +253,7 @@ public sealed class TenantContextActivityInterceptorTests
         services.AddSingleton<ITenantScopeSetter>(scopeSetter);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
         var sp = services.BuildServiceProvider();
-        var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+        var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
 
         var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
         await wrapped.ExecuteActivityAsync(MakeInput(new InputWithTenant(TenantA)));
@@ -290,7 +276,7 @@ public sealed class TenantContextActivityInterceptorTests
         services.AddSingleton<ITenantScopeSetter>(scopeSetter);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
         var sp = services.BuildServiceProvider();
-        var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+        var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
 
         var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
         await wrapped.ExecuteActivityAsync(MakeInput(new InputWithTenant(TenantA)));

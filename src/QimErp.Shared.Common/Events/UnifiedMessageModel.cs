@@ -35,12 +35,7 @@ public class UnifiedMessageModel
     public string CorrelationId { get; set; } = string.Empty;
     public Dictionary<string, string> Metadata { get; set; } = new();
 
-    /// <summary>
-    /// Owning tenant. Required for the notification worker's
-    /// <c>TenantContextActivityInterceptor</c>. Stamped by
-    /// <c>NotificationWorkflowStarter</c> from ambient context when unset; send fails closed
-    /// if still empty after stamp.
-    /// </summary>
+    /// <summary>Owning tenant; stamped from the ambient tenant when unset, and the send fails closed if still empty.</summary>
     public string TenantId { get; set; } = string.Empty;
 
     /// <summary>

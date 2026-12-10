@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QFace.Sdk.Temporal.Abstractions;
+using QFace.Sdk.Temporal.Interceptors;
 using QimErp.Shared.Common.Services.MultiTenancy;
 using QimErp.Shared.Common.Services.Workflow.Temporal;
 
@@ -23,36 +24,28 @@ public class NotificationWorkflowStarter(
     private readonly string _taskQueue =
         "qimerp-notifications" + (configuration["Temporal:TaskQueueSuffix"] ?? string.Empty);
 
-    public Task SendAsync(UnifiedMessageModel model)
+    public async Task SendAsync(UnifiedMessageModel model)
     {
         if (string.IsNullOrWhiteSpace(model.MessageId))
             model.MessageId = Guid.CreateVersion7().ToString();
         StampTenant(model);
-        return starter.StartOrIgnoreAsync<INotificationWorkflow>(
-            $"notification-{model.MessageId}",
-            _taskQueue,
-            wf => wf.RunAsync(model));
+        using (TemporalTenantScope.Begin(model.TenantId))
+        {
+            await starter.StartOrIgnoreAsync<INotificationWorkflow>(
+                $"notification-{model.MessageId}",
+                _taskQueue,
+                wf => wf.RunAsync(model));
+        }
     }
 
-    /// <summary>
-    /// Stamp the ambient tenant onto the message so the notification worker's
-    /// <c>TenantContextActivityInterceptor</c> can seed tenant context. Resolves
-    /// <see cref="ITenantContext"/> through a fresh scope (this type is a singleton;
-    /// tenant is AsyncLocal-backed). Fails closed if TenantId is still empty after stamp.
-    /// </summary>
     private void StampTenant(UnifiedMessageModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.TenantId)) return;
-        try
+        using (var scope = scopeFactory.CreateScope())
         {
-            using var scope = scopeFactory.CreateScope();
             var tenantId = scope.ServiceProvider.GetService<ITenantContext>()?.TenantId;
             if (!string.IsNullOrWhiteSpace(tenantId))
                 model.TenantId = tenantId;
-        }
-        catch
-        {
-            // Resolution failure still fails closed below when TenantId remains empty.
         }
 
         if (string.IsNullOrWhiteSpace(model.TenantId))

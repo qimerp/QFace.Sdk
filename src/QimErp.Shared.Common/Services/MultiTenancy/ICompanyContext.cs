@@ -89,11 +89,6 @@ public interface ICompanyContext
     void Clear();
 }
 
-/// <summary>
-/// Implements both <see cref="ICompanyContext"/> (read scope + write target) and
-/// <see cref="ICompanyScopeSetter"/> (used by <see cref="TenantContextActivityInterceptor"/>
-/// to seed the ambient company scope for Temporal activity executions).
-/// </summary>
 public class CompanyContext : ICompanyContext, ICompanyScopeSetter
 {
     // static AsyncLocal is what makes a singleton registration correct — the type has no instance state.

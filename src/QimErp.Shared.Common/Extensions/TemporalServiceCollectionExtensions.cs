@@ -34,7 +34,7 @@ public static class TemporalServiceCollectionExtensions
         if (string.IsNullOrWhiteSpace(address))
             return services; // Temporal not configured — skip entirely, actor fallback remains
 
-        // SDK layer — client + generic abstractions
+        services.TryAddSingleton<QFace.Sdk.Temporal.Interceptors.IAmbientTenantAccessor, Services.MultiTenancy.TenantContext>();
         services.AddTemporalClient(configuration);
 
         // Domain layer — typed approval wrappers

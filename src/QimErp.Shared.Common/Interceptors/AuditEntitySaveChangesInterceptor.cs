@@ -427,7 +427,7 @@ public class AuditEntitySaveChangesInterceptor(
                         "and all entities in the batch. " +
                         "In non-HTTP contexts (Temporal activities, background jobs), call " +
                         "ICurrentUserService.SetContext(tenantId, ...) before any SaveChanges, " +
-                        "or ensure TenantContextActivityInterceptor is registered with the Temporal worker.");
+                        "or start the workflow with a tenant header so TenantHeaderWorkerInterceptor seeds the activity.");
                 }
             }
         }

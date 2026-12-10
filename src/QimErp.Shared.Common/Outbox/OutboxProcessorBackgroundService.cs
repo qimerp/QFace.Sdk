@@ -122,12 +122,7 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
             return false;
         }
 
-        // Tenant + company from envelope before dispatch — seeds the ambient user-context
-        // AsyncLocal (ICurrentUserService) and both EF global-query-filter AsyncLocals
-        // (ITenantScopeSetter, ICompanyScopeSetter), mirroring TenantContextActivityInterceptor's
-        // Temporal activity setup. Without the company scope, redelivery would run with the
-        // company filter Inactive — every company's rows visible — instead of the single
-        // company the original save was scoped to.
+        // Without the company scope, redelivery would see every company's rows instead of the one the save was scoped to.
         userContextService?.SetContext(envelope.TenantId, "outbox-processor@system", "Outbox Processor", "system");
         tenantScopeSetter?.SetTenantScope(envelope.TenantId);
         if (string.IsNullOrWhiteSpace(envelope.CompanyId))

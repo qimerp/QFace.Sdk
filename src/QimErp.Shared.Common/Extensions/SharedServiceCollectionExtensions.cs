@@ -621,6 +621,7 @@ public static class SharedServiceCollectionExtensions
         services.TryAddScoped<ITenantContext, TenantContext>();
         services.AddScoped<QFace.Sdk.Temporal.Interceptors.ITenantScopeSetter>(
             sp => (QFace.Sdk.Temporal.Interceptors.ITenantScopeSetter)sp.GetRequiredService<ITenantContext>());
+        services.TryAddSingleton<QFace.Sdk.Temporal.Interceptors.IAmbientTenantAccessor, TenantContext>();
         services.TryAddScoped<ICompanyContext, CompanyContext>();
         services.AddScoped<QFace.Sdk.Temporal.Interceptors.ICompanyScopeSetter>(
             sp => (QFace.Sdk.Temporal.Interceptors.ICompanyScopeSetter)sp.GetRequiredService<ICompanyContext>());

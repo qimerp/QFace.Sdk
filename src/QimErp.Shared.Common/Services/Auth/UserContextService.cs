@@ -29,8 +29,6 @@ public class UserContextService(
         Context.Value = null;
     }
 
-    // ── ITenantContextSetter (used by TenantContextActivityInterceptor) ────────
-    // Delegates to SetContext/ClearContext so the single AsyncLocal storage is shared.
     void ITenantContextSetter.SetTenantContext(string tenantId, string userEmail, string? userName, string? userId)
         => SetContext(tenantId, userEmail, userName, userId);
 

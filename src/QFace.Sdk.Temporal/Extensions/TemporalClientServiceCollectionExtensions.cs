@@ -10,6 +10,7 @@ using QFace.Sdk.Temporal.Abstractions;
 using QFace.Sdk.Temporal.HealthChecks;
 using QFace.Sdk.Temporal.Helpers;
 using QFace.Sdk.Temporal.Implementations;
+using QFace.Sdk.Temporal.Interceptors;
 using QFace.Sdk.Temporal.Options;
 
 namespace QFace.Sdk.Temporal.Extensions;
@@ -73,7 +74,9 @@ public static class TemporalClientServiceCollectionExtensions
             var opts   = optionsFactory(sp);
             var logger = sp.GetRequiredService<ILogger<ITemporalClient>>();
 
-            return TemporalClient.ConnectAsync(BuildConnectOptions(opts, logger)).GetAwaiter().GetResult();
+            var connectOptions = BuildConnectOptions(opts, logger);
+            connectOptions.Interceptors = [new AmbientTenantHeaderClientInterceptor(sp.GetService<IAmbientTenantAccessor>())];
+            return TemporalClient.ConnectAsync(connectOptions).GetAwaiter().GetResult();
         });
 
         // Generic workflow operation abstractions
@@ -82,15 +85,6 @@ public static class TemporalClientServiceCollectionExtensions
         services.TryAddSingleton<IWorkflowQueryClient, WorkflowQueryClient>();
         services.TryAddSingleton<IWorkflowTerminator,  WorkflowTerminator>();
 
-        // WorkerFailureBehavior — configure host behaviour when worker background service fails
-        services.Configure<HostOptions>(hostOpts =>
-        {
-            // We read TemporalOptions again from the service provider at configure time.
-            // We can't inject IOptions<TemporalOptions> here directly because this runs
-            // during service collection build — use a post-configure hook instead.
-        });
-
-        // Post-configure HostOptions after TemporalOptions is bound
         services.AddOptions<HostOptions>()
             .Configure<IOptions<TemporalOptions>>((hostOpts, temporalOpts) =>
             {

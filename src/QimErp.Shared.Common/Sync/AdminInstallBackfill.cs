@@ -42,7 +42,6 @@ public sealed class AdminBackfillPage
     public Guid? NextAfterId { get; set; }
 }
 
-/// <summary>A bare string arg has no TenantId property for TenantContextActivityInterceptor to find — wrap it.</summary>
 public sealed class AdminBackfillBatchRequest
 {
     public required string TenantId { get; set; }
