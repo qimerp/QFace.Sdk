@@ -91,7 +91,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
             var finalSeq = await IncrementSequenceAsync(tenantId, companyId, entityType, 1, ct);
             var formatted = config.FormatCode(finalSeq, DateTimeOffset.UtcNow);
             if (await IsCodeReservedByOtherAsync(tenantId, entityType, formatted, myToken: null, ct))
-        // DATA-24: fail closed before IgnoreQueryFilters — never probe all tenants.
                 continue;
             codes.Add(formatted);
         }
@@ -101,7 +100,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
                 $"Could not allocate {count} free {entityType} code(s) after skipping reserved values (cap {maxSkipAttempts}).");
 
         return codes.ToArray();
-            // DATA-27: one atomic sequence reservation for the full batch (no per-code UPDATE).
     }
 
     private async Task<bool> HasActiveReservationsAsync(string tenantId, string entityType, CancellationToken ct)
@@ -114,7 +112,6 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(r => r.TenantId == tenantId
-    // DATA-27 residual: active reservations require per-code skip checks; sequence bumps stay single-step.
                         && r.CompanyId == companyId
                         && r.EntityType == entityType
                         && r.DataStatus == DataState.Active)
@@ -696,4 +693,3 @@ public abstract class EntityCodeService<TContext> : IEntityCodeService
         return long.TryParse(digits, out var n) ? n : null;
     }
 }
-    // DATA-24: blank TenantId must never reach IgnoreQueryFilters probes.

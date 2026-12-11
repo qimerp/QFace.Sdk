@@ -70,7 +70,7 @@ public class AuditEntitySaveChangesInterceptor(
                 return await base.SavedChangesAsync(eventData, result, cancellationToken);
             }
 
-            // DATA-09: events are already outbox rows; never Tell, MediatR-publish or start Temporal here.
+            // Events are already outbox rows; never Tell, MediatR-publish or start Temporal here.
             if (_contextEvents.TryGetValue(context, out var leftover) && leftover.Count > 0)
             {
                 logger.LogWarning(
@@ -667,8 +667,7 @@ public class AuditEntitySaveChangesInterceptor(
 
             var entityTypeName = entry.Entity.GetType().Name;
 
-            // OriginalValue, not CurrentValue: EnableGlobal() is public, so flipping it on a
-            // Modified row would otherwise skip the guard and publish the row cross-tenant.
+            // Check OriginalValue: flipping EnableGlobal() on a Modified row would otherwise bypass the guard.
             var wasGlobal = WasGlobal(entry);
 
             if (entry.State == EntityState.Modified && !wasGlobal && entry.Entity.IsGlobal)
@@ -683,8 +682,7 @@ public class AuditEntitySaveChangesInterceptor(
 
             var property = entry.Property(nameof(AuditableEntity.CompanyId));
 
-            // OriginalValue, not CurrentValue: a handler that loads a row with IgnoreQueryFilters()
-            // and then re-stamps CompanyId passes a CurrentValue check untouched.
+            // Check OriginalValue: IgnoreQueryFilters() + re-stamping CompanyId would otherwise bypass the guard.
             var originalCompanyId = entry.State == EntityState.Added
                 ? string.Empty
                 : property.OriginalValue as string ?? string.Empty;
@@ -1087,7 +1085,7 @@ public class AuditEntitySaveChangesInterceptor(
                     continue;
                 }
 
-                // DATA-09: enqueue WorkflowApprovalRequired in the same transaction — never start Temporal here.
+                // Enqueue WorkflowApprovalRequired in the same transaction — never start Temporal here.
                 var approvalOutbox = serviceProvider.GetService<IOutbox>();
                 if (approvalOutbox is null)
                 {

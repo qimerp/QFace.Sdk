@@ -30,7 +30,7 @@ public abstract class LookupBase : GuidAuditableEntity
             throw new ArgumentException("LookupType cannot be null or empty", nameof(lookupType));
 
         Id = CreateId();
-        Code = code.ToUpperInvariant(); // Store codes in uppercase for consistency
+        Code = code.ToUpperInvariant();
         Name = name;
         LookupType = lookupType;
         DisplayOrder = 0;
