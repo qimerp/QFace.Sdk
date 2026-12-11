@@ -21,6 +21,7 @@ public sealed class EmployeeSyncV2ModulesTests
     [InlineData("Project")]
     [InlineData("Inventory")]
     [InlineData("CashManagement")]
+    [InlineData("Workflow")]
     [InlineData("learning")]
     public void UsesV2_returns_true_for_migrated_modules(string suffix)
     {

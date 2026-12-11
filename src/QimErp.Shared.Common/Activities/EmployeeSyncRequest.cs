@@ -22,4 +22,7 @@ public class EmployeeSyncRequest
 
     /// <summary>Tenant installed modules — loaded by orchestrator when not supplied by caller.</summary>
     public List<string>? SelectedModules { get; set; }
+
+    /// <summary>Optional subset of activity suffixes (e.g. "IAM", "Payroll") for targeted Repair sync runs.</summary>
+    public List<string>? TargetModules { get; set; }
 }
