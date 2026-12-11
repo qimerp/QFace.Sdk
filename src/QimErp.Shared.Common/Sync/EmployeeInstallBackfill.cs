@@ -35,8 +35,7 @@ public sealed class EmployeeBackfillPageRequest
 
 public sealed class EmployeeBackfillPage
 {
-    public List<EmployeeChangedEventV2> Items { get; set; } = [];
+    public List<EmployeeSyncEvent> Items { get; set; } = [];
 
-    /// <summary>Null on the last page.</summary>
     public Guid? NextAfterId { get; set; }
 }
