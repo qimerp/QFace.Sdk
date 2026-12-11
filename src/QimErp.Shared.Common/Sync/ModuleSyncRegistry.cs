@@ -27,7 +27,10 @@ public static class ModuleSyncRegistry
             ["SetupRecruitmentTenant", "InitialSetupRecruitment"],
             AdminDataBackfillStep: "EnsureAdminDataInRecruitment",
             SampleSeedStep: "SeedSampleRecruitment"),
-        new("workflows", ModuleKeys.Workflow, ["InitialSetupWorkflow"], DisableStep: "DisableWorkflowModule", SampleSeedStep: "SeedSampleWorkflows"),
+        new("workflows", ModuleKeys.Workflow, ["InitialSetupWorkflow"],
+            EmployeeBackfillStep: "EnsureEmployeeInWorkflow",
+            DisableStep: "DisableWorkflowModule",
+            SampleSeedStep: "SeedSampleWorkflows"),
         new("performance", ModuleKeys.Performance,
             ["InitialSetupPerformance"],
             EmployeeBackfillStep: "EnsureEmployeeInPerformance",
@@ -194,6 +197,7 @@ public static class ModuleSyncRegistry
         new("EnsureEmployeeInProject", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInInventory", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInCashManagement", "qimerp-finance-cash-management-employee-sync"),
+        new("EnsureEmployeeInWorkflow", "qimerp-platform-workflow-actor-sync"),
 
         new("EnablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
         new("DisablePluginSsnitFiling", "qimerp-payroll-tenant-setup"),
@@ -246,6 +250,7 @@ public static class ModuleSyncRegistry
         new(SyncType.Employee, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
         new(SyncType.Employee, ModuleKeys.CoreAccounting, "qimerp-finance-cash-management-employee-sync", "CashManagement"),
         new(SyncType.Employee, null, "qimerp-platform-tenantbilling-employee-sync", "TenantBilling", RequiresModuleSelection: false),
+        new(SyncType.Employee, ModuleKeys.Workflow, "qimerp-platform-workflow-actor-sync", "Workflow"),
 
         new(SyncType.AdminData, ModuleKeys.CoreHR, "qimerp-corehr-employee-admin-sync", "Employee"),
         new(SyncType.AdminData, ModuleKeys.Payroll, "qimerp-payroll-admin-sync", "Payroll"),

@@ -59,4 +59,11 @@ public sealed class EmployeeSyncProjection
 
     /// <summary>PII: never log; only Payroll persists it.</summary>
     public string? TaxIdentificationNumber { get; init; }
+
+    public bool SendInvitationOnActivation { get; init; }
+    public IReadOnlyList<string> RequestedSignInRoleIds { get; init; } = [];
+    public string? SignInRolesRequestedBy { get; init; }
+    public string? DataStatus { get; init; }
+    public string? WorkflowStatus { get; init; }
+    public bool CanEnableAccess { get; init; }
 }

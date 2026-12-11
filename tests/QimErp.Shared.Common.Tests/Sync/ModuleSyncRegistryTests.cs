@@ -79,6 +79,20 @@ public class ModuleSyncRegistryTests
     }
 
     [Fact]
+    public void ResolveEmployeeBackfillStep_WorkflowRoutesToWorkflowActorSync()
+    {
+        ModuleSyncRegistry.ResolveEmployeeBackfillStep("workflows").Should().Be("EnsureEmployeeInWorkflow");
+
+        var subscription = ModuleSyncRegistry.TryResolveEmployeeBackfillStep("EnsureEmployeeInWorkflow");
+        subscription.Should().NotBeNull();
+        subscription!.ModuleKey.Should().Be(ModuleKeys.Workflow);
+        subscription.TaskQueue.Should().Be("qimerp-platform-workflow-actor-sync");
+        ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInWorkflow")
+            .Should().Be("qimerp-platform-workflow-actor-sync");
+        EmployeeSyncV2Modules.UsesV2(subscription.ActivitySuffix).Should().BeTrue();
+    }
+
+    [Fact]
     public void FilterByInstalled_GlReference_RequiresModuleInstall()
     {
         var modules = new List<string> { ModuleKeys.CoreAccounting, ModuleKeys.Project };
