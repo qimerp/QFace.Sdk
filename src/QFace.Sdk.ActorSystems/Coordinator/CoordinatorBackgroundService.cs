@@ -19,7 +19,7 @@ public abstract class CoordinatorBackgroundService<TCoordinator> : BackgroundSer
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("[{ServiceName}] Starting coordinator background service", GetType().Name);
+        _logger.LogInformation("Starting coordinator background service {ServiceName}", GetType().Name);
 
         try
         {
@@ -31,7 +31,7 @@ public abstract class CoordinatorBackgroundService<TCoordinator> : BackgroundSer
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[{ServiceName}] Error in background service", GetType().Name);
+            _logger.LogError(ex, "Error in coordinator background service {ServiceName}", GetType().Name);
             throw;
         }
     }
@@ -49,7 +49,7 @@ public abstract class CoordinatorBackgroundService<TCoordinator> : BackgroundSer
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("[{ServiceName}] Stopping coordinator background service", GetType().Name);
+        _logger.LogInformation("Stopping coordinator background service {ServiceName}", GetType().Name);
             
         try
         {
@@ -63,7 +63,7 @@ public abstract class CoordinatorBackgroundService<TCoordinator> : BackgroundSer
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[{ServiceName}] Error during service shutdown", GetType().Name);
+            _logger.LogError(ex, "Error during coordinator background service shutdown {ServiceName}", GetType().Name);
         }
             
         await base.StopAsync(cancellationToken);

@@ -28,7 +28,7 @@ public abstract class WebhookBasedNotificationProvider(
         if (string.IsNullOrWhiteSpace(webhookUrl))
         {
             logger.LogInformation(
-                "[{Provider}] Stub send (no webhook URL configured): {Title}",
+                "Stub send for {Provider} (no webhook URL configured): {Title}",
                 ProviderId, payload.Title);
             return SendResult.Succeeded(ProviderId, $"stub-{Guid.CreateVersion7():N}");
         }
@@ -43,7 +43,7 @@ public abstract class WebhookBasedNotificationProvider(
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
                 logger.LogWarning(
-                    "[{Provider}] Webhook returned {Status}: {Error}",
+                    "Webhook for {Provider} returned {Status}: {Error}",
                     ProviderId, response.StatusCode, error);
                 return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
             }
@@ -52,7 +52,7 @@ public abstract class WebhookBasedNotificationProvider(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[{Provider}] Webhook send failed", ProviderId);
+            logger.LogError(ex, "Webhook send failed for {Provider}", ProviderId);
             return SendResult.Failed(ProviderId, ex.Message);
         }
     }
