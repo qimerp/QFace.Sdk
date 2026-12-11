@@ -54,9 +54,16 @@ public sealed class EmployeeSyncProjection
     public string? JobStatusName { get; init; }
     public string? JobStatusCode { get; init; }
 
-    /// <summary>PII (DATA-25): never log; only Payroll persists it.</summary>
+    /// <summary>PII: never log; only Payroll persists it.</summary>
     public string? SsnitNumber { get; init; }
 
-    /// <summary>PII (DATA-25): never log; only Payroll persists it.</summary>
+    /// <summary>PII: never log; only Payroll persists it.</summary>
     public string? TaxIdentificationNumber { get; init; }
+
+    public bool SendInvitationOnActivation { get; init; }
+    public IReadOnlyList<string> RequestedSignInRoleIds { get; init; } = [];
+    public string? SignInRolesRequestedBy { get; init; }
+    public string? DataStatus { get; init; }
+    public string? WorkflowStatus { get; init; }
+    public bool CanEnableAccess { get; init; }
 }

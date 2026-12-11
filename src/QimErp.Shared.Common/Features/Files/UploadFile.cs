@@ -104,10 +104,10 @@ public static class UploadFile
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Failed to upload file: {FileName}", 
+                logger.LogError(ex, "Failed to upload file: {FileName}",
                     request.File.FileName);
                 return Result.WithFailure<FileUploadResponse>(
-                    new Error("UploadFile.Error", $"Failed to upload file: {ex.Message}"));
+                    new Error("UploadFile.Error", "Failed to upload file. Please try again."));
             }
         }
 

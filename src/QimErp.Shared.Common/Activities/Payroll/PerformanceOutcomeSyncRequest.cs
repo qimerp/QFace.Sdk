@@ -12,5 +12,6 @@ public class PerformanceOutcomeSyncRequest
     public Guid OutcomeId { get; set; }
     public string OutcomeCode { get; set; } = "";
     public decimal? BonusAmount { get; set; }
+    public string? CurrencyCode { get; set; }
     public string ReviewCode { get; set; } = "";
 }

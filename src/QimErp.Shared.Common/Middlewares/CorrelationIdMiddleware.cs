@@ -11,9 +11,11 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
     {
         string correlationId;
         if (context.Request.Headers.TryGetValue(HeaderName, out var incoming) &&
-            !string.IsNullOrWhiteSpace(incoming.FirstOrDefault()))
+            incoming.Count == 1 &&
+            incoming[0] is { } raw &&
+            IsValidCorrelationId(raw))
         {
-            correlationId = incoming.First()!.Trim();
+            correlationId = raw;
         }
         else
         {
@@ -28,6 +30,20 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
         });
 
         return next(context);
+    }
+
+    private static bool IsValidCorrelationId(string value)
+    {
+        if (value.Length is < 1 or > 64)
+            return false;
+
+        foreach (var c in value)
+        {
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '-'))
+                return false;
+        }
+
+        return true;
     }
 }
 

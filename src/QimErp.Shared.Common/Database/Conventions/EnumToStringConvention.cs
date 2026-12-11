@@ -20,7 +20,7 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                 if (!enumType.IsEnum)
                     continue;
 
-                // Import.Status must stay int (DATA-16 exception).
+                // Import.Status must stay int.
                 if (entityType.ClrType == typeof(Import)
                     && property.Name == nameof(Import.Status))
                 {

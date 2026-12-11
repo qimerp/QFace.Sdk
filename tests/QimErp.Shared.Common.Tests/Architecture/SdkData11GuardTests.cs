@@ -1,14 +1,13 @@
 using System.Reflection;
 using FluentAssertions;
 using QimErp.Shared.Common.Events;
-using QimErp.Shared.Common.Sync;
 using Xunit;
 
 namespace QimErp.Shared.Common.Tests.Architecture;
 
 public class SdkData11GuardTests
 {
-    private static readonly string[] ForbiddenV2Pii =
+    private static readonly string[] ForbiddenPii =
     [
         "FirstName",
         "LastName",
@@ -29,18 +28,18 @@ public class SdkData11GuardTests
     ];
 
     [Fact]
-    public void EmployeeChangedEventV2_is_ids_only_envelope()
+    public void EmployeeSyncEvent_is_ids_only_envelope()
     {
-        var props = DeclaredNames(typeof(EmployeeChangedEventV2)).ToHashSet(StringComparer.Ordinal);
+        var props = DeclaredNames(typeof(EmployeeSyncEvent)).ToHashSet(StringComparer.Ordinal);
 
         props.Should().Contain([
             "EventId", "EventType", "TenantId", "EmployeeId", "Version", "OccurredAt", "CorrelationId"
         ]);
-        props.Should().NotContain(ForbiddenV2Pii);
+        props.Should().NotContain(ForbiddenPii);
 
         var employeeId = Guid.CreateVersion7();
-        var evt = EmployeeChangedEventV2.Create(employeeId, "tenant-1", version: 3, correlationId: "c-1");
-        evt.EventType.Should().Be(EmployeeChangedEventV2.EventTypeName);
+        var evt = EmployeeSyncEvent.Create(employeeId, "tenant-1", version: 3, correlationId: "c-1");
+        evt.EventType.Should().Be(EmployeeSyncEvent.EventTypeName);
         evt.EmployeeId.Should().Be(employeeId);
         evt.TenantId.Should().Be("tenant-1");
         evt.Version.Should().Be(3);
@@ -58,54 +57,14 @@ public class SdkData11GuardTests
     }
 
     [Fact]
-    public void EmployeeSyncV2Modules_lists_V2_only_publish_markers()
-    {
-        var expected = new[]
-        {
-            "Learning",
-            "Performance",
-            "Talent",
-            "WorkforcePlanning",
-            "Payroll",
-            "TenantBilling",
-            "Leave",
-            "Benefit",
-            "Surveys",
-            "Recruitment",
-            "EmployeeEngagement",
-            "Project",
-            "Inventory",
-            "CashManagement",
-        };
-
-        foreach (var suffix in expected)
-            EmployeeSyncV2Modules.UsesV2(suffix).Should().BeTrue(suffix);
-
-        EmployeeSyncV2Modules.UsesV2("IAM").Should().BeFalse();
-    }
-
-    [Fact]
-    public void EmployeeSyncV2Modules_source_contains_only_listed_suffixes()
-    {
-        var path = FindSourceFile("EmployeeSyncV2Modules.cs", "QimErp.Shared.Common");
-        path.Should().NotBeNull();
-        var content = File.ReadAllText(path!);
-
-        content.Should().Contain("SyncEmployeeCreatedV2:");
-        content.Should().Contain("\"Learning\"");
-        content.Should().Contain("\"CashManagement\"");
-        content.Should().NotContain("\"IAM\"");
-    }
-
-    [Fact]
-    public void EmployeeSyncRequest_prefers_EmployeeV2_carrier()
+    public void EmployeeSyncRequest_uses_EmployeeSyncEvent_carrier()
     {
         var path = FindSourceFile("EmployeeSyncRequest.cs", "QimErp.Shared.Common");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
 
-        content.Should().Contain("EmployeeV2");
-        content.Should().Contain("EmployeeChangedEventV2");
+        content.Should().Contain("SyncEvent");
+        content.Should().Contain("EmployeeSyncEvent");
         content.Should().Contain("EmployeeId");
         content.Should().Contain("TenantId");
     }

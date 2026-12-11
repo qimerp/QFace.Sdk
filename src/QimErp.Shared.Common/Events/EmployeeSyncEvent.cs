@@ -1,7 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>Ids-only employee change contract (DATA-11/25): never add personal or display data.</summary>
-public sealed class EmployeeChangedEventV2
+public sealed class EmployeeSyncEvent
 {
     public const string EventTypeName = "EmployeeChanged";
 
@@ -18,7 +17,6 @@ public sealed class EmployeeChangedEventV2
     public string? GrantCompanyId { get; init; }
     public string? RevokeCompanyId { get; init; }
 
-    /// <summary>Staff code — Internal classification (DATA-25), not PII.</summary>
     public string? Code { get; init; }
     public string? EmployeeNo { get; init; }
     public string? ReferenceCode { get; init; }
@@ -42,13 +40,13 @@ public sealed class EmployeeChangedEventV2
 
     public IReadOnlyList<string>? SelectedModules { get; set; }
 
-    public static EmployeeChangedEventV2 Create(
+    public static EmployeeSyncEvent Create(
         Guid employeeId,
         string tenantId,
         long version,
         string? correlationId = null)
     {
-        return new EmployeeChangedEventV2
+        return new EmployeeSyncEvent
         {
             EventId = Guid.CreateVersion7(),
             EmployeeId = employeeId,

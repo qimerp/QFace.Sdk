@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>Ids-only erasure contract (DATA-23): never add personal or display data.</summary>
+/// <summary>Ids-only erasure contract: never add personal or display data.</summary>
 public sealed class PersonErasedEvent
 {
     public const string EventTypeName = "PersonErased";

@@ -146,6 +146,13 @@ public abstract class EmployeeBase : GuidAuditableEntity
         return this;
     }
 
+    public EmployeeBase WithCode(string? code)
+    {
+        if (!string.IsNullOrWhiteSpace(code))
+            Code = code.Trim();
+        return this;
+    }
+
     public EmployeeBase WithProfilePicture(string? profilePictureUrl)
     {
         ProfilePicture = profilePictureUrl;

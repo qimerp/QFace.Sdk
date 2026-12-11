@@ -6,7 +6,6 @@ public class ChartOfAccountValueObject
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     
-    // Stored as int to avoid cross-module enum dependencies
     public int AccountType { get; set; } // GlAccountType as int (0=Asset, 1=Liability, 2=Equity, 3=Revenue, 4=Expense)
     public int NormalBalance { get; set; } // NormalBalance as int (0=Debit, 1=Credit)
     
