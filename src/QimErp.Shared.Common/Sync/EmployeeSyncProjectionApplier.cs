@@ -8,14 +8,16 @@ public static class EmployeeSyncProjectionApplier
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(projection);
 
+        if (!string.IsNullOrWhiteSpace(projection.Code))
+            target.WithCode(projection.Code);
+
         target.UpdateBasicInfo(
             projection.FirstName,
             projection.LastName,
             projection.MiddleName,
             projection.Email);
 
-        if (!string.IsNullOrWhiteSpace(projection.ProfilePicture))
-            target.WithProfilePicture(projection.ProfilePicture);
+        target.WithProfilePicture(string.IsNullOrWhiteSpace(projection.ProfilePicture) ? null : projection.ProfilePicture);
 
         target.UpdateCurrentSupervisor(
             projection.SupervisorId,

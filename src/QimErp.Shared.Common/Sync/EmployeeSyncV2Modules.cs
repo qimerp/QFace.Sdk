@@ -18,7 +18,8 @@ public static class EmployeeSyncV2Modules
         "EmployeeEngagement",
         "Project",
         "Inventory",
-        "CashManagement"
+        "CashManagement",
+        "Workflow"
     };
 
     public static bool UsesV2(string activitySuffix) =>
