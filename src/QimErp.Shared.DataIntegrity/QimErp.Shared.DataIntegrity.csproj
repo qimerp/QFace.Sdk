@@ -6,7 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
 
         <PackageId>QimErp.Shared.DataIntegrity</PackageId>
-        <Version>1.0.1-standards.1</Version>
+        <Version>1.0.2-standards.1</Version>
         <Authors>IAmQwame</Authors>
         <Company>QimErp</Company>
         <Description>
@@ -33,7 +33,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.0" />
-        <PackageReference Include="QFace.Sdk.Temporal" Version="1.0.11" />
+        <PackageReference Include="QFace.Sdk.Temporal" Version="1.0.15-standards.1" />
         <PackageReference Include="OpenTelemetry.Api.ProviderBuilderExtensions" Version="1.9.0" />
         <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.0" />
         <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="9.0.0" />
