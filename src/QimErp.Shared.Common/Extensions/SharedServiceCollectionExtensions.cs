@@ -687,7 +687,7 @@ public static class SharedServiceCollectionExtensions
         var hcBuilder = builder.Services.AddHealthChecks()
             .AddDbContextCheck<TDbContext>(
                 "Database Health Check",
-                failureStatus: HealthStatus.Degraded,
+                failureStatus: HealthStatus.Unhealthy,
                 tags: ["ready"])
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
 
@@ -715,11 +715,11 @@ public static class SharedServiceCollectionExtensions
                     var connected = tcp.ConnectAsync(host, port).Wait(TimeSpan.FromSeconds(3));
                     return connected
                         ? HealthCheckResult.Healthy()
-                        : HealthCheckResult.Degraded("Temporal TCP connect timed out after 3 s");
+                        : HealthCheckResult.Unhealthy("Temporal TCP connect timed out after 3 s");
                 }
                 catch (Exception ex)
                 {
-                    return HealthCheckResult.Degraded(ex.Message);
+                    return HealthCheckResult.Unhealthy("Temporal TCP connect failed", ex);
                 }
             }, tags: ["ready"]);
         }

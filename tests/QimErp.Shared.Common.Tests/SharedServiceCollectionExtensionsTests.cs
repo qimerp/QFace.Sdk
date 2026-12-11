@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -171,5 +172,34 @@ public class SharedServiceCollectionExtensionsTests
 
         options.BatchSize.Should().Be(25);
         options.RelayEnabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AddServiceDefaults_MarksDbAndTemporalReadinessChecksAsUnhealthyOnFailure_AndKeepsLivenessIndependent()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Temporal:Address"] = "127.0.0.1:1",
+        });
+
+        builder.AddServiceDefaults<TestApplicationDbContext>();
+
+        using var provider = builder.Services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+
+        var dbCheck = hcOptions.Registrations.Single(r => r.Name == "Database Health Check");
+        dbCheck.FailureStatus.Should().Be(HealthStatus.Unhealthy);
+        dbCheck.Tags.Should().Contain("ready");
+        dbCheck.Tags.Should().NotContain("live");
+
+        var selfCheck = hcOptions.Registrations.Single(r => r.Name == "self");
+        selfCheck.Tags.Should().Contain("live");
+        selfCheck.Tags.Should().NotContain("ready");
+
+        var temporalReg = hcOptions.Registrations.Single(r => r.Name == "temporal");
+        temporalReg.Tags.Should().Contain("ready");
+        var temporalResult = await temporalReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = temporalReg });
+        temporalResult.Status.Should().Be(HealthStatus.Unhealthy);
     }
 }

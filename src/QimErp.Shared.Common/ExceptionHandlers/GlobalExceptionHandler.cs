@@ -41,6 +41,26 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        if (exception is DbUpdateConcurrencyException)
+        {
+            logger.LogWarning(
+                anonymous ? AnonymousRequests.TypeOnly(exception) : exception,
+                "Concurrent modification rejected in {Endpoint} (TenantId={TenantId})",
+                endpoint, tenantId);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = "The record was changed by someone else",
+                Detail = "Another user or request modified this record at the same time. Reload it and try again.",
+                Status = StatusCodes.Status409Conflict,
+                Instance = httpContext.Request.Path,
+                Extensions = { ["code"] = "CONCURRENCY_CONFLICT" },
+            }, cancellationToken);
+
+            return true;
+        }
+
         if (exception is WorkflowPresetCodeMismatchException presetMismatch)
         {
             logger.LogWarning(

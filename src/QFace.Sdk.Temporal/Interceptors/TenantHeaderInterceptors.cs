@@ -125,7 +125,7 @@ public sealed class TenantHeaderWorkerInterceptor(IServiceScopeFactory scopeFact
             else if (!crossTenant)
                 throw TenantHeaders.Invalid();
 
-            if (tenantId is not null)
+            if (tenantId is not null && !crossTenant)
                 TenantHeaders.AssertArgumentsMatch(input.Args, tenantId);
 
             using var scope = scopeFactory.CreateScope();
