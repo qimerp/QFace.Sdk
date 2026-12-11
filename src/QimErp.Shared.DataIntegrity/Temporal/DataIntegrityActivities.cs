@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using QimErp.Shared.DataIntegrity.Discovery;
 using QimErp.Shared.DataIntegrity.Results;
 using QimErp.Shared.DataIntegrity.Sql;
+using QFace.Sdk.Temporal.Interceptors;
 using Temporalio.Activities;
 using Temporalio.Exceptions;
 
@@ -47,6 +48,7 @@ public sealed partial class DataIntegrityActivities
         _customCheckName = new Regex($"^{Regex.Escape(contextSet.ModuleKey)}\\.[a-z0-9_.]+\\z", RegexOptions.CultureInvariant);
     }
 
+    [CrossTenantActivity]
     [Activity(IntegrityNaming.ActivityName)]
     public async Task<DataIntegrityRunSummary> RunIntegrityChecksAsync(RunIntegrityChecksInput input)
     {
