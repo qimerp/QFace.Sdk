@@ -45,7 +45,7 @@ internal sealed class ApprovalWorkflowStarter(
             logger.LogError(ex,
                 "Failed. WorkflowId={WorkflowId}", workflowId);
 
-            // DATA-12: structured result for outbox-relay retry — not fail-closed rethrow.
+            // Return structured result for outbox-relay retry rather than rethrowing.
             return new ApprovalWorkflowStartResult
             {
                 Started       = false,

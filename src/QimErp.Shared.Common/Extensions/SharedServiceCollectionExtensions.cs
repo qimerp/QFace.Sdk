@@ -88,7 +88,7 @@ public static class SharedServiceCollectionExtensions
 
         return services;
     }
-    /// <summary>Registers DbContext with the DATA-09 transactional outbox; modules must add a migration for the OutboxMessages table.</summary>
+    /// <summary>Registers DbContext with the transactional outbox; modules must add a migration for the OutboxMessages table.</summary>
     public static IServiceCollection AddDbContextWithOutbox<TContext>(
         this IServiceCollection services, string connectionString, IConfiguration? configuration = null, bool enableVector = false) where TContext : ApplicationDbContext<TContext>
     {
@@ -365,7 +365,7 @@ public static class SharedServiceCollectionExtensions
         var carterCatalog = new DependencyContextAssemblyCatalog(carterAssemblies);
 
 
-        services.AddMemoryCache(); // For configuration caching
+        services.AddMemoryCache();
         services.AddQimErpConfiguration(configuration);
 
         services.AddAntiforgery();
@@ -496,7 +496,7 @@ public static class SharedServiceCollectionExtensions
                 options.SaveToken = true;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ClockSkew = TimeSpan.Zero, // No extra delay for token expiration
+                    ClockSkew = TimeSpan.Zero,
                     ValidateIssuer = !string.IsNullOrWhiteSpace(jwtSettings.Issuer),
                     ValidIssuer = jwtSettings.Issuer,
                     ValidateAudience = !string.IsNullOrWhiteSpace(jwtSettings.Audience),
@@ -504,7 +504,7 @@ public static class SharedServiceCollectionExtensions
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
                     RequireExpirationTime = true,
-                    ValidateLifetime = true // Ensures expired tokens are rejected
+                    ValidateLifetime = true
                 };
                 options.Events = new JwtBearerEvents
                 {

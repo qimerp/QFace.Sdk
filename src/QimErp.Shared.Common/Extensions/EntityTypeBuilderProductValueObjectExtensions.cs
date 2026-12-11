@@ -29,10 +29,6 @@ public static class EntityTypeBuilderProductValueObjectExtensions
         where TEntity : class
     {
 #pragma warning disable CS8620
-    /// <summary>
-    /// Configures a required ProductValueObject property as an owned entity
-    /// with consistent column naming for all 11 columns.
-    /// </summary>
         builder.OwnsOne(navigationExpression, product =>
         {
             MapColumns(product, columnNamePrefix);
@@ -51,10 +47,6 @@ public static class EntityTypeBuilderProductValueObjectExtensions
         where TEntity : class
     {
         builder.OwnsOne(navigationExpression, product =>
-    /// <summary>
-    /// Configures an optional ProductValueObject property as an owned entity
-    /// with consistent column naming for all 11 columns.
-    /// </summary>
         {
             MapColumns(product, columnNamePrefix);
             if (includeIndex) product.HasIndex(p => p.Id);

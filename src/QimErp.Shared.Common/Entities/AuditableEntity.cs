@@ -47,7 +47,7 @@ public abstract class AuditableEntity
     public DateTime? LastModified { get; private set; }
 
     public DataState? DataStatus { get; private set; }
-    public DataState? PreviousDataStatus { get; private set; } // Tracks previous state
+    public DataState? PreviousDataStatus { get; private set; }
     public Dictionary<string, string>? CustomFields { get; set; }
     public DateTime? EntityStatusCreated { get; private set; }
     public string EntityStatusCreatedByUserId { get; private set; } = string.Empty;
@@ -255,5 +255,5 @@ public enum DataState
     Deleted = 2,
     Archived = 3,
     Block = 4,
-    Drafted = 5  // Add this new state for workflow entities
+    Drafted = 5
 }
