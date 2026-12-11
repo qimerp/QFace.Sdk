@@ -5,7 +5,6 @@ public static class EmployeeIamSyncActivityNames
     public const string SyncAndProvision = "SyncAndProvisionEmployee:IAM";
 }
 
-/// <summary>Ids-only request for Platform IAM to pull the canonical CoreHr projection and sync/provision AspNetUsers.</summary>
 public sealed record SyncAndProvisionEmployeeRequest
 {
     public required string TenantId { get; init; }

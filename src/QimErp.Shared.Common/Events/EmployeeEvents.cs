@@ -205,10 +205,10 @@ public class EmployeeChangedEvent : DomainEvent
         return this;
     }
 
-    public EmployeeChangedEventV2 ToV2(string? correlationId = null)
+    public EmployeeSyncEvent ToSyncEvent(string? correlationId = null)
     {
         _ = Guid.TryParse(EmployeeId, out var employeeId);
-        return new EmployeeChangedEventV2
+        return new EmployeeSyncEvent
         {
             EventId = Guid.CreateVersion7(),
             TenantId = TenantId,

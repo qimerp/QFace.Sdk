@@ -72,7 +72,6 @@ public class ModuleSyncRegistryTests
         subscription.TaskQueue.Should().Be("qimerp-operations-project-employee-sync");
         ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInInventory")
             .Should().Be("qimerp-operations-project-employee-sync");
-        EmployeeSyncV2Modules.UsesV2(subscription.ActivitySuffix).Should().BeTrue();
 
         ModuleSyncRegistry.FilterByInstalled(SyncType.Employee, [ModuleKeys.CoreHR])
             .Should().NotContain(s => s.ModuleKey == ModuleKeys.Inventory);
@@ -89,7 +88,6 @@ public class ModuleSyncRegistryTests
         subscription.TaskQueue.Should().Be("qimerp-platform-workflow-actor-sync");
         ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInWorkflow")
             .Should().Be("qimerp-platform-workflow-actor-sync");
-        EmployeeSyncV2Modules.UsesV2(subscription.ActivitySuffix).Should().BeTrue();
     }
 
     [Fact]
