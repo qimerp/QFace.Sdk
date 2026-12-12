@@ -43,7 +43,6 @@ public abstract class ApplicationDbContext<TContext>(
 
         configurationBuilder.Properties<Enum>().HaveConversion<string>();
         configurationBuilder.Conventions.Add(_ => new EnumToStringConvention());
-        configurationBuilder.Conventions.Add(_ => new DecimalPrecisionConvention());
         configurationBuilder.Conventions.Add(_ => new TenantCompanyQueryFilterConvention(this));
     }
 

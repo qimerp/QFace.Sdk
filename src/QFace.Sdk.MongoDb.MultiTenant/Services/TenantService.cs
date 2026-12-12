@@ -256,7 +256,7 @@ public class TenantService : ITenantService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating tenant: {TenantName}", request.TenantInfo.Name);
-            return TenantCreationResult.Failed($"An error occurred while creating the tenant: {ex.Message}");
+            return TenantCreationResult.Failed("An error occurred while creating the tenant.");
         }
     }
     

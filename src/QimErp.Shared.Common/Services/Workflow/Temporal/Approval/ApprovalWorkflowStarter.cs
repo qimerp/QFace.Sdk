@@ -45,12 +45,11 @@ internal sealed class ApprovalWorkflowStarter(
             logger.LogError(ex,
                 "Failed. WorkflowId={WorkflowId}", workflowId);
 
-            // Return structured result for outbox-relay retry rather than rethrowing.
             return new ApprovalWorkflowStartResult
             {
                 Started       = false,
                 WorkflowId    = workflowId,
-                ErrorMessage  = ex.Message
+                ErrorMessage  = "The approval workflow could not be started."
             };
         }
     }
