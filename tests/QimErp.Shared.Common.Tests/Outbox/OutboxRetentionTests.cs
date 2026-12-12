@@ -146,7 +146,7 @@ public sealed class OutboxRetentionTests
 
     private static string RenderPurgeSql(OutboxOrigin origin, out Dictionary<string, object?> parameters)
     {
-        var purge = OutboxStore.PurgeSql(origin, Retention, 500);
+        var purge = OutboxStore.PurgeSql(new OutboxTableName(null, "OutboxMessages"), origin, Retention, 500);
         parameters = purge.GetArguments()
             .Select((value, index) => (Name: $"p{index}", Value: value))
             .ToDictionary(p => p.Name, p => p.Value);
