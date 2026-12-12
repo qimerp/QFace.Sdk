@@ -97,7 +97,7 @@ public class RestSmsProvider: ISmsProvider
     catch (Exception ex)
     {
         _logger.LogError(ex, "Exception sending SMS");
-        return (false, ex.Message);
+        return (false, "The SMS could not be sent.");
     }
 }
     public class SmsApiResponse

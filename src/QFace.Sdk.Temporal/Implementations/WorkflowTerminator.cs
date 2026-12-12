@@ -41,7 +41,7 @@ internal sealed class WorkflowTerminator(
             return new WorkflowTerminationResult
             {
                 Success      = false,
-                ErrorMessage = ex.Message
+                ErrorMessage = "The workflow could not be cancelled."
             };
         }
     }
@@ -78,7 +78,7 @@ internal sealed class WorkflowTerminator(
             return new WorkflowTerminationResult
             {
                 Success      = false,
-                ErrorMessage = ex.Message
+                ErrorMessage = "The workflow could not be terminated."
             };
         }
     }

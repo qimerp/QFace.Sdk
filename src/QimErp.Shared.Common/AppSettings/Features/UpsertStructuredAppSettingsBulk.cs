@@ -61,11 +61,5 @@ public sealed class UpsertStructuredAppSettingsBulkHandler<TResponse>(
             logger.LogDebug("UpsertStructuredAppSettingsBulk rejected: {Message}", ex.Message);
             return Result.WithFailure<TResponse>(new Error("UpsertStructuredAppSettingsBulk.ScopeViolation", ex.Message));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Error processing UpsertStructuredAppSettingsBulk for {ResponseType}", typeof(TResponse).Name);
-            return Result.WithFailure<TResponse>(
-                new Error("UpsertStructuredAppSettingsBulk.Error", "An error occurred."));
-        }
     }
 }

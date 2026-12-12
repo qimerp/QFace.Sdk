@@ -15,13 +15,9 @@ public class EntityCodeConfigConfiguration : AuditableEntityConfiguration<Entity
         builder.Property(e => e.LastSequence).IsRequired();
         builder.Property(e => e.ManualHighWaterMark).IsRequired();
 
-        builder.Property(e => e.Mode)
-            .IsRequired()
-            .HasConversion(new EnumToStringConverter<CodeGenerationMode>());
+        builder.Property(e => e.Mode).IsRequired();
 
-        builder.Property(e => e.ResetPeriod)
-            .IsRequired()
-            .HasConversion(new EnumToStringConverter<CodeResetPeriod>());
+        builder.Property(e => e.ResetPeriod).IsRequired();
 
         builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.EntityType })
             .IsUnique()

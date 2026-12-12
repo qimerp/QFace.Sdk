@@ -14,10 +14,7 @@ public abstract class WorkflowEnabledEntityConfiguration<TEntity> : AuditableEnt
 
     public override void Configure(EntityTypeBuilder<TEntity> builder)
     {
-        // Inherit Version concurrency token from AuditableEntityConfiguration.
         base.Configure(builder);
-
-        builder.Property(e => e.WorkflowStatus).HasConversion(new EnumToStringConverter<WorkflowStatus>());
 
         builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.WorkflowStatus });
         if (!OmitPrefixDuplicateIndexes)

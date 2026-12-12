@@ -819,7 +819,7 @@ internal sealed class QimErpRedisHealthCheck : IHealthCheck
         }
         catch (Exception ex)
         {
-            return HealthCheckResult.Degraded(ex.Message);
+            return HealthCheckResult.Degraded("Redis ping failed.", ex);
         }
     }
 }
