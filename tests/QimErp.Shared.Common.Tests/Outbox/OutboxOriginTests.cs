@@ -162,7 +162,7 @@ public sealed class OutboxOriginTests
             .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused")
             .Options;
         using var db = new SqlContext(options);
-        var claim = OutboxStore.ClaimSql(origin, "node", 10, TimeSpan.FromSeconds(30), ["x"]);
+        var claim = OutboxStore.ClaimSql(new OutboxTableName(null, "OutboxMessages"), origin, "node", 10, TimeSpan.FromSeconds(30), ["x"]);
         parameters = claim.GetArguments()
             .Select((value, index) => (Name: $"p{index}", Value: value))
             .ToDictionary(p => p.Name, p => p.Value);
