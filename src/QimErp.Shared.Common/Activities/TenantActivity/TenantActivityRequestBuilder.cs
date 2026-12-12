@@ -3524,28 +3524,28 @@ public static class TenantActivityRequestBuilder
             correlationSuffix: $"product-deleted:{productId:N}");
 
     public static RecordTenantActivityRequest ForWarehouseCreated(
-        string tenantId, long warehouseId, string warehouseName, ICurrentUserService currentUser) =>
+        string tenantId, Guid warehouseId, string warehouseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsInventoryActivityTypes.WarehouseCreated,
             $"Warehouse \"{warehouseName}\" was created",
-            "warehouse", Guid.Empty, warehouseName, currentUser,
-            correlationSuffix: $"warehouse-created:{warehouseId}",
-            metadataJson: $$"""{"warehouseId":{{warehouseId}}}""");
+            "warehouse", warehouseId, warehouseName, currentUser,
+            correlationSuffix: $"warehouse-created:{warehouseId:N}",
+            metadataJson: $$"""{"warehouseId":"{{warehouseId}}"}""");
 
     public static RecordTenantActivityRequest ForWarehouseUpdated(
-        string tenantId, long warehouseId, string warehouseName, ICurrentUserService currentUser) =>
+        string tenantId, Guid warehouseId, string warehouseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsInventoryActivityTypes.WarehouseUpdated,
             $"Warehouse \"{warehouseName}\" was updated",
-            "warehouse", Guid.Empty, warehouseName, currentUser,
-            correlationSuffix: $"warehouse-updated:{warehouseId}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
-            metadataJson: $$"""{"warehouseId":{{warehouseId}}}""");
+            "warehouse", warehouseId, warehouseName, currentUser,
+            correlationSuffix: $"warehouse-updated:{warehouseId:N}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
+            metadataJson: $$"""{"warehouseId":"{{warehouseId}}"}""");
 
     public static RecordTenantActivityRequest ForWarehouseDeleted(
-        string tenantId, long warehouseId, string warehouseName, ICurrentUserService currentUser) =>
+        string tenantId, Guid warehouseId, string warehouseName, ICurrentUserService currentUser) =>
         Build(tenantId, TenantActivityModules.Operations, OperationsInventoryActivityTypes.WarehouseDeleted,
             $"Warehouse \"{warehouseName}\" was deleted",
-            "warehouse", Guid.Empty, warehouseName, currentUser,
-            correlationSuffix: $"warehouse-deleted:{warehouseId}",
-            metadataJson: $$"""{"warehouseId":{{warehouseId}}}""");
+            "warehouse", warehouseId, warehouseName, currentUser,
+            correlationSuffix: $"warehouse-deleted:{warehouseId:N}",
+            metadataJson: $$"""{"warehouseId":"{{warehouseId}}"}""");
 
     public static RecordTenantActivityRequest ForPriceAdjustmentCreated(
         string tenantId, Guid priceAdjustmentId, string reference, int lineCount, ICurrentUserService currentUser) =>
