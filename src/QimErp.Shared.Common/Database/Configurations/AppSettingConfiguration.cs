@@ -12,12 +12,10 @@ public class AppSettingConfiguration : AuditableEntityConfiguration<AppSetting>
         builder.Property(as_ => as_.Value).IsRequired();
         builder.Property(as_ => as_.Category).IsRequired();
 
-        builder.Property(x => x.DataType).IsRequired()
-            .HasConversion(new EnumToStringConverter<AppSettingDataType>());
+        builder.Property(x => x.DataType).IsRequired();
 
         // Without an explicit default, every pre-existing row upgrades to the first enum member.
         builder.Property(x => x.Scope).IsRequired()
-            .HasConversion(new EnumToStringConverter<AppSettingScope>())
             .HasDefaultValue(AppSettingScope.CompanyOverridable);
 
         builder.Property(as_ => as_.ValidationRules)

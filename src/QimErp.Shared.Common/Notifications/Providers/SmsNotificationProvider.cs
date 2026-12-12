@@ -55,7 +55,7 @@ public sealed class SmsNotificationProvider(
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
                 logger.LogWarning("Gateway returned {Status}: {Error}", response.StatusCode, error);
-                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
+                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}");
             }
 
             return SendResult.Succeeded(ProviderId, $"sms-{Guid.CreateVersion7():N}");
@@ -63,7 +63,7 @@ public sealed class SmsNotificationProvider(
         catch (Exception ex)
         {
             logger.LogError(ex, "Gateway send failed");
-            return SendResult.Failed(ProviderId, ex.Message);
+            return SendResult.Failed(ProviderId, "The SMS gateway call failed.");
         }
     }
 }

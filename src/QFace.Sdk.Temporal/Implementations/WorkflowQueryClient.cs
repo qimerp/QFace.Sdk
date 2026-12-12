@@ -51,7 +51,7 @@ internal sealed class WorkflowQueryClient(
             return new WorkflowQueryResult<TResult>
             {
                 Success      = false,
-                ErrorMessage = ex.Message
+                ErrorMessage = "The workflow query failed."
             };
         }
     }
