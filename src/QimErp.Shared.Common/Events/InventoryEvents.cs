@@ -9,7 +9,7 @@ public class GoodsReceiptPostedEvent : DomainEvent
     public string VendorId { get; set; } = string.Empty;
     public string VendorName { get; set; } = string.Empty;
     public DateTime ReceiptDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<GoodsReceiptPostedLineData> Lines { get; set; } = [];
 
     public GoodsReceiptPostedEvent()
@@ -25,7 +25,7 @@ public class GoodsReceiptPostedEvent : DomainEvent
         string vendorName,
         DateTime receiptDate,
         string tenantId,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -51,7 +51,7 @@ public class GoodsReceiptPostedEvent : DomainEvent
         DateTime receiptDate,
         string tenantId,
         IEnumerable<GoodsReceiptPostedLineData> lines,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
