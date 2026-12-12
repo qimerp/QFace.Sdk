@@ -20,14 +20,6 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                 if (!enumType.IsEnum)
                     continue;
 
-                // Import.Status must stay int.
-                if (entityType.ClrType == typeof(Import)
-                    && property.Name == nameof(Import.Status))
-                {
-                    property.SetValueConverter(new EnumToNumberConverter<ImportStatus, int>());
-                    continue;
-                }
-
                 var conventionProperty = (IConventionProperty)property;
                 if (conventionProperty.GetValueConverterConfigurationSource()
                     is ConfigurationSource.Explicit)
@@ -35,11 +27,7 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                     continue;
                 }
 
-                var existing = property.GetValueConverter();
-                if (existing is not null && existing.ProviderClrType == typeof(string))
-                    continue;
-
-                if (existing is not null && existing.ProviderClrType != typeof(string))
+                if (property.GetValueConverter() is not null)
                     continue;
 
                 var converterType = typeof(EnumToStringConverter<>).MakeGenericType(enumType);

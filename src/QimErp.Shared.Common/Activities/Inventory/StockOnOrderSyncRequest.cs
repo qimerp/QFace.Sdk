@@ -13,7 +13,7 @@ public class PurchaseOrderOnOrderData
     public string VendorId { get; set; } = string.Empty;
     public string VendorName { get; set; } = string.Empty;
     public DateTime OrderDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<PurchaseOrderOnOrderLineData> Lines { get; set; } = [];
 
     /// <summary>Payloads without an action are <see cref="PurchaseOrderOnOrderAction.Opened"/>.</summary>

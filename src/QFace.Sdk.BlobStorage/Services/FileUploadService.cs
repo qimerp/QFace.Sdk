@@ -82,15 +82,7 @@ public class FileUploadService : IFileUploadService
             _logger.LogInformation("Successfully uploaded file to S3, key ref {KeyRef}", KeyRef(s3Key));
 
 
-            var s3KeyUrl = GetCdnUrl(s3Key);
-            var singUrl = await GetPreSignedUrlAsync(
-                s3KeyUrl, 60
-                );
-            return new FileUploadResponse
-            {
-                SaveUrl = s3KeyUrl,
-                Url = singUrl,
-            };
+            return await ToResponseAsync(s3Key);
         }
         catch (AmazonS3Exception ex)
         {
@@ -271,6 +263,13 @@ public class FileUploadService : IFileUploadService
 
     public string GetCdnUrl(string s3Key) => BlobCdnUrl.FromKey(_options, s3Key);
 
+    private async Task<FileUploadResponse> ToResponseAsync(string s3Key) => new()
+    {
+        Key = s3Key,
+        SaveUrl = GetCdnUrl(s3Key),
+        Url = await GetPreSignedUrlAsync(s3Key, 60)
+    };
+
     private string ExtractS3KeyFromUrl(string url)
     {
         if (string.IsNullOrEmpty(url))
@@ -365,14 +364,7 @@ public class FileUploadService : IFileUploadService
 
             _logger.LogInformation("Successfully uploaded Base64 image to S3, key ref {KeyRef}", KeyRef(s3Key));
 
-            var s3KeyUrl = GetCdnUrl(s3Key);
-            var signedUrl = await GetPreSignedUrlAsync(s3KeyUrl, 60);
-
-            return new FileUploadResponse
-            {
-                SaveUrl = s3KeyUrl,
-                Url = signedUrl,
-            };
+            return await ToResponseAsync(s3Key);
         }
         catch (AmazonS3Exception ex)
         {

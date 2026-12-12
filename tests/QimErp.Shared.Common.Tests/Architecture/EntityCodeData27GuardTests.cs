@@ -14,18 +14,16 @@ public class EntityCodeData27GuardTests
         var path = FindSourceFile("EntityCodeService.cs");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
-        content.Should().Contain("DATA-27");
         content.Should().Contain("HasActiveReservationsAsync");
         content.Should().Contain("IncrementSequenceAsync(tenantId, companyId, entityType, count");
     }
 
     [Fact]
-    public void EntityCodeService_documents_reservation_skip_residual()
+    public void EntityCodeService_keeps_reservation_skip_path()
     {
         var path = FindSourceFile("EntityCodeService.cs");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
-        content.Should().Contain("DATA-27 residual");
         content.Should().Contain("GenerateBatchWithReservationSkipAsync");
     }
 

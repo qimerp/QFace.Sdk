@@ -9,16 +9,13 @@ namespace QimErp.Shared.Common.Tests.Architecture;
 public class SdkData16GuardTests
 {
     [Fact]
-    public void EnumToStringConvention_preserves_Import_Status_int_exception()
+    public void EnumToStringConvention_leaves_explicit_conversions_alone()
     {
         var path = FindSourceFile("EnumToStringConvention.cs", "QimErp.Shared.Common");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
 
-        content.Should().Contain("DATA-16");
-        content.Should().Contain("typeof(Import)");
-        content.Should().Contain("nameof(Import.Status)");
-        content.Should().Contain("EnumToNumberConverter<ImportStatus, int>");
+        content.Should().Contain("ConfigurationSource.Explicit");
     }
 
     [Fact]

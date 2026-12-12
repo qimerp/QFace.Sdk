@@ -50,7 +50,7 @@ public class PosSalesGlPostingRequest
 
     public PosSalesGlSource Source { get; set; }
     public string DocumentNumber { get; set; } = string.Empty;
-    public long WarehouseId { get; set; }
+    public Guid WarehouseId { get; set; }
     public string WarehouseName { get; set; } = string.Empty;
     public DateOnly PostingDate { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;

@@ -114,27 +114,10 @@ public static class CollectionExtensions
             maxDegreeOfParallelism = Environment.ProcessorCount;
         }
         
-        var tasks = new List<Task>();
-        var semaphore = new SemaphoreSlim(maxDegreeOfParallelism);
-        
-        foreach (var item in items)
-        {
-            await semaphore.WaitAsync();
-            
-            tasks.Add(Task.Run(async () =>
-            {
-                try
-                {
-                    await action(item);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            }));
-        }
-        
-        await Task.WhenAll(tasks);
+        await Parallel.ForEachAsync(
+            items,
+            new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism },
+            async (item, _) => await action(item));
     }
     
     public static bool ContainsAny<T>(this IEnumerable<T> source, IEnumerable<T> items)

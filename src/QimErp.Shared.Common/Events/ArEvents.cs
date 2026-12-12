@@ -7,7 +7,7 @@ public class InvoiceShippedEvent : DomainEvent
     public string CustomerId { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public DateTime InvoiceDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<InvoiceShippedLineData> Lines { get; set; } = [];
 
     public InvoiceShippedEvent()
@@ -21,7 +21,7 @@ public class InvoiceShippedEvent : DomainEvent
         string customerName,
         DateTime invoiceDate,
         string tenantId,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -43,7 +43,7 @@ public class InvoiceShippedEvent : DomainEvent
         DateTime invoiceDate,
         string tenantId,
         IEnumerable<InvoiceShippedLineData> lines,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -75,7 +75,7 @@ public class SaleOrderReservedEvent : DomainEvent
     public string CustomerId { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public DateTime OrderDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<SaleOrderReservedLineData> Lines { get; set; } = [];
 
     public SaleOrderReservedEvent()
@@ -89,7 +89,7 @@ public class SaleOrderReservedEvent : DomainEvent
         string customerName,
         DateTime orderDate,
         string tenantId,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -111,7 +111,7 @@ public class SaleOrderReservedEvent : DomainEvent
         DateTime orderDate,
         string tenantId,
         IEnumerable<SaleOrderReservedLineData> lines,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)

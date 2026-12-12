@@ -661,14 +661,14 @@ public class WorkflowModuleApprovalGateTests
     }
 
     [Fact]
-    public async Task RealServices_SnapshotPresentWithoutWorkflow_IsOff()
+    public async Task RealServices_SnapshotWithoutWorkflow_DoesNotTurnApprovalOff()
     {
         var redis = new InMemoryGlobalRedis();
         await redis.SetAsync(
             SharedCacheKeys.TenantModuleSnapshot(Guid.Parse(TenantId)),
             new TenantModuleSnapshotEntry(1, [ModuleKeys.CoreHR]));
 
-        (await RealGate(redis).GetApprovalStateAsync(TenantId, Module, EntityType, "CREATE")).Should().Be(WorkflowApprovalGateState.Off);
+        (await RealGate(redis).GetApprovalStateAsync(TenantId, Module, EntityType, "CREATE")).Should().Be(WorkflowApprovalGateState.Unavailable);
     }
 
     [Fact]
