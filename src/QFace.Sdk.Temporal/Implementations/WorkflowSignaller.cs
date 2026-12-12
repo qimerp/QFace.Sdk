@@ -48,7 +48,7 @@ internal sealed class WorkflowSignaller(
             return new WorkflowSignalResult
             {
                 Success      = false,
-                ErrorMessage = ex.Message
+                ErrorMessage = "The workflow signal could not be delivered."
             };
         }
     }
@@ -91,7 +91,7 @@ internal sealed class WorkflowSignaller(
             return new WorkflowSignalResult
             {
                 Success      = false,
-                ErrorMessage = ex.Message
+                ErrorMessage = "The workflow signal could not be delivered."
             };
         }
     }

@@ -45,7 +45,7 @@ public abstract class WebhookBasedNotificationProvider(
                 logger.LogWarning(
                     "Webhook for {Provider} returned {Status}: {Error}",
                     ProviderId, response.StatusCode, error);
-                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
+                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}");
             }
 
             return SendResult.Succeeded(ProviderId, $"webhook-{Guid.CreateVersion7():N}");
@@ -53,7 +53,7 @@ public abstract class WebhookBasedNotificationProvider(
         catch (Exception ex)
         {
             logger.LogError(ex, "Webhook send failed for {Provider}", ProviderId);
-            return SendResult.Failed(ProviderId, ex.Message);
+            return SendResult.Failed(ProviderId, "The webhook call failed.");
         }
     }
 
