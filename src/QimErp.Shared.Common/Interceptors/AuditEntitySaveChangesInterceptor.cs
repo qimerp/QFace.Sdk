@@ -486,6 +486,29 @@ public class AuditEntitySaveChangesInterceptor(
             return;
         }
 
+        if (CompanyStampScope.TryGetPriorityOverride(out var priorityCompanyId))
+        {
+            if (priorityCompanyId.Length == 0)
+            {
+                GuardEmployeesHaveHomeCompany(entriesToStamp);
+            }
+            else if (scope.FilterActive
+                     && !scope.AllowedCompanyIds.Contains(priorityCompanyId, StringComparer.Ordinal))
+            {
+                var priorityTypeNames = entriesToStamp
+                    .Select(e => e.Entity.GetType().Name)
+                    .Distinct(StringComparer.Ordinal)
+                    .Take(5);
+
+                throw new CrossCompanyWriteException(
+                    $"SaveChanges aborted: {string.Join(", ", priorityTypeNames)} would be written to a company " +
+                    "outside the current company scope.");
+            }
+
+            StampCompanyId(entriesToStamp, priorityCompanyId);
+            return;
+        }
+
         // Flag off must never throw: every row is tenant-shared, exactly as before multi-company.
         if (!scope.MultiCompanyEnabled)
         {
