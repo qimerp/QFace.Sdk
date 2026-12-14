@@ -11,29 +11,70 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
     protected readonly TContext _context;
     private readonly ILogger<AppSettingsService<TContext>> _logger;
     private readonly IMemoryCache _cache;
+    private readonly IAppSettingsCacheVersionStore? _cacheVersionStore;
     private const string CacheKeyPrefix = "app_setting_";
     private const int CacheExpirationMinutes = 30;
 
     protected AppSettingsService(TContext context, ILogger<AppSettingsService<TContext>> logger, IMemoryCache cache)
+        : this(context, logger, cache, null)
+    {
+    }
+
+    protected AppSettingsService(
+        TContext context,
+        ILogger<AppSettingsService<TContext>> logger,
+        IMemoryCache cache,
+        IAppSettingsCacheVersionStore? cacheVersionStore)
     {
         _context = context;
         _logger = logger;
         _cache = cache;
+        _cacheVersionStore = cacheVersionStore;
     }
 
     protected abstract DbSet<AppSetting> AppSettings { get; }
 
     private static string EffectiveCompanyId => CompanyContext.CurrentScope.EffectiveCompanyId;
+    private string CurrentTenantKey => _context.CurrentTenantId ?? string.Empty;
 
-    // IMemoryCache is per-process, so generation-based eviction is best-effort across instances.
+    // IMemoryCache is per-process, so generation-based eviction is best-effort unless a shared IAppSettingsCacheVersionStore (e.g. Redis) is registered.
     private static readonly ConcurrentDictionary<string, long> TenantCacheGenerations = new();
 
-    // Process-wide cache: the key must include tenant and company or one company's value is served to another.
-    private string CacheKey(string key) =>
-        $"{CacheKeyPrefix}{_context.CurrentTenantId}_g{TenantCacheGenerations.GetOrAdd(_context.CurrentTenantId ?? string.Empty, 0)}_{EffectiveCompanyId}_{key}";
+    private Task<long> GetCacheVersionAsync(string tenantId) =>
+        _cacheVersionStore is not null
+            ? _cacheVersionStore.GetVersionAsync(tenantId)
+            : Task.FromResult(TenantCacheGenerations.GetOrAdd(tenantId, 0));
 
-    private void EvictTenantWide() =>
-        TenantCacheGenerations.AddOrUpdate(_context.CurrentTenantId ?? string.Empty, 1, (_, current) => current + 1);
+    // Process-wide cache: the key must include tenant and company or one company's value is served to another.
+    private static string BuildCacheKey(string tenantId, long generation, string companyId, string key) =>
+        $"{CacheKeyPrefix}{tenantId}_g{generation}_{companyId}_{key}";
+
+    private async Task<string> CacheKeyAsync(string key)
+    {
+        var tenantId = CurrentTenantKey;
+        var generation = await GetCacheVersionAsync(tenantId);
+        return BuildCacheKey(tenantId, generation, EffectiveCompanyId, key);
+    }
+
+    private async Task EvictCacheAfterWriteAsync(string companyId, IEnumerable<string> keys)
+    {
+        var tenantId = CurrentTenantKey;
+        var generation = await GetCacheVersionAsync(tenantId);
+
+        foreach (var key in keys)
+        {
+            _cache.Remove(BuildCacheKey(tenantId, generation, companyId, key));
+        }
+
+        if (_cacheVersionStore is not null)
+        {
+            await _cacheVersionStore.IncrementVersionAsync(tenantId);
+        }
+        else if (companyId.Length == 0)
+        {
+            TenantCacheGenerations.AddOrUpdate(tenantId, 1, (_, current) => current + 1);
+        }
+    }
 
     private IQueryable<AppSetting> Candidates(string companyId) =>
         AppSettings.Where(s => s.CompanyId == string.Empty || s.CompanyId == companyId);
@@ -51,7 +92,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
 
     public async Task<T?> GetSettingAsync<T>(string key, T? defaultValue = default)
     {
-        var cacheKey = CacheKey(key);
+        var cacheKey = await CacheKeyAsync(key);
 
         if (_cache.TryGetValue(cacheKey, out T? cachedValue))
         {
@@ -74,7 +115,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
 
     public async Task<T?> ReadCommittedSettingAsync<T>(string key, T? defaultValue = default)
     {
-        var cacheKey = CacheKey(key);
+        var cacheKey = await CacheKeyAsync(key);
 
         if (_cache.TryGetValue(cacheKey, out T? cachedValue))
         {
@@ -121,7 +162,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
 
     public async Task<bool> GetBooleanSettingAsync(string key, bool defaultValue = false)
     {
-        var cacheKey = CacheKey(key);
+        var cacheKey = await CacheKeyAsync(key);
         if (_cache.TryGetValue(cacheKey, out bool cachedValue))
         {
             return cachedValue;
@@ -137,7 +178,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
 
     public async Task<int> GetIntSettingAsync(string key, int defaultValue = 0)
     {
-        var cacheKey = CacheKey(key);
+        var cacheKey = await CacheKeyAsync(key);
         if (_cache.TryGetValue(cacheKey, out int cachedValue))
         {
             return cachedValue;
@@ -153,7 +194,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
 
     public async Task<decimal> GetDecimalSettingAsync(string key, decimal defaultValue = 0)
     {
-        var cacheKey = CacheKey(key);
+        var cacheKey = await CacheKeyAsync(key);
         if (_cache.TryGetValue(cacheKey, out decimal cachedValue))
         {
             return cachedValue;
@@ -219,10 +260,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
             }
         }
 
-        _cache.Remove(CacheKey(key));
-
-        if (companyId.Length == 0)
-            EvictTenantWide();
+        await EvictCacheAfterWriteAsync(companyId, [key]);
 
         _logger.LogInformation("Setting {Key} updated", key);
     }
@@ -328,13 +366,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
                 await _context.SaveChangesAsync();
         }
 
-        foreach (var key in settingKeys)
-        {
-            _cache.Remove(CacheKey(key));
-        }
-
-        if (companyId.Length == 0)
-            EvictTenantWide();
+        await EvictCacheAfterWriteAsync(companyId, settingKeys);
 
         _logger.LogInformation("Bulk inserted/updated {Count} settings in category {Category}", settings.Count, category);
     }
@@ -375,10 +407,7 @@ public abstract class AppSettingsService<TContext> : IAppSettingsService
         {
             setting.MarkAsDeleted();
             await _context.SaveChangesAsync();
-            _cache.Remove(CacheKey(key));
-
-            if (companyId.Length == 0)
-                EvictTenantWide();
+            await EvictCacheAfterWriteAsync(companyId, [key]);
 
             _logger.LogInformation("Setting {Key} deleted", key);
         }
