@@ -81,9 +81,14 @@ public class AnthropicOptions
     
     public string BaseUrl { get; set; } = "https://api.anthropic.com/v1";
     
-    public string DefaultModel { get; set; } = "claude-3-5-sonnet-20241022";
+    public string DefaultModel { get; set; } = "claude-sonnet-4-20250514";
     
-    public int MaxTokens { get; set; } = 2000;
+    public string ApiVersion { get; set; } = "2023-06-01";
+    
+    public int MaxTokens { get; set; } = 4096;
+
+    /// <summary>0.0 to 1.0.</summary>
+    public double Temperature { get; set; } = 0.7;
 }
 
 public class DeepSeekOptions
