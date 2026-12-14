@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QFace.Sdk.Temporal.Extensions;
 using QimErp.Shared.Common.Services.Notifications;
+using QimErp.Shared.Common.Services.Notifications.Unified;
 using QimErp.Shared.Common.Services.Workflow;
 using QimErp.Shared.Common.Services.Workflow.Temporal;
 using QimErp.Shared.Common.Services.Workflow.Temporal.Approval;
@@ -29,7 +30,14 @@ public static class TemporalServiceCollectionExtensions
         services.TryAddSingleton<IWorkflowTriggerBridge, TemporalWorkflowTriggerBridge>();
 
         services.TryAddSingleton<INotificationWorkflowStarter, NotificationWorkflowStarter>();
+        services.TryAddScoped<IUnifiedNotificationSender, TemporalUnifiedNotificationSender>();
 
+        return services;
+    }
+
+    public static IServiceCollection AddUnifiedNotifications(this IServiceCollection services)
+    {
+        services.TryAddScoped<IUnifiedNotificationSender, TemporalUnifiedNotificationSender>();
         return services;
     }
 

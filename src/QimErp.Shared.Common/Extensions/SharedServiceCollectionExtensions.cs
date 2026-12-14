@@ -601,6 +601,7 @@ public static class SharedServiceCollectionExtensions
         where TContext : ApplicationDbContext<TContext>
         where TAppSettingsService : class, IAppSettingsService
     {
+        services.TryAddSingleton<IAppSettingsCacheVersionStore, InMemoryAppSettingsCacheVersionStore>();
         services.AddScoped<IAppSettingsService, TAppSettingsService>();
         return services;
     }
