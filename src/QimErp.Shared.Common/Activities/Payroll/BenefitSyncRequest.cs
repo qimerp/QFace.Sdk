@@ -6,7 +6,13 @@ public class BenefitSyncRequest
     public string Action { get; set; } = "";
 
     public string TenantId { get; set; } = "";
+    public string? CompanyId { get; set; }
     public string TriggeredBy { get; set; } = "";
+
+    public long? SourceVersion { get; set; }
+    public bool? IsTaxable { get; set; }
+    public Guid? SourceEnrollmentId { get; set; }
+    public Guid? SourceAccommodationId { get; set; }
 
     public Guid EmployeeId { get; set; }
     public string EmployeeCode { get; set; } = "";

@@ -20,4 +20,6 @@ public class WorkflowEventMessage
     public string? SubjectContextType { get; set; }
 
     public string? SubjectContextId { get; set; }
+
+    public List<Guid>? ExcludedApproverEmployeeIds { get; set; }
 }

@@ -35,6 +35,7 @@ public class MedicalCoverSyncRequest
     public long SourceVersion { get; set; }
 
     public bool Removed { get; set; }
+    public string? CompanyId { get; set; }
 
     public Guid EmployeeId { get; set; }
     public Guid BenefitPlanId { get; set; }
@@ -44,6 +45,9 @@ public class MedicalCoverSyncRequest
 
     public DateOnly? EffectiveOn { get; set; }
     public DateOnly? EndedOn { get; set; }
+
+    /// <summary>The plan's lifecycle status (Draft | Active | Inactive | Expired).</summary>
+    public string? PlanStatus { get; set; }
 
     /// <summary>The plan's benefit type category is Medical or Health.</summary>
     public bool IsMedical { get; set; }

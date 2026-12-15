@@ -150,17 +150,39 @@ public class CacheInvalidationTests
         Assert.Equal(1, reads);
     }
 
+    [Fact]
+    public async Task TryGetAsync_And_ProbeAsync_Miss_UseSingleProviderCall_WithoutExists()
+    {
+        var store = new Store();
+        IRedisValueProbe probe = Cache(store);
+
+        var (found, value) = await probe.TryGetAsync<string>("missing-key");
+        var (outcome, probed) = await probe.ProbeAsync<string>("missing-key-2");
+
+        Assert.False(found);
+        Assert.Null(value);
+        Assert.Equal(RedisReadOutcome.Missing, outcome);
+        Assert.Null(probed);
+        Assert.Equal(2, store.TryGetCalls);
+        Assert.Equal(0, store.ExistsCalls);
+    }
+
     private static RedisCacheService Cache(Store provider) =>
         new(provider, Options.Create(new RedisCacheOptions()), NullLogger<RedisCacheService>.Instance);
 
     private sealed class Store : IRedisProvider, IRedisValueProbe
     {
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> _values = new();
+        public int TryGetCalls { get; private set; }
+        public int ExistsCalls { get; private set; }
         public bool FailSet { get; init; }
         public Func<Task>? BeforeSet { get; init; }
         public Func<Task>? BeforeRemove { get; init; }
-        public Task<(bool Found, T Value)> TryGetAsync<T>(string key) =>
-            Task.FromResult(_values.TryGetValue(key, out var val) ? (true, (T)val) : (false, default(T)!));
+        public Task<(bool Found, T Value)> TryGetAsync<T>(string key)
+        {
+            TryGetCalls++;
+            return Task.FromResult(_values.TryGetValue(key, out var val) ? (true, (T)val) : (false, default(T)!));
+        }
         public async Task<T> GetAsync<T>(string key) => (await TryGetAsync<T>(key)).Value;
         public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null)
         {
@@ -178,7 +200,11 @@ public class CacheInvalidationTests
 
             return _values.TryRemove(key, out _);
         }
-        public Task<bool> ExistsAsync(string key) => Task.FromResult(_values.ContainsKey(key));
+        public Task<bool> ExistsAsync(string key)
+        {
+            ExistsCalls++;
+            return Task.FromResult(_values.ContainsKey(key));
+        }
         public Task<Dictionary<string, T>> GetManyAsync<T>(params string[] keys) => throw new NotSupportedException();
         public Task SetManyAsync<T>(Dictionary<string, T> items, TimeSpan? expiration = null) => throw new NotSupportedException();
         public async Task RemoveManyAsync(params string[] keys)

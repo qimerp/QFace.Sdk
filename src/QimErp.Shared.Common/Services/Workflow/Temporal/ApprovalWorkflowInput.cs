@@ -24,6 +24,8 @@ public class ApprovalWorkflowInput
 
     public string? SubjectContextId { get; set; }
 
+    public List<Guid>? ExcludedApproverEmployeeIds { get; set; }
+
     public string? LastApprovedBy { get; set; }
     public string? LastApprovedByName { get; set; }
     public string? LastApprovedById { get; set; }
@@ -45,6 +47,16 @@ public class ApprovalWorkflowInput
         CurrentState    = message.CurrentState,
         SubjectContextType = message.SubjectContextType,
         SubjectContextId   = message.SubjectContextId,
+        ExcludedApproverEmployeeIds = NormalizeExcludedApproverIds(message.ExcludedApproverEmployeeIds),
         EntityData      = message.EntityData ?? new Dictionary<string, object>()
     };
+
+    private static List<Guid>? NormalizeExcludedApproverIds(List<Guid>? ids)
+    {
+        if (ids is not { Count: > 0 })
+            return null;
+
+        var filtered = ids.Where(id => id != Guid.Empty).Distinct().ToList();
+        return filtered.Count > 0 ? filtered : null;
+    }
 }
