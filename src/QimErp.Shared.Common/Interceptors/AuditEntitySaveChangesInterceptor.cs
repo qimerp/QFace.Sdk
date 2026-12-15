@@ -1074,6 +1074,7 @@ public class AuditEntitySaveChangesInterceptor(
                 }
 
                 var subjectContext = WorkflowSubjectContext.FromEntity(entity);
+                var excludedApproverIds = ResolveExcludedApproverEmployeeIds(entity);
 
                 var workflowMessage = new WorkflowEventMessage
                 {
@@ -1092,7 +1093,8 @@ public class AuditEntitySaveChangesInterceptor(
                     CurrentState = currentState,
                     NextStepCode = nextStepCode,
                     SubjectContextType = subjectContext.ContextType,
-                    SubjectContextId = subjectContext.ContextId
+                    SubjectContextId = subjectContext.ContextId,
+                    ExcludedApproverEmployeeIds = excludedApproverIds
                 };
 
                 logger.LogDebug("Created WorkflowEventMessage for {EntityType} {EntityId}. WorkflowId={WorkflowId}, WorkflowCode={WorkflowCode}, TenantId={TenantId} (source: {TenantIdSource})",
@@ -1722,6 +1724,19 @@ public class AuditEntitySaveChangesInterceptor(
 
     protected virtual Dictionary<string, object> GetEntityData(EntityEntry<IWorkflowEnabled> entry) =>
         WorkflowEntityChangeSnapshot.Capture(entry);
+
+    private static List<Guid>? ResolveExcludedApproverEmployeeIds(IWorkflowEnabled entity)
+    {
+        if (entity is not IWorkflowConflictExclusionProvider provider)
+            return null;
+
+        var ids = provider.GetExcludedApproverEmployeeIds();
+        if (ids is null)
+            return null;
+
+        var filtered = ids.Where(id => id != Guid.Empty).Distinct().ToList();
+        return filtered.Count > 0 ? filtered : null;
+    }
 
     private void ClearPendingDomainEvents(DbContext context)
     {

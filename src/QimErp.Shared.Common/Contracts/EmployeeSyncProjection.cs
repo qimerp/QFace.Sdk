@@ -27,6 +27,7 @@ public sealed class EmployeeSyncProjection
     public string? EmploymentStatus { get; init; }
     public string? WorkWeekDays { get; init; }
     public DateOnly? DateOfEmployment { get; init; }
+    public DateOnly? TerminationDate { get; init; }
 
     public Guid? JobTitleId { get; init; }
     public string? JobTitleName { get; init; }

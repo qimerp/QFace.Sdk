@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace QFace.Sdk.RedisCache.Services;
 
-public class RedisCacheService : IRedisCacheService
+public class RedisCacheService : IRedisCacheService, Providers.IRedisValueProbe
 {
     private readonly Providers.IRedisProvider _provider;
     private readonly Models.RedisCacheOptions _options;
@@ -194,6 +194,12 @@ public class RedisCacheService : IRedisCacheService
         return await _provider.GetAsync<T>(fullKey);
     }
 
+    Task<(bool Found, T Value)> Providers.IRedisValueProbe.TryGetAsync<T>(string key) =>
+        TryReadAsync<T>(GetFullKey(key));
+
+    Task<(Providers.RedisReadOutcome Outcome, T Value)> Providers.IRedisValueProbe.ProbeAsync<T>(string key) =>
+        ProbeKeyAsync<T>(GetFullKey(key));
+
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null)
     {
         var fullKey = GetFullKey(key);
@@ -353,6 +359,24 @@ public class RedisCacheService : IRedisCacheService
         }
 
         return (await _provider.ExistsAsync(fullKey), cached);
+    }
+
+    private async Task<(Providers.RedisReadOutcome Outcome, T Value)> ProbeKeyAsync<T>(string fullKey)
+    {
+        if (_provider is Providers.IRedisValueProbe probe)
+        {
+            return await probe.ProbeAsync<T>(fullKey);
+        }
+
+        var cached = await _provider.GetAsync<T>(fullKey);
+        if (!EqualityComparer<T>.Default.Equals(cached, default!))
+        {
+            return (Providers.RedisReadOutcome.Found, cached);
+        }
+
+        return await _provider.ExistsAsync(fullKey)
+            ? (Providers.RedisReadOutcome.Found, cached)
+            : (Providers.RedisReadOutcome.Missing, default!);
     }
 
     private async Task TryStoreAsync<T>(string fullKey, T value, TimeSpan? expiration, FillFence.Fill fill)

@@ -20,6 +20,7 @@ public class BenefitLoanRepaymentSyncRequest
     /// <summary>Deducted | Reversed.</summary>
     public string Action { get; set; } = string.Empty;
 
+    public string? CompanyId { get; set; }
     public Guid LoanId { get; set; }
     public Guid PayrollRunId { get; set; }
     public DateOnly PeriodStart { get; set; }
