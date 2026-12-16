@@ -160,7 +160,10 @@ internal static class HtmlLinkScanner
             if (!whole.Success)
                 continue;
 
-            if (attribute.Name.Equals("bgcolor", StringComparison.OrdinalIgnoreCase) || attribute.Name.Equals("fillcolor", StringComparison.OrdinalIgnoreCase))
+            var sheetColor = tag.Name.Equals("table", StringComparison.OrdinalIgnoreCase)
+                && ((attribute.Name.Equals("data-header", StringComparison.OrdinalIgnoreCase) && whole.Groups[1].Value == "BrandBand")
+                    || (attribute.Name.Equals("data-accent", StringComparison.OrdinalIgnoreCase) && whole.Groups[1].Value == "BrandAccent"));
+            if (sheetColor || attribute.Name.Equals("bgcolor", StringComparison.OrdinalIgnoreCase) || attribute.Name.Equals("fillcolor", StringComparison.OrdinalIgnoreCase))
                 placements.Add(new TypedPlacement(whole.Groups[1].Value, AttrColor, attribute.ValueOffset));
             else if (attribute.Name.Equals("src", StringComparison.OrdinalIgnoreCase) && tag.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
                 placements.Add(new TypedPlacement(whole.Groups[1].Value, ImgSrc, attribute.ValueOffset));
