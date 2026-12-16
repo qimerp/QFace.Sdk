@@ -56,12 +56,41 @@ public class FileUploadService : IFileUploadService
                !provider.Equals("AWS", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsSvg(string? fileNameOrKey, string? contentType)
+    {
+        if (!string.IsNullOrWhiteSpace(contentType))
+        {
+            var mediaType = contentType.Split(';', 2)[0].Trim();
+            if (mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(fileNameOrKey))
+        {
+            var ext = Path.GetExtension(fileNameOrKey.Trim());
+            if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase) ||
+                ext.Equals(".svgz", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void RejectSvg(string? fileNameOrKey, string? contentType, string paramName)
+    {
+        if (IsSvg(fileNameOrKey, contentType))
+            throw new ArgumentException("SVG uploads are not allowed.", paramName);
+    }
+
     public async Task<FileUploadResponse> UploadFileAsync(IFormFile file, string folder, string fileName = null, bool isPublic = false)
     {
         if (file == null || file.Length == 0)
         {
             throw new ArgumentException("File is empty or null", nameof(file));
         }
+
+        RejectSvg(file.FileName, file.ContentType, nameof(file));
+        RejectSvg(fileName, null, nameof(fileName));
 
         string? s3Key = null;
         try
@@ -146,6 +175,11 @@ public class FileUploadService : IFileUploadService
             return false;
         }
 
+        if (IsSvg(file.FileName, file.ContentType))
+        {
+            return false;
+        }
+
         var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
         foreach (var extension in allowedExtensions)
         {
@@ -211,6 +245,8 @@ public class FileUploadService : IFileUploadService
             throw new ArgumentException("Content type cannot be null or empty", nameof(contentType));
         if (contentLength <= 0)
             throw new ArgumentOutOfRangeException(nameof(contentLength), "Content length must be greater than zero");
+
+        RejectSvg(key, contentType, nameof(contentType));
 
         var s3Key = key.TrimStart('/');
         try
@@ -336,6 +372,8 @@ public class FileUploadService : IFileUploadService
                 _logger.LogInformation("No content type provided, defaulting to: {ContentType}", contentType);
             }
 
+            RejectSvg(fileName, contentType, nameof(contentType));
+
             string extension = DetermineFileExtension(contentType);
 
             fileName = string.IsNullOrEmpty(fileName)
@@ -398,8 +436,7 @@ public class FileUploadService : IFileUploadService
                 extension = ".webp";
                 break;
             case "image/svg+xml":
-                extension = ".svg";
-                break;
+                throw new ArgumentException("SVG uploads are not allowed.", nameof(contentType));
             case "image/jpeg":
             case "image/jpg":
                 extension = ".jpg";
@@ -476,6 +513,8 @@ public class FileUploadService : IFileUploadService
         if (string.IsNullOrEmpty(s3Key))
             throw new ArgumentException("S3 key cannot be null or empty", nameof(s3Key));
 
+        RejectSvg(s3Key, contentType, nameof(contentType));
+
         try
         {
             var request = new PutObjectRequest
@@ -501,6 +540,8 @@ public class FileUploadService : IFileUploadService
             throw new ArgumentException("Stream cannot be null", nameof(stream));
         if (string.IsNullOrEmpty(s3Key))
             throw new ArgumentException("S3 key cannot be null or empty", nameof(s3Key));
+
+        RejectSvg(s3Key, contentType, nameof(contentType));
 
         try
         {
@@ -529,6 +570,9 @@ public class FileUploadService : IFileUploadService
     {
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty or null", nameof(file));
+
+        RejectSvg(file.FileName, file.ContentType, nameof(file));
+        RejectSvg(baseFileName, null, nameof(baseFileName));
 
         byte[] sourceBytes;
         using (var readStream = new MemoryStream())

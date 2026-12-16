@@ -1,5 +1,9 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Temporalio.Activities;
@@ -228,26 +232,184 @@ internal static class TenantHeaders
         return result;
     }
 
-    /// <summary>Rejects an argument, or any item of a collection argument, whose TenantId is not the header tenant.</summary>
+    private const int MaxInspectionDepth = 8;
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> InspectablePropertiesCache = new();
+
+    /// <summary>Recursively rejects any argument, nested DTO, or collection item whose TenantId disagrees with the header tenant.</summary>
     internal static void AssertArgumentsMatch(object?[] args, string tenantId)
     {
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var arg in args)
         {
-            if (arg is null or string) continue;
-            Check(arg, tenantId);
-            if (arg is IEnumerable items)
+            Inspect(arg, tenantId, visited, depth: 0);
+        }
+    }
+
+    private static void Inspect(object? instance, string tenantId, HashSet<object> visited, int depth)
+    {
+        if (instance is null || depth > MaxInspectionDepth)
+            return;
+
+        if (instance is JsonElement jsonElement)
+        {
+            InspectJson(jsonElement, tenantId, depth);
+            return;
+        }
+
+        var type = instance.GetType();
+        if (IsLeafType(type))
+            return;
+
+        if (!type.IsValueType && !visited.Add(instance))
+            return;
+
+        Check(instance, tenantId);
+
+        if (instance is IDictionary dict)
+        {
+            foreach (DictionaryEntry entry in dict)
             {
-                foreach (var item in items)
+                if (entry.Key is string key &&
+                    string.Equals(key, "TenantId", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (item is not null and not string) Check(item, tenantId);
+                    var argumentTenant = entry.Value?.ToString();
+                    if (!string.IsNullOrWhiteSpace(argumentTenant) &&
+                        !string.Equals(argumentTenant, tenantId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw TenantMismatch();
+                    }
+                }
+                else
+                {
+                    Inspect(entry.Key, tenantId, visited, depth + 1);
+                    Inspect(entry.Value, tenantId, visited, depth + 1);
                 }
             }
+            return;
         }
+
+        if (instance is IEnumerable items)
+        {
+            foreach (var item in items)
+            {
+                Inspect(item, tenantId, visited, depth + 1);
+            }
+            return;
+        }
+
+        if (instance is ITuple tuple)
+        {
+            for (var i = 0; i < tuple.Length; i++)
+            {
+                Inspect(tuple[i], tenantId, visited, depth + 1);
+            }
+            return;
+        }
+
+        foreach (var property in GetInspectableProperties(type))
+        {
+            object? value;
+            try
+            {
+                value = property.GetValue(instance);
+            }
+            catch (Exception ex) when (ex is TargetInvocationException or NotSupportedException)
+            {
+                continue;
+            }
+
+            if (value is not null)
+                Inspect(value, tenantId, visited, depth + 1);
+        }
+    }
+
+    private static void InspectJson(JsonElement element, string tenantId, int depth)
+    {
+        if (depth > MaxInspectionDepth)
+            return;
+
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (string.Equals(property.Name, "TenantId", StringComparison.OrdinalIgnoreCase) &&
+                        property.Value.ValueKind == JsonValueKind.String)
+                    {
+                        var argumentTenant = property.Value.GetString();
+                        if (!string.IsNullOrWhiteSpace(argumentTenant) &&
+                            !string.Equals(argumentTenant, tenantId, StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw TenantMismatch();
+                        }
+                    }
+                    else if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                    {
+                        InspectJson(property.Value, tenantId, depth + 1);
+                    }
+                }
+                break;
+
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    InspectJson(item, tenantId, depth + 1);
+                }
+                break;
+        }
+    }
+
+    private static PropertyInfo[] GetInspectableProperties(Type type) =>
+        InspectablePropertiesCache.GetOrAdd(type, static t =>
+            t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.CanRead
+                    && p.GetIndexParameters().Length == 0
+                    && !p.PropertyType.IsByRefLike
+                    && !string.Equals(p.Name, "TenantId", StringComparison.Ordinal)
+                    && !IsLeafType(p.PropertyType))
+                .ToArray());
+
+    private static bool IsLeafType(Type type)
+    {
+        var underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying.IsPrimitive
+            || underlying.IsEnum
+            || underlying == typeof(string)
+            || underlying == typeof(decimal)
+            || underlying == typeof(DateTime)
+            || underlying == typeof(DateTimeOffset)
+            || underlying == typeof(DateOnly)
+            || underlying == typeof(TimeOnly)
+            || underlying == typeof(TimeSpan)
+            || underlying == typeof(Guid)
+            || underlying == typeof(Uri)
+            || underlying == typeof(Version)
+            || underlying == typeof(CancellationToken)
+            || underlying == typeof(byte[])
+            || typeof(MemberInfo).IsAssignableFrom(underlying)
+            || typeof(Delegate).IsAssignableFrom(underlying)
+            || typeof(Stream).IsAssignableFrom(underlying)
+            || typeof(Task).IsAssignableFrom(underlying);
     }
 
     internal static string? PropertyValue(object instance, string propertyName)
     {
-        var value = instance.GetType().GetProperty(propertyName)?.GetValue(instance)?.ToString();
+        PropertyInfo? property;
+        try
+        {
+            property = instance.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
+        }
+        catch (AmbiguousMatchException)
+        {
+            property = instance.GetType()
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => p.Name == propertyName && p.CanRead && p.GetIndexParameters().Length == 0);
+        }
+
+        if (property is null || !property.CanRead || property.GetIndexParameters().Length > 0)
+            return null;
+
+        var value = property.GetValue(instance)?.ToString();
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
@@ -255,11 +417,14 @@ internal static class TenantHeaders
     {
         var argumentTenant = PropertyValue(instance, "TenantId");
         if (argumentTenant is not null && !string.Equals(argumentTenant, tenantId, StringComparison.OrdinalIgnoreCase))
-            throw new ApplicationFailureException(
-                "An activity argument belongs to a different tenant than the tenant header.",
-                errorType: "TenantScopeMismatch",
-                nonRetryable: true);
+            throw TenantMismatch();
     }
+
+    private static ApplicationFailureException TenantMismatch() =>
+        new(
+            "An activity argument belongs to a different tenant than the tenant header.",
+            errorType: "TenantScopeMismatch",
+            nonRetryable: true);
 
     private static bool IsValid(string? tenantId)
         => tenantId is { Length: > 0 and <= 128 } && tenantId.All(ch => !char.IsWhiteSpace(ch) && !char.IsControl(ch));

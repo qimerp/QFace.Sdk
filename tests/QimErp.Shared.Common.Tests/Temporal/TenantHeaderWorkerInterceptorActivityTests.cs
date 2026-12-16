@@ -72,6 +72,30 @@ public sealed class TenantHeaderWorkerInterceptorActivityTests
 
     private record InputWithTenant(string TenantId, string RunId = "run-001");
     private record InputWithoutTenant(string Data = "no-tenant-here");
+    private record NestedEnvelope(string BatchId, InputWithTenant Payload);
+    private record DeepCollectionEnvelope(string BatchId, List<NestedEnvelope> Entries);
+    private sealed class CyclicNode(string tenantId)
+    {
+        public string TenantId { get; } = tenantId;
+        public CyclicNode? Next { get; set; }
+    }
+
+    private class BaseShadowedDto
+    {
+        public object? TenantId { get; set; }
+    }
+
+    private sealed class DerivedShadowedDto(string tenantId) : BaseShadowedDto
+    {
+        public new string TenantId { get; } = tenantId;
+    }
+
+    private sealed class WriteOnlyTenantDto
+    {
+        private string? _tenantId;
+        public string TenantId { set => _tenantId = value; }
+        public string? Stored => _tenantId;
+    }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -193,6 +217,109 @@ public sealed class TenantHeaderWorkerInterceptorActivityTests
 
         (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
             .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "Nested DTO property naming another tenant fails non-retryably")]
+    public async Task Nested_dto_with_other_tenant_fails()
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var act = () => wrapped.ExecuteActivityAsync(
+            MakeInput(new NestedEnvelope("batch-1", new InputWithTenant(TenantB)), TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "Deeply nested collection item naming another tenant fails non-retryably")]
+    public async Task Deep_nested_collection_item_with_other_tenant_fails()
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var envelope = new DeepCollectionEnvelope("batch-2", [
+            new NestedEnvelope("ok", new InputWithTenant(TenantA)),
+            new NestedEnvelope("bad", new InputWithTenant(TenantB))
+        ]);
+
+        var act = () => wrapped.ExecuteActivityAsync(MakeInput(envelope, TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "Dictionary value DTO naming another tenant fails non-retryably")]
+    public async Task Dictionary_value_with_other_tenant_fails()
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var map = new Dictionary<string, InputWithTenant>
+        {
+            ["ok"] = new(TenantA),
+            ["bad"] = new(TenantB)
+        };
+
+        var act = () => wrapped.ExecuteActivityAsync(MakeInput(map, TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "JsonElement with nested mismatched tenantId fails non-retryably")]
+    public async Task JsonElement_with_nested_other_tenant_fails()
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        using var doc = System.Text.Json.JsonDocument.Parse($"{{\"payload\":{{\"tenantId\":\"{TenantB}\"}}}}");
+        var act = () => wrapped.ExecuteActivityAsync(MakeInput(doc.RootElement.Clone(), TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "Cyclic DTO graph with matching tenant succeeds without infinite recursion")]
+    public async Task Cyclic_dto_with_matching_tenant_succeeds()
+    {
+        var (interceptor, setter) = BuildSut();
+        var a = new CyclicNode(TenantA);
+        var b = new CyclicNode(TenantA);
+        a.Next = b;
+        b.Next = a;
+
+        var tenantAtExecution = await RunAsync(interceptor, setter, a);
+        tenantAtExecution.Should().Be(TenantA);
+    }
+
+    [Theory(DisplayName = "IDictionary entry keyed TenantId (case-insensitive) with another tenant fails non-retryably")]
+    [InlineData("TenantId")]
+    [InlineData("tenantId")]
+    public async Task Dictionary_keyed_tenantId_with_other_tenant_fails(string key)
+    {
+        var (interceptor, _) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var dict = new Dictionary<string, string> { [key] = TenantB };
+        var act = () => wrapped.ExecuteActivityAsync(MakeInput(dict, TenantA));
+
+        (await act.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+    }
+
+    [Fact(DisplayName = "Shadowed and write-only TenantId properties are handled without reflection exceptions")]
+    public async Task Shadowed_and_write_only_tenantId_properties_are_handled_safely()
+    {
+        var (interceptor, setter) = BuildSut();
+        var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
+
+        var shadowedMismatch = () => wrapped.ExecuteActivityAsync(MakeInput(new DerivedShadowedDto(TenantB), TenantA));
+        (await shadowedMismatch.Should().ThrowAsync<Temporalio.Exceptions.ApplicationFailureException>())
+            .Which.ErrorType.Should().Be("TenantScopeMismatch");
+
+        var tenantAtExecution = await RunAsync(interceptor, setter, new WriteOnlyTenantDto { TenantId = TenantB });
+        tenantAtExecution.Should().Be(TenantA);
     }
 
     [Fact(DisplayName = "CRITICAL: concurrent activities with different tenants do not bleed into each other")]

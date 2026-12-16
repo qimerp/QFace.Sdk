@@ -7,7 +7,7 @@ public sealed class UserLoggingScopeMiddleware(RequestDelegate next, ILoggerFact
     private readonly RequestDelegate _next = next;
     private readonly ILogger _logger = loggerFactory.CreateLogger("QimErp.RequestUserContext");
 
-    public Task InvokeAsync(HttpContext context, ICurrentUserService currentUserService)
+    public async Task InvokeAsync(HttpContext context, ICurrentUserService currentUserService)
     {
         var anonymousRequest = AnonymousRequests.ContextOf(context);
         if (AnonymousRequests.IsAnonymousEndpoint(context))
@@ -17,7 +17,9 @@ public sealed class UserLoggingScopeMiddleware(RequestDelegate next, ILoggerFact
         }
 
         using (_logger.BeginUserContextScope(currentUserService, anonymousRequest))
-            return _next(context);
+        {
+            await _next(context);
+        }
     }
 }
 
