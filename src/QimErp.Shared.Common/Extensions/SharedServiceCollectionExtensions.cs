@@ -299,14 +299,27 @@ public static class SharedServiceCollectionExtensions
         return services;
     }
 
+    internal static bool ShouldEnableSwaggerDocumentation(
+        IHostEnvironment environment,
+        IConfiguration configuration) =>
+        environment.IsDevelopment() || configuration.GetValue<bool>("Swagger:Enabled");
+
     public static void UseSwaggerDocumentation(this WebApplication app,
         string title,
         string version = "v1")
     {
+        var services = ((IApplicationBuilder)app).ApplicationServices;
+        var environment = services.GetRequiredService<IHostEnvironment>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        if (!ShouldEnableSwaggerDocumentation(environment, configuration))
+        {
+            return;
+        }
+
         app.UseSwagger();
         app.UseSwaggerUI(options =>
         {
-            var proxyPath = app.Configuration["Swagger:ProxyPath"] ??
+            var proxyPath = configuration["Swagger:ProxyPath"] ??
                            Environment.GetEnvironmentVariable("SWAGGER_PROXY_PATH");
 
             var swaggerEndpoint = !string.IsNullOrEmpty(proxyPath)
