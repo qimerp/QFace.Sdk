@@ -82,6 +82,7 @@ public class ConsumerAuditInterceptor(
         var now = DateTime.UtcNow;
         var triggeredBy = _currentTriggeredBy ?? "system";
 
+        var ownersWithModifiedOwned = AuditEntitySaveChangesInterceptor.CollectOwnersWithModifiedOwnedEntries(context);
         var entries = context.ChangeTracker.Entries<AuditableEntity>();
 
         foreach (var entry in entries)
@@ -103,7 +104,10 @@ public class ConsumerAuditInterceptor(
                     break;
 
                 case EntityState.Modified:
+                case EntityState.Unchanged when ownersWithModifiedOwned.Contains(entry.Entity):
                     entity.OnModify(triggeredBy, triggeredBy, triggeredBy);
+                    if (entry.State == EntityState.Unchanged)
+                        AuditEntitySaveChangesInterceptor.MarkModifiedAuditProperties(entry);
                     IncrementVersion(entry);
                     logger.LogDebug("Updated audit metadata for modified {EntityType}", entity.GetType().Name);
                     break;
@@ -132,5 +136,6 @@ public class ConsumerAuditInterceptor(
             ? original
             : 1L;
         versionProperty.CurrentValue = originalVersion + 1;
+        versionProperty.IsModified = true;
     }
 }

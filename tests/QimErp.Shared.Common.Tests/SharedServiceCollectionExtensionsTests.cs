@@ -5,12 +5,14 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Moq;
 using QimErp.Shared.Common.Entities;
 using QimErp.Shared.Common.Extensions;
 using QimErp.Shared.Common.Interceptors;
 using QimErp.Shared.Common.Options;
 using QimErp.Shared.Common.Outbox;
 using QimErp.Shared.Common.Services.Auth;
+using StackExchange.Redis;
 using Xunit;
 
 namespace QimErp.Shared.Common.Tests;
@@ -201,5 +203,140 @@ public class SharedServiceCollectionExtensionsTests
         temporalReg.Tags.Should().Contain("ready");
         var temporalResult = await temporalReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = temporalReg });
         temporalResult.Status.Should().Be(HealthStatus.Unhealthy);
+    }
+
+    [Fact]
+    public async Task AddQimErpRedisHealthCheck_RegisteredBeforeMultiplexer_PingsInjectedMultiplexer()
+    {
+        var dbMock = new Mock<IDatabase>();
+        dbMock.Setup(d => d.PingAsync(It.IsAny<CommandFlags>()))
+            .ReturnsAsync(TimeSpan.FromMilliseconds(2));
+
+        var muxMock = new Mock<IConnectionMultiplexer>();
+        muxMock.Setup(m => m.GetDatabase(It.IsAny<int>(), It.IsAny<object?>()))
+            .Returns(dbMock.Object);
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        // Mirrors AddCoreServices running before AddServiceDefaults/AddRedisMq registers IConnectionMultiplexer.
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+        services.AddSingleton(muxMock.Object);
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+
+        await using var provider = services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+        var redisReg = hcOptions.Registrations.Single(r => r.Name == "redis");
+
+        var result = await redisReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = redisReg });
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+        result.Description.Should().NotBe("Redis not configured");
+        dbMock.Verify(d => d.PingAsync(It.IsAny<CommandFlags>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AddQimErpRedisHealthCheck_PrefersRegisteredMultiplexerOverConfiguredConnectionString()
+    {
+        var dbMock = new Mock<IDatabase>();
+        dbMock.Setup(d => d.PingAsync(It.IsAny<CommandFlags>()))
+            .ReturnsAsync(TimeSpan.FromMilliseconds(1));
+
+        var muxMock = new Mock<IConnectionMultiplexer>();
+        muxMock.Setup(m => m.GetDatabase(It.IsAny<int>(), It.IsAny<object?>()))
+            .Returns(dbMock.Object);
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RedisCache:ConnectionString"] = "127.0.0.1:1,connectTimeout=100",
+                ["ConnectionStrings:Redis"] = "redis://127.0.0.1:1"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+        services.AddSingleton(muxMock.Object);
+
+        await using var provider = services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+        var redisReg = hcOptions.Registrations.Single(r => r.Name == "redis");
+
+        var result = await redisReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = redisReg });
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+        dbMock.Verify(d => d.PingAsync(It.IsAny<CommandFlags>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AddQimErpRedisHealthCheck_WithRedisCacheConnectionStringOnly_AttemptsPingInsteadOfNotConfigured()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RedisCache:ConnectionString"] = "127.0.0.1:1,connectTimeout=200"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+
+        await using var provider = services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+        var redisReg = hcOptions.Registrations.Single(r => r.Name == "redis");
+
+        var result = await redisReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = redisReg });
+
+        result.Status.Should().Be(HealthStatus.Degraded);
+        result.Description.Should().Be("Redis ping failed.");
+    }
+
+    [Fact]
+    public async Task AddQimErpRedisHealthCheck_WithConnectionStringsRedisOnly_AttemptsPingInsteadOfNotConfigured()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Redis"] = "redis://127.0.0.1:1",
+                ["RedisCache:ConnectTimeout"] = "200"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+
+        await using var provider = services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+        var redisReg = hcOptions.Registrations.Single(r => r.Name == "redis");
+
+        var result = await redisReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = redisReg });
+
+        result.Status.Should().Be(HealthStatus.Degraded);
+        result.Description.Should().Be("Redis ping failed.");
+    }
+
+    [Fact]
+    public async Task AddQimErpRedisHealthCheck_WhenNothingConfigured_ReportsRedisNotConfigured()
+    {
+        var config = new ConfigurationBuilder().Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddHealthChecks().AddQimErpRedisHealthCheck();
+
+        await using var provider = services.BuildServiceProvider();
+        var hcOptions = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+        var redisReg = hcOptions.Registrations.Single(r => r.Name == "redis");
+
+        var result = await redisReg.Factory(provider).CheckHealthAsync(new HealthCheckContext { Registration = redisReg });
+
+        result.Status.Should().Be(HealthStatus.Healthy);
+        result.Description.Should().Be("Redis not configured");
     }
 }

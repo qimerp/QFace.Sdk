@@ -506,6 +506,7 @@ public class TaxGroupUpdatedEvent : DomainEvent
 
 public class JournalEntryPostedEvent : DomainEvent
 {
+    public string? CompanyId { get; set; }
     public List<string>? SelectedModules { get; set; }
 
     public Guid JournalEntryId { get; set; }
@@ -529,7 +530,8 @@ public class JournalEntryPostedEvent : DomainEvent
         string tenantId,
         string? userEmail = null,
         string? triggeredBy = null,
-        string? userName = null)
+        string? userName = null,
+        string? companyId = null)
         : base(tenantId, userEmail, triggeredBy, userName)
     {
         JournalEntryId = journalEntryId;
@@ -538,6 +540,7 @@ public class JournalEntryPostedEvent : DomainEvent
         FiscalPeriodId = fiscalPeriodId;
         FiscalPeriodCode = fiscalPeriodCode;
         Lines = lines;
+        CompanyId = companyId;
     }
 
     public static JournalEntryPostedEvent Create(
@@ -550,9 +553,10 @@ public class JournalEntryPostedEvent : DomainEvent
         string tenantId,
         string? userEmail = null,
         string? triggeredBy = null,
-        string? userName = null)
+        string? userName = null,
+        string? companyId = null)
     {
-        return new JournalEntryPostedEvent(journalEntryId, entryNumber, entryDate, fiscalPeriodId, fiscalPeriodCode, lines, tenantId, userEmail, triggeredBy, userName);
+        return new JournalEntryPostedEvent(journalEntryId, entryNumber, entryDate, fiscalPeriodId, fiscalPeriodCode, lines, tenantId, userEmail, triggeredBy, userName, companyId);
     }
 }
 
