@@ -24,7 +24,7 @@ internal static class NotificationFixtures
     public const string ExampleOrigin = "https://app.example.qimerp.com";
     public const string ExampleOperatorOrigin = "https://operator.example.qimerp.com";
 
-    public static readonly ManifestSender AllowedSender = new("QIM ERP", "no-reply@qimerp.com");
+    public static readonly ManifestSender AllowedSender = new("QIM ERP", "noreply@qimerp.com");
 
     public static string Root => Path.Combine(AppContext.BaseDirectory, "Notifications", "Fixtures");
 
