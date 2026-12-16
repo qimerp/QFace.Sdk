@@ -120,7 +120,7 @@ public class ReleaseManifestReaderTests
     {
         using var registry = new TempRegistry();
         var original = File.ReadAllText(registry.ManifestPath);
-        var duplicated = original.Replace("\"schemaVersion\": 1,", "\"schemaVersion\": 1,\n  \"schemaVersion\": 1,", StringComparison.Ordinal);
+        var duplicated = original.Replace("\"schemaVersion\": 2,", "\"schemaVersion\": 2,\n  \"schemaVersion\": 2,", StringComparison.Ordinal);
         duplicated.Should().NotBe(original);
         var sha = registry.WriteManifestBytes(Encoding.UTF8.GetBytes(duplicated));
         using var reader = registry.Reader();

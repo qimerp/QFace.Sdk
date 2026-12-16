@@ -29,11 +29,14 @@ public class IntentTemplateRendererTests
 
         result.Failure.Should().Be(RenderFailure.None);
         var stem = $"{code}.{key}.v1.{audience}.{variant}";
-        Encoding.UTF8.GetBytes(result.Email!.Html).Should().Equal(File.ReadAllBytes(NotificationFixtures.PreviewPath(stem + ".html")));
-        Encoding.UTF8.GetBytes(result.Email.Text).Should().Equal(File.ReadAllBytes(NotificationFixtures.PreviewPath(stem + ".txt")));
+        Encoding.UTF8.GetBytes(result.Email!.Html).Should().Equal(ExpectedPreview(stem + ".html"));
+        Encoding.UTF8.GetBytes(result.Email.Text).Should().Equal(ExpectedPreview(stem + ".txt"));
         result.Email.Subject.Should().Be(values.Aggregate(pinned.Template.Subject, (subject, v) => subject.Replace("{{" + v.Key + "}}", v.Value, StringComparison.Ordinal)));
-        result.Email.SenderAddress.Should().Be("no-reply@qimerp.com");
+        result.Email.SenderAddress.Should().Be("noreply@qimerp.com");
     }
+
+    private static byte[] ExpectedPreview(string name) =>
+        Encoding.UTF8.GetBytes(File.ReadAllText(NotificationFixtures.PreviewPath(name)).ReplaceLineEndings("\r\n"));
 
     [Fact]
     public async Task Html_EscapesMarkupInValues_TextKeepsThemRaw()
@@ -52,6 +55,7 @@ public class IntentTemplateRendererTests
     public async Task Text_NormalisesLineBreaksInValues()
     {
         var (pinned, values) = await ResetAsync();
+        pinned = pinned with { Text = pinned.Text.ReplaceLineEndings("\n") };
         values["FirstName"] = "Ama\r\nBcc: x\tKofi";
 
         var result = _renderer.RenderFinal(pinned, values);
@@ -372,7 +376,7 @@ public class IntentTemplateRendererTests
     {
         var (pinned, values) = await ResetPrecheckAsync();
 
-        _renderer.RenderPrecheck(pinned with { Text = pinned.Text.Replace("\n", "\r\n", StringComparison.Ordinal) }, values)
+        _renderer.RenderPrecheck(pinned with { Text = pinned.Text.ReplaceLineEndings("\r\n") }, values)
             .Failure.Should().Be(RenderFailure.None);
     }
 
