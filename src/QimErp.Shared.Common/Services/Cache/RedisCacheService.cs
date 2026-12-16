@@ -1,4 +1,5 @@
 using QFace.Sdk.RedisCache.Services;
+using QFace.Sdk.RedisCache.Services.Providers;
 
 namespace QimErp.Shared.Common.Services.Cache;
 
@@ -32,6 +33,19 @@ public class RedisCacheService(
         try
         {
             var fullKey = GetFullKey(key, region);
+            if (redisCacheService is IRedisValueProbe probe)
+            {
+                var (found, value) = await probe.TryGetAsync<T>(fullKey);
+                if (!found)
+                {
+                    logger.LogDebug("Cache miss for key: {Key}", fullKey);
+                    return default;
+                }
+
+                logger.LogDebug("Cache hit for key: {Key}", fullKey);
+                return value;
+            }
+
             var cachedValue = await redisCacheService.GetAsync<T>(fullKey);
 
             if (EqualityComparer<T>.Default.Equals(cachedValue, default(T)))
@@ -66,6 +80,19 @@ public class RedisCacheService(
         try
         {
             var fullKey = GetFullKey(key, region);
+            if (redisCacheService is IRedisValueProbe probe)
+            {
+                var (outcome, value) = await probe.ProbeAsync<T>(fullKey);
+                if (outcome == RedisReadOutcome.Missing)
+                    return CacheReadResult<T>.Missing();
+
+                if (outcome == RedisReadOutcome.Found && value is not null)
+                    return CacheReadResult<T>.Found(value);
+
+                logger.LogWarning("Cache entry for key: {Key} exists but could not be read as {Type}", fullKey, typeof(T).Name);
+                return CacheReadResult<T>.Unreadable();
+            }
+
             var cachedValue = await redisCacheService.GetAsync<T>(fullKey);
             if (!EqualityComparer<T>.Default.Equals(cachedValue, default(T)))
                 return CacheReadResult<T>.Found(cachedValue);

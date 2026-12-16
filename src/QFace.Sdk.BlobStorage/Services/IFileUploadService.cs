@@ -22,6 +22,15 @@ public interface IFileUploadService
         int expirationMinutes = 15);
         
     string GetCdnUrl(string s3Key);
+
+    /// <summary>Returns null for an empty key. Public files resolve to the CDN URL, private files to a presigned GET link.</summary>
+    async Task<string?> ResolveUrlAsync(string? fileKey, bool isPublic = false, int expirationMinutes = 15)
+    {
+        if (string.IsNullOrWhiteSpace(fileKey))
+            return null;
+
+        return isPublic ? GetCdnUrl(fileKey) : await GetPreSignedUrlAsync(fileKey, expirationMinutes);
+    }
     
     /// <summary>Accepts Base64 with or without a data URI prefix.</summary>
     Task<FileUploadResponse> UploadBase64ImageAsync(string base64Image, string folder, string fileName = null, string contentType = null, bool isPublic = false);

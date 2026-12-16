@@ -322,17 +322,6 @@ public class WorkflowApprovalProcessor(
 
         var requesterLabel = entityDetails.ContainsKey("FullName") ? "Employee Name" : $"{_systemOptions.DefaultRequesterName} Name";
 
-        var currentStepCode = @event.CurrentState ?? @event.NextStepCode ?? "";
-        if (string.IsNullOrWhiteSpace(currentStepCode) && workflowDefinition?.Steps != null)
-        {
-            var firstStep = workflowDefinition.Steps.OrderBy(s => s.Order).FirstOrDefault();
-            currentStepCode = firstStep?.StepCode ?? "";
-        }
-
-        var workflowProgressHtml = workflowDefinition != null
-            ? dynamicHtmlGenerator.GenerateWorkflowProgressHtml(workflowDefinition, currentStepCode, initiatedAt, isCompleted: false)
-            : dynamicHtmlGenerator.GenerateEmptyProgressHtml(initiatedAt);
-
         var replacements = new Dictionary<string, string>
         {
             ["EntityType"] = @event.EntityType,
@@ -353,8 +342,7 @@ public class WorkflowApprovalProcessor(
             ["InitiatedAt"] = initiatedAt.ToString("MMMM dd, yyyy"),
             ["NextStepName"] = nextStepName,
             ["RequesterDisplayName"] = requesterDisplayName,
-            ["RequesterLabel"] = requesterLabel,
-            ["WorkflowProgressHtml"] = workflowProgressHtml
+            ["RequesterLabel"] = requesterLabel
         };
 
         foreach (var detail in entityDetails)
@@ -574,8 +562,6 @@ public class WorkflowApprovalProcessor(
 
         var requesterLabel = entityDetails.ContainsKey("FullName") ? "Employee Name" : $"{_systemOptions.DefaultRequesterName} Name";
 
-        var workflowProgressHtml = dynamicHtmlGenerator.GenerateEmptyProgressHtml(initiatedAt);
-
         var actorName = isCompleted
             ? (entity.WorkflowCompletedByName ?? @event.UserName ?? _systemOptions.DefaultUserName)
             : (@event.UserName ?? _systemOptions.DefaultApproverName);
@@ -598,7 +584,6 @@ public class WorkflowApprovalProcessor(
             ["WorkflowId"] = @event.WorkflowId,
             ["ReviewUrl"] = reviewUrl,
             ["Year"] = DateTime.UtcNow.Year.ToString(),
-            ["WorkflowProgressHtml"] = workflowProgressHtml,
             ["StageInfo"] = stageInfo,
             ["NextStepName"] = nextStepName,
             ["EntityReference"] = entityReference,

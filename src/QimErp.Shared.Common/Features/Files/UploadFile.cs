@@ -90,7 +90,7 @@ public static class UploadFile
                 var response = new FileUploadResponse
                 {
                     Url = uploadResult.SaveUrl,
-                    S3Key = uploadResult.SaveUrl,
+                    S3Key = uploadResult.Key,
                     FileName = request.File.FileName,
                     FileSize = request.File.Length,
                     ContentType = request.File.ContentType,

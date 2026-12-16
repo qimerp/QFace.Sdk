@@ -44,24 +44,30 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
 
     async Task<(bool Found, T Value)> IRedisValueProbe.TryGetAsync<T>(string key)
     {
+        var (outcome, value) = await ((IRedisValueProbe)this).ProbeAsync<T>(key);
+        return outcome == RedisReadOutcome.Found ? (true, value) : (false, default!);
+    }
+
+    async Task<(RedisReadOutcome Outcome, T Value)> IRedisValueProbe.ProbeAsync<T>(string key)
+    {
         var result = await ExecuteCommandAsync<string>("GET", new[] { key });
         if (result == null)
-            return (false, default!);
+            return (RedisReadOutcome.Missing, default!);
 
         if (result.Length == 0)
-            return (true, default!);
+            return (RedisReadOutcome.Found, default!);
 
         if (typeof(T) == typeof(string))
-            return (true, (T)(object)result);
+            return (RedisReadOutcome.Found, (T)(object)result);
 
         try
         {
-            return (true, JsonConvert.DeserializeObject<T>(result, RedisJsonSettings.Settings)!);
+            return (RedisReadOutcome.Found, JsonConvert.DeserializeObject<T>(result, RedisJsonSettings.Settings)!);
         }
         catch (Exception ex)
         {
             _logger.LogWarning("Failed to deserialize cached value for key {Key} as {Type} ({ExceptionType})", key, typeof(T).Name, ex.GetType().Name);
-            return (false, default!);
+            return (RedisReadOutcome.Unreadable, default!);
         }
     }
 

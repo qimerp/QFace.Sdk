@@ -6,6 +6,16 @@ public static class TemporalNaming
     public static string WorkflowId(string category, string entityType, string entityId)
         => $"{category.ToLowerInvariant()}-{entityType}-{entityId}";
 
+    /// <summary>Format "{category}-{tenantId}-{entityType}-{entityId}" for tenant-isolated Temporal workflows.</summary>
+    public static string WorkflowId(string category, string tenantId, string entityType, string entityId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(category);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityId);
+        return $"{category.Trim().ToLowerInvariant()}-{tenantId.Trim()}-{entityType.Trim()}-{entityId.Trim()}";
+    }
+
     /// <summary>Format "{prefix}-{module}".</summary>
     public static string TaskQueue(string prefix, string module)
         => $"{prefix.ToLowerInvariant()}-{module.ToLowerInvariant()}";

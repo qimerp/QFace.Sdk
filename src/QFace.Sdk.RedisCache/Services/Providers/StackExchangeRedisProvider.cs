@@ -52,25 +52,31 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
 
     async Task<(bool Found, T Value)> IRedisValueProbe.TryGetAsync<T>(string key)
     {
+        var (outcome, value) = await ((IRedisValueProbe)this).ProbeAsync<T>(key);
+        return outcome == RedisReadOutcome.Found ? (true, value) : (false, default!);
+    }
+
+    async Task<(RedisReadOutcome Outcome, T Value)> IRedisValueProbe.ProbeAsync<T>(string key)
+    {
         var value = await _database.StringGetAsync(key);
         if (!value.HasValue)
-            return (false, default!);
+            return (RedisReadOutcome.Missing, default!);
 
         if (value.IsNullOrEmpty)
-            return (true, default!);
+            return (RedisReadOutcome.Found, default!);
 
         var stringValue = value.ToString();
         if (typeof(T) == typeof(string))
-            return (true, (T)(object)stringValue);
+            return (RedisReadOutcome.Found, (T)(object)stringValue);
 
         try
         {
-            return (true, JsonConvert.DeserializeObject<T>(stringValue, RedisJsonSettings.Settings)!);
+            return (RedisReadOutcome.Found, JsonConvert.DeserializeObject<T>(stringValue, RedisJsonSettings.Settings)!);
         }
         catch (Exception ex)
         {
             _logger.LogWarning("Failed to deserialize cached value for key {Key} as {Type} ({ExceptionType})", key, typeof(T).Name, ex.GetType().Name);
-            return (false, default!);
+            return (RedisReadOutcome.Unreadable, default!);
         }
     }
 

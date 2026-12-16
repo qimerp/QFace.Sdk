@@ -486,6 +486,29 @@ public class AuditEntitySaveChangesInterceptor(
             return;
         }
 
+        if (CompanyStampScope.TryGetPriorityOverride(out var priorityCompanyId))
+        {
+            if (priorityCompanyId.Length == 0)
+            {
+                GuardEmployeesHaveHomeCompany(entriesToStamp);
+            }
+            else if (scope.FilterActive
+                     && !scope.AllowedCompanyIds.Contains(priorityCompanyId, StringComparer.Ordinal))
+            {
+                var priorityTypeNames = entriesToStamp
+                    .Select(e => e.Entity.GetType().Name)
+                    .Distinct(StringComparer.Ordinal)
+                    .Take(5);
+
+                throw new CrossCompanyWriteException(
+                    $"SaveChanges aborted: {string.Join(", ", priorityTypeNames)} would be written to a company " +
+                    "outside the current company scope.");
+            }
+
+            StampCompanyId(entriesToStamp, priorityCompanyId);
+            return;
+        }
+
         // Flag off must never throw: every row is tenant-shared, exactly as before multi-company.
         if (!scope.MultiCompanyEnabled)
         {
@@ -649,8 +672,10 @@ public class AuditEntitySaveChangesInterceptor(
             return;
         }
 
+        var ownersWithModifiedOwned = CollectOwnersWithModifiedOwnedEntries(context);
         var entries = context.ChangeTracker.Entries<AuditableEntity>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                || (e.State == EntityState.Unchanged && ownersWithModifiedOwned.Contains(e.Entity)))
             .ToList();
 
         foreach (var entry in entries)
@@ -743,6 +768,7 @@ public class AuditEntitySaveChangesInterceptor(
 
     private void AddAuditMetadata(DbContext context)
     {
+        var ownersWithModifiedOwned = CollectOwnersWithModifiedOwnedEntries(context);
         var entries = context.ChangeTracker.Entries<AuditableEntity>();
 
         foreach (var entry in entries)
@@ -775,10 +801,18 @@ public class AuditEntitySaveChangesInterceptor(
                         break;
 
                     case EntityState.Modified:
+                    case EntityState.Unchanged when ownersWithModifiedOwned.Contains(entry.Entity):
                         logger.LogDebug("Processing modified entity: {EntityType}, TenantId: {EntityId}",
                             entry.Entity.GetType().Name, entry.Entity.TenantId);
                         entry.Entity
                             .AddAuditMetadata(userId, email, name, timestamp);
+
+                        // Mutating only an owned value object (e.g. Money) leaves the owning AuditableEntity Unchanged;
+                        // mark audit fields and Version modified so the UPDATE stamps LastModified and enforces optimistic concurrency.
+                        if (entry.State == EntityState.Unchanged)
+                        {
+                            MarkModifiedAuditProperties(entry);
+                        }
 
                         TryIncrementOptimisticVersion(entry);
 
@@ -871,6 +905,169 @@ public class AuditEntitySaveChangesInterceptor(
             entry.Property(name).CurrentValue = value;
     }
 
+    private static readonly string[] ModifiedAuditProperties =
+    [
+        nameof(AuditableEntity.LastModified),
+        nameof(AuditableEntity.LastModifiedByUserId),
+        nameof(AuditableEntity.LastModifiedByEmail),
+        nameof(AuditableEntity.LastModifiedByName),
+        nameof(AuditableEntity.EntityStatusLastModifiedByUserId),
+        nameof(AuditableEntity.EntityStatusLastModifiedByEmail),
+        nameof(AuditableEntity.EntityStatusLastModifiedByName)
+    ];
+
+    internal static void MarkModifiedAuditProperties(EntityEntry<AuditableEntity> entry)
+    {
+        foreach (var name in ModifiedAuditProperties)
+        {
+            if (entry.Metadata.FindProperty(name) is not null)
+                entry.Property(name).IsModified = true;
+        }
+    }
+
+    internal static HashSet<object> CollectOwnersWithModifiedOwnedEntries(DbContext context)
+    {
+        var owners = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        List<EntityEntry>? deletedOwnedEntries = null;
+
+        foreach (var entry in context.ChangeTracker.Entries())
+        {
+            if (entry.Entity is AuditableEntity && entry.State == EntityState.Unchanged && HasModifiedOwnedEntries(entry))
+            {
+                owners.Add(entry.Entity);
+            }
+            else if (entry.Metadata.IsOwned() && entry.State == EntityState.Deleted)
+            {
+                (deletedOwnedEntries ??= []).Add(entry);
+            }
+        }
+
+        if (deletedOwnedEntries is not null)
+        {
+            // Deleted owned entries (nulled optional OwnsOne or removed OwnsMany items) are detached
+            // from their parent navigation, so walk FindOwnership() via key values to locate the owning AuditableEntity.
+            var trackedByType = new Dictionary<IEntityType, List<EntityEntry>>();
+            foreach (var tracked in context.ChangeTracker.Entries())
+            {
+                if (tracked.State == EntityState.Detached)
+                    continue;
+
+                for (var et = tracked.Metadata; et is not null; et = et.BaseType)
+                {
+                    if (!trackedByType.TryGetValue(et, out var list))
+                        trackedByType[et] = list = [];
+                    list.Add(tracked);
+                }
+            }
+
+            foreach (var deletedOwned in deletedOwnedEntries)
+            {
+                var rootOwner = FindOwningAuditableEntity(deletedOwned, trackedByType);
+                if (rootOwner is not null)
+                    owners.Add(rootOwner);
+            }
+        }
+
+        return owners;
+    }
+
+    private static AuditableEntity? FindOwningAuditableEntity(
+        EntityEntry ownedEntry,
+        Dictionary<IEntityType, List<EntityEntry>> trackedByType)
+    {
+        var current = ownedEntry;
+        while (current.Metadata.IsOwned())
+        {
+            var ownership = current.Metadata.FindOwnership();
+            if (ownership is null || !trackedByType.TryGetValue(ownership.PrincipalEntityType, out var candidates))
+                return null;
+
+            var fkProps = ownership.Properties;
+            var pkProps = ownership.PrincipalKey.Properties;
+
+            EntityEntry? parent = null;
+            foreach (var candidate in candidates)
+            {
+                var matched = true;
+                for (var i = 0; i < fkProps.Count; i++)
+                {
+                    var fkVal = current.Property(fkProps[i].Name).OriginalValue ?? current.Property(fkProps[i].Name).CurrentValue;
+                    var pkVal = candidate.Property(pkProps[i].Name).OriginalValue ?? candidate.Property(pkProps[i].Name).CurrentValue;
+                    if (!Equals(fkVal, pkVal))
+                    {
+                        matched = false;
+                        break;
+                    }
+                }
+
+                if (matched)
+                {
+                    parent = candidate;
+                    break;
+                }
+            }
+
+            if (parent is null)
+                return null;
+
+            if (parent.Entity is AuditableEntity auditable)
+                return auditable;
+
+            current = parent;
+        }
+
+        return null;
+    }
+
+    internal static bool HasModifiedOwnedEntries(EntityEntry entry)
+    {
+        foreach (var reference in entry.References)
+        {
+            if (!reference.Metadata.TargetEntityType.IsOwned())
+                continue;
+
+            if (reference.IsModified)
+                return true;
+
+            var target = reference.TargetEntry;
+            if (target is null)
+                continue;
+
+            if (target.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                || HasModifiedOwnedEntries(target))
+            {
+                return true;
+            }
+        }
+
+        foreach (var collection in entry.Collections)
+        {
+            if (!collection.Metadata.TargetEntityType.IsOwned())
+                continue;
+
+            if (collection.IsModified)
+                return true;
+
+            if (collection.CurrentValue is null)
+                continue;
+
+            foreach (var item in collection.CurrentValue)
+            {
+                if (item is null)
+                    continue;
+
+                var itemEntry = entry.Context.Entry(item);
+                if (itemEntry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                    || HasModifiedOwnedEntries(itemEntry))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private static void TryIncrementOptimisticVersion(EntityEntry<AuditableEntity> entry)
     {
         var versionProperty = entry.Property(nameof(AuditableEntity.Version));
@@ -884,6 +1081,7 @@ public class AuditEntitySaveChangesInterceptor(
             ? original
             : 1L;
         versionProperty.CurrentValue = originalVersion + 1;
+        versionProperty.IsModified = true;
     }
 
     private async Task CaptureWorkflowEventsAsync(List<IDomainEvent> events, DbContext? context, CancellationToken cancellationToken)
@@ -1051,6 +1249,7 @@ public class AuditEntitySaveChangesInterceptor(
                 }
 
                 var subjectContext = WorkflowSubjectContext.FromEntity(entity);
+                var excludedApproverIds = ResolveExcludedApproverEmployeeIds(entity);
 
                 var workflowMessage = new WorkflowEventMessage
                 {
@@ -1069,7 +1268,8 @@ public class AuditEntitySaveChangesInterceptor(
                     CurrentState = currentState,
                     NextStepCode = nextStepCode,
                     SubjectContextType = subjectContext.ContextType,
-                    SubjectContextId = subjectContext.ContextId
+                    SubjectContextId = subjectContext.ContextId,
+                    ExcludedApproverEmployeeIds = excludedApproverIds
                 };
 
                 logger.LogDebug("Created WorkflowEventMessage for {EntityType} {EntityId}. WorkflowId={WorkflowId}, WorkflowCode={WorkflowCode}, TenantId={TenantId} (source: {TenantIdSource})",
@@ -1699,6 +1899,19 @@ public class AuditEntitySaveChangesInterceptor(
 
     protected virtual Dictionary<string, object> GetEntityData(EntityEntry<IWorkflowEnabled> entry) =>
         WorkflowEntityChangeSnapshot.Capture(entry);
+
+    private static List<Guid>? ResolveExcludedApproverEmployeeIds(IWorkflowEnabled entity)
+    {
+        if (entity is not IWorkflowConflictExclusionProvider provider)
+            return null;
+
+        var ids = provider.GetExcludedApproverEmployeeIds();
+        if (ids is null)
+            return null;
+
+        var filtered = ids.Where(id => id != Guid.Empty).Distinct().ToList();
+        return filtered.Count > 0 ? filtered : null;
+    }
 
     private void ClearPendingDomainEvents(DbContext context)
     {

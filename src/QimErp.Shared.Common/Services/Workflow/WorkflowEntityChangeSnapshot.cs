@@ -43,6 +43,24 @@ public static class WorkflowEntityChangeSnapshot
     {
         var snapshot = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
+        if (entry.Entity is IWorkflowSensitivePayloadMasker masker)
+        {
+            var safeData = masker.GetSafeWorkflowEntityData();
+            if (safeData is null)
+                return snapshot;
+
+            foreach (var (key, rawValue) in safeData)
+            {
+                if (string.IsNullOrWhiteSpace(key) || rawValue is null)
+                    continue;
+
+                if (TryNormalize(rawValue, out var normalized))
+                    snapshot[ToSnapshotKey(key)] = normalized;
+            }
+
+            return snapshot;
+        }
+
         foreach (var property in entry.Properties)
         {
             if (ShouldSkip(property))
@@ -71,6 +89,12 @@ public static class WorkflowEntityChangeSnapshot
 
     public static string? GetDisplayName(object entity)
     {
+        if (entity is IWorkflowSensitivePayloadMasker masker)
+        {
+            var safeName = masker.GetSafeWorkflowDisplayName();
+            return string.IsNullOrWhiteSpace(safeName) ? null : safeName.Trim();
+        }
+
         foreach (var name in new[] { "FullName", "DisplayName", "Name", "Title", "Subject", "Label", "Code" })
         {
             var value = entity.GetType().GetProperty(name)?.GetValue(entity)?.ToString();

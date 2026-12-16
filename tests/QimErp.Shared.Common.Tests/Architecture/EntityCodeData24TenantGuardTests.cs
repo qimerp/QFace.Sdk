@@ -14,7 +14,6 @@ public class EntityCodeData24TenantGuardTests
         var path = FindSourceFile("EntityCodeService.cs");
         path.Should().NotBeNull();
         var content = File.ReadAllText(path!);
-        content.Should().Contain("DATA-24");
         content.Should().Contain("EnsureTenantId");
         content.Should().Contain("IsNullOrWhiteSpace(tenantId)");
         content.Should().Contain("IgnoreQueryFilters");

@@ -299,14 +299,27 @@ public static class SharedServiceCollectionExtensions
         return services;
     }
 
+    internal static bool ShouldEnableSwaggerDocumentation(
+        IHostEnvironment environment,
+        IConfiguration configuration) =>
+        environment.IsDevelopment() || configuration.GetValue<bool>("Swagger:Enabled");
+
     public static void UseSwaggerDocumentation(this WebApplication app,
         string title,
         string version = "v1")
     {
+        var services = ((IApplicationBuilder)app).ApplicationServices;
+        var environment = services.GetRequiredService<IHostEnvironment>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        if (!ShouldEnableSwaggerDocumentation(environment, configuration))
+        {
+            return;
+        }
+
         app.UseSwagger();
         app.UseSwaggerUI(options =>
         {
-            var proxyPath = app.Configuration["Swagger:ProxyPath"] ??
+            var proxyPath = configuration["Swagger:ProxyPath"] ??
                            Environment.GetEnvironmentVariable("SWAGGER_PROXY_PATH");
 
             var swaggerEndpoint = !string.IsNullOrEmpty(proxyPath)
@@ -450,7 +463,7 @@ public static class SharedServiceCollectionExtensions
         options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     }
 
-    private static string ToStackExchangeConnectionString(string connectionString)
+    internal static string ToStackExchangeConnectionString(string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
             return connectionString;
@@ -601,6 +614,7 @@ public static class SharedServiceCollectionExtensions
         where TContext : ApplicationDbContext<TContext>
         where TAppSettingsService : class, IAppSettingsService
     {
+        services.TryAddSingleton<IAppSettingsCacheVersionStore, InMemoryAppSettingsCacheVersionStore>();
         services.AddScoped<IAppSettingsService, TAppSettingsService>();
         return services;
     }
@@ -764,10 +778,8 @@ public static class SharedServiceCollectionExtensions
             return builder;
         builder.Services.AddSingleton<RedisHealthCheckRegisteredMarker>();
 
-        var muxRegistered = builder.Services.Any(sd => sd.ServiceType == typeof(StackExchange.Redis.IConnectionMultiplexer));
-        if (!muxRegistered)
-            return builder.AddCheck("redis", () => HealthCheckResult.Healthy("Redis not configured"), tags: ["ready"]);
-
+        // Always register QimErpRedisHealthCheck and resolve DI multiplexer / IConfiguration at check time
+        // so registration order between AddCoreServices and AddServiceDefaults never silences Redis health checks.
         builder.Services.TryAddSingleton<QimErpRedisHealthCheck>();
         return builder.AddCheck<QimErpRedisHealthCheck>("redis", failureStatus: HealthStatus.Degraded, tags: ["ready"]);
     }
@@ -805,22 +817,103 @@ public static class SharedServiceCollectionExtensions
     }
 }
 
-internal sealed class QimErpRedisHealthCheck : IHealthCheck
+internal sealed class QimErpRedisHealthCheck(IServiceProvider serviceProvider) : IHealthCheck, IDisposable
 {
-    private readonly StackExchange.Redis.IConnectionMultiplexer _mux;
-    public QimErpRedisHealthCheck(StackExchange.Redis.IConnectionMultiplexer mux) => _mux = mux;
+    private readonly SemaphoreSlim _connectLock = new(1, 1);
+    private StackExchange.Redis.IConnectionMultiplexer? _ownedMultiplexer;
+    private string? _ownedConnectionString;
+    private bool _disposed;
 
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         try
         {
-            await _mux.GetDatabase().PingAsync();
+            var registeredMux = serviceProvider.GetService<StackExchange.Redis.IConnectionMultiplexer>();
+            if (registeredMux is not null)
+            {
+                await registeredMux.GetDatabase().PingAsync();
+                return HealthCheckResult.Healthy();
+            }
+
+            var configuration = serviceProvider.GetService<IConfiguration>();
+            var rawConnectionString = ResolveRedisConnectionString(configuration);
+            if (string.IsNullOrWhiteSpace(rawConnectionString))
+                return HealthCheckResult.Healthy("Redis not configured");
+
+            var normalized = SharedServiceCollectionExtensions.ToStackExchangeConnectionString(rawConnectionString);
+            var ownedMux = await GetOrConnectMultiplexerAsync(normalized, configuration, cancellationToken);
+            await ownedMux.GetDatabase().PingAsync();
             return HealthCheckResult.Healthy();
         }
         catch (Exception ex)
         {
             return HealthCheckResult.Degraded("Redis ping failed.", ex);
         }
+    }
+
+    private static string? ResolveRedisConnectionString(IConfiguration? configuration)
+    {
+        if (configuration is null)
+            return null;
+
+        if (configuration.GetValue("RedisCache:Enabled", true))
+        {
+            var flat = configuration["RedisCache:ConnectionString"];
+            if (!string.IsNullOrWhiteSpace(flat))
+                return flat;
+
+            var nested = configuration["RedisCache:StackExchange:ConnectionString"];
+            if (!string.IsNullOrWhiteSpace(nested))
+                return nested;
+        }
+
+        var connStr = configuration.GetConnectionString("Redis");
+        return string.IsNullOrWhiteSpace(connStr) ? null : connStr;
+    }
+
+    private async Task<StackExchange.Redis.IConnectionMultiplexer> GetOrConnectMultiplexerAsync(
+        string normalizedConnectionString,
+        IConfiguration? configuration,
+        CancellationToken cancellationToken)
+    {
+        var existing = _ownedMultiplexer;
+        if (existing is not null && string.Equals(_ownedConnectionString, normalizedConnectionString, StringComparison.Ordinal))
+            return existing;
+
+        await _connectLock.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            if (_ownedMultiplexer is not null && string.Equals(_ownedConnectionString, normalizedConnectionString, StringComparison.Ordinal))
+                return _ownedMultiplexer;
+
+            var options = StackExchange.Redis.ConfigurationOptions.Parse(normalizedConnectionString);
+            if (configuration is not null && int.TryParse(configuration["RedisCache:ConnectTimeout"], out var connectTimeout) && connectTimeout > 0)
+                options.ConnectTimeout = connectTimeout;
+
+            var connected = await StackExchange.Redis.ConnectionMultiplexer.ConnectAsync(options);
+            var previous = _ownedMultiplexer;
+            _ownedMultiplexer = connected;
+            _ownedConnectionString = normalizedConnectionString;
+            previous?.Dispose();
+            return connected;
+        }
+        finally
+        {
+            _connectLock.Release();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _ownedMultiplexer?.Dispose();
+        _ownedMultiplexer = null;
+        _connectLock.Dispose();
     }
 }
 

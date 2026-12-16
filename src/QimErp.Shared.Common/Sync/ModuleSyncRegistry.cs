@@ -296,7 +296,12 @@ public static class ModuleSyncRegistry
         new(SyncType.PersonErasure, ModuleKeys.Workflow, "qimerp-platform-workflow-actor-sync", "Workflow"),
         new(SyncType.PersonErasure, ModuleKeys.Leave, "qimerp-leave-employee-sync", "Leave"),
         new(SyncType.PersonErasure, ModuleKeys.Payroll, "qimerp-payroll-employee-sync", "Payroll"),
+        new(SyncType.PersonErasure, ModuleKeys.Learning, "qimerp-learning-employee-sync", "Learning"),
+        new(SyncType.PersonErasure, ModuleKeys.Performance, "qimerp-performance-employee-sync", "Performance"),
+        new(SyncType.PersonErasure, ModuleKeys.Project, "qimerp-operations-project-employee-sync", "Project"),
+        new(SyncType.PersonErasure, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
         new(SyncType.PersonErasure, null, "qimerp-platform-employee-sync", "IAM", RequiresModuleSelection: false),
+        new(SyncType.PersonErasure, null, "qimerp-platform-tenantbilling-employee-sync", "TenantBilling", RequiresModuleSelection: false),
     ];
 
     private static readonly Dictionary<string, ModuleSyncDefinition> ByItemKey =
