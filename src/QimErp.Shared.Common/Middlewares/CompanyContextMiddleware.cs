@@ -63,9 +63,10 @@ public class CompanyContextMiddleware
 
         if (!ScopeList.Equals(claimScope.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            logger.LogWarning("Unrecognized {Claim} claim value '{Value}'; company scope left inactive.",
+            logger.LogWarning(
+                "Unrecognized {Claim} claim value '{Value}'; failing closed to empty company scope.",
                 CompanyScopeClaim, claimScope);
-            await RunWithScope(context, companyContext, CompanyScope.Inactive);
+            await RunWithScope(context, companyContext, CompanyScope.ForCompanies([], null));
             return;
         }
 

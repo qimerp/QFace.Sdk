@@ -69,11 +69,7 @@ public class UserContextService(
         if (!AreRolesKnown)
             return [];
 
-        return Claims
-            .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
-            .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return ExtractRoleClaims(Claims);
     }
 
     public string GetTenantId()
@@ -241,19 +237,95 @@ public class UserContextService(
         if (Context.Value != null)
             return [];
 
-        return Claims
-            .Where(c => c.Type is "permissions" or "permission")
-            .SelectMany(c => c.Value.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return ExtractPermissionClaims(Claims);
     }
 
     public bool IsAuthenticated
     {
         get
         {
+            if (Context.Value == null && _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated != true)
+                return false;
+
             var userId = GetUserId();
             return !string.IsNullOrEmpty(userId) && userId != "system" && userId != "anonymous";
+        }
+    }
+
+    internal static List<string> ExtractRoleClaims(IEnumerable<Claim> claims) =>
+        claims
+            .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
+            .SelectMany(ParseRoleClaimValue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    internal static List<string> ExtractPermissionClaims(IEnumerable<Claim> claims) =>
+        claims
+            .Where(c => c.Type is "permissions" or "permission")
+            .SelectMany(ParsePermissionClaimValue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static IEnumerable<string> ParseRoleClaimValue(Claim claim)
+    {
+        var trimmed = claim.Value.Trim();
+        if (trimmed.Length == 0)
+            yield break;
+
+        if (TryParseJsonStringArray(trimmed, out var items))
+        {
+            foreach (var item in items)
+                yield return item;
+            yield break;
+        }
+
+        yield return trimmed;
+    }
+
+    private static IEnumerable<string> ParsePermissionClaimValue(Claim claim)
+    {
+        var trimmed = claim.Value.Trim();
+        if (trimmed.Length == 0)
+            yield break;
+
+        if (TryParseJsonStringArray(trimmed, out var items))
+        {
+            foreach (var item in items)
+                yield return item;
+            yield break;
+        }
+
+        foreach (var token in trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            yield return token;
+    }
+
+    private static bool TryParseJsonStringArray(string value, out List<string> items)
+    {
+        items = [];
+        if (value.Length < 2 || value[0] != '[' || value[^1] != ']')
+            return false;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(value);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return false;
+
+            foreach (var element in doc.RootElement.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.String)
+                    return false;
+
+                var text = element.GetString()?.Trim();
+                if (!string.IsNullOrEmpty(text))
+                    items.Add(text);
+            }
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -334,11 +406,7 @@ public static class CurrentUserServiceExtensions
             if (u is UserContextService concrete)
                 return concrete.GetUserRoles();
 
-            return u.Claims()
-                .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
-                .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            return UserContextService.ExtractRoleClaims(u.Claims());
         }
 
         public static bool HasRole(this ICurrentUserService u, string role) =>

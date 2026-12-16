@@ -3,12 +3,17 @@ using System.Text;
 
 namespace QimErp.Shared.Common.Security;
 
-/// <summary>AES-GCM protector for PII/Sensitive columns at rest.</summary>
+/// <summary>DATA-25 AES-GCM protector for PII/Sensitive columns at rest.</summary>
 public sealed class PiiFieldProtector(byte[] key)
 {
     private readonly byte[] _key = key ?? throw new ArgumentNullException(nameof(key));
 
-    public string Protect(string plaintext)
+    public string Protect(string plaintext) => Protect(plaintext, ReadOnlySpan<byte>.Empty);
+
+    public string Protect(string plaintext, string? associatedData) =>
+        Protect(plaintext, string.IsNullOrEmpty(associatedData) ? ReadOnlySpan<byte>.Empty : Encoding.UTF8.GetBytes(associatedData));
+
+    public string Protect(string plaintext, ReadOnlySpan<byte> associatedData)
     {
         ArgumentNullException.ThrowIfNull(plaintext);
         var nonce = RandomNumberGenerator.GetBytes(12);
@@ -16,11 +21,16 @@ public sealed class PiiFieldProtector(byte[] key)
         var cipherBytes = new byte[plainBytes.Length];
         var tag = new byte[16];
         using var aes = new AesGcm(_key, tag.Length);
-        aes.Encrypt(nonce, plainBytes, cipherBytes, tag);
+        aes.Encrypt(nonce, plainBytes, cipherBytes, tag, associatedData);
         return Convert.ToBase64String(nonce.Concat(tag).Concat(cipherBytes).ToArray());
     }
 
-    public string Unprotect(string ciphertext)
+    public string Unprotect(string ciphertext) => Unprotect(ciphertext, ReadOnlySpan<byte>.Empty);
+
+    public string Unprotect(string ciphertext, string? associatedData) =>
+        Unprotect(ciphertext, string.IsNullOrEmpty(associatedData) ? ReadOnlySpan<byte>.Empty : Encoding.UTF8.GetBytes(associatedData));
+
+    public string Unprotect(string ciphertext, ReadOnlySpan<byte> associatedData)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ciphertext);
         var payload = Convert.FromBase64String(ciphertext);
@@ -31,7 +41,7 @@ public sealed class PiiFieldProtector(byte[] key)
         var cipherBytes = payload[28..];
         var plainBytes = new byte[cipherBytes.Length];
         using var aes = new AesGcm(_key, tag.Length);
-        aes.Decrypt(nonce, cipherBytes, tag, plainBytes);
+        aes.Decrypt(nonce, cipherBytes, tag, plainBytes, associatedData);
         return Encoding.UTF8.GetString(plainBytes);
     }
 }
