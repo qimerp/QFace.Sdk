@@ -34,6 +34,18 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
             DescribeEndpoints(configurationOptions), options.Database);
     }
 
+    internal StackExchangeRedisProvider(
+        StackExchangeOptions options,
+        IConnectionMultiplexer connection,
+        IDatabase database,
+        ILogger<StackExchangeRedisProvider> logger)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _database = database ?? throw new ArgumentNullException(nameof(database));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
     internal static string DescribeEndpoints(ConfigurationOptions configurationOptions) =>
         string.Join(",", configurationOptions.EndPoints.Select(e => e switch
         {
@@ -121,16 +133,26 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
         if (items == null || items.Count == 0)
             return;
 
+        if (expiration.HasValue)
+        {
+            // Pipeline individual SET ... PX commands so each key receives its TTL atomically.
+            var batch = _database.CreateBatch();
+            var tasks = new Task[items.Count];
+            var i = 0;
+            foreach (var kvp in items)
+            {
+                tasks[i++] = batch.StringSetAsync(kvp.Key, Serialize(kvp.Value), expiration.Value);
+            }
+
+            batch.Execute();
+            await Task.WhenAll(tasks);
+            return;
+        }
+
         var keyValuePairs = items.Select(kvp =>
             new KeyValuePair<RedisKey, RedisValue>(kvp.Key, Serialize(kvp.Value))).ToArray();
 
         await _database.StringSetAsync(keyValuePairs);
-
-        if (expiration.HasValue)
-        {
-            var tasks = items.Keys.Select(key => _database.KeyExpireAsync(key, expiration.Value));
-            await Task.WhenAll(tasks);
-        }
     }
 
     public async Task RemoveManyAsync(params string[] keys)

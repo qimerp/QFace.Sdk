@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
 
     <PackageId>QFace.Sdk.Temporal</PackageId>
-    <Version>1.0.17-tier1.1</Version>
+    <Version>1.0.18-tier23.1</Version>
     <Authors>IAmQwame</Authors>
     <Company>QFace</Company>
     <Description>

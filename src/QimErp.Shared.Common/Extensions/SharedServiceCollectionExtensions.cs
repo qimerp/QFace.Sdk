@@ -505,17 +505,28 @@ public static class SharedServiceCollectionExtensions
             })
             .AddJwtBearer(options =>
             {
+                // Validated lazily here so hosts/CLI/tests that don't invoke JwtBearer can still build; startup is enforced outside Dev/Test by JwtSecretGuard.
+                var settings = configuration.GetSection("Jwt").Get<JwtSettings>() ?? jwtSettings;
+                if (string.IsNullOrWhiteSpace(settings.Secret))
+                    throw new InvalidOperationException("Jwt:Secret must be configured.");
+                if (string.IsNullOrWhiteSpace(settings.Issuer))
+                    throw new InvalidOperationException("Jwt:Issuer must be configured.");
+                if (string.IsNullOrWhiteSpace(settings.Audience))
+                    throw new InvalidOperationException("Jwt:Audience must be configured.");
+
                 options.RequireHttpsMetadata = false;
                 options.SaveToken = true;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ClockSkew = TimeSpan.Zero,
-                    ValidateIssuer = !string.IsNullOrWhiteSpace(jwtSettings.Issuer),
-                    ValidIssuer = jwtSettings.Issuer,
-                    ValidateAudience = !string.IsNullOrWhiteSpace(jwtSettings.Audience),
-                    ValidAudience = jwtSettings.Audience,
+                    ValidateIssuer = true,
+                    ValidIssuer = settings.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = settings.Audience,
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Secret)),
+                    RequireSignedTokens = true,
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     RequireExpirationTime = true,
                     ValidateLifetime = true
                 };

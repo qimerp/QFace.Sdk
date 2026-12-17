@@ -15,8 +15,14 @@ public class TenantContextMiddleware
     {
         var tenantId = NormalizeTenantId(currentUserService.GetTenantId());
         tenantContext.SetTenant(tenantId);
-        
-        await _next(context);
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            tenantContext.SetTenant(null);
+        }
     }
 
     /// <summary>Tenant ids must match the stored casing: PostgreSQL string equality is case-sensitive.</summary>

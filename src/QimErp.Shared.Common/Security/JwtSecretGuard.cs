@@ -9,6 +9,8 @@ namespace QimErp.Shared.Common.Security;
 public static class JwtSecretGuard
 {
     public const string SecretKey = "Jwt:Secret";
+    public const string IssuerKey = "Jwt:Issuer";
+    public const string AudienceKey = "Jwt:Audience";
     public const int MinSecretBytes = 32;
     public const string TestEnvironment = "Test";
 
@@ -21,7 +23,9 @@ public static class JwtSecretGuard
 
     public static void Ensure(IConfiguration configuration, IHostEnvironment environment)
     {
-        if (environment.IsDevelopment() || environment.EnvironmentName == TestEnvironment)
+        if (environment.IsDevelopment()
+            || string.Equals(environment.EnvironmentName, TestEnvironment, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase))
             return;
 
         if (configuration is not IConfigurationRoot root)
@@ -36,6 +40,12 @@ public static class JwtSecretGuard
             || Encoding.UTF8.GetByteCount(value) < MinSecretBytes
             || IsCommittedValue(value))
             throw Rejected();
+
+        if (string.IsNullOrWhiteSpace(configuration[IssuerKey]))
+            throw new InvalidOperationException($"{IssuerKey} must be configured outside Development and Test.");
+
+        if (string.IsNullOrWhiteSpace(configuration[AudienceKey]))
+            throw new InvalidOperationException($"{AudienceKey} must be configured outside Development and Test.");
     }
 
     private static bool IsCommittedValue(string value)
