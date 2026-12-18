@@ -29,6 +29,7 @@ public static class BaseModelResolver
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
+        ModuleKeys.QimAI,
     };
 
     public static IReadOnlyList<string> Resolve(IReadOnlyList<string>? selectedModules)

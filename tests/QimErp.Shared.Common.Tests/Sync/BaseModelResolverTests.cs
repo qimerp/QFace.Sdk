@@ -253,5 +253,6 @@ public class BaseModelResolverTests
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
+        ModuleKeys.QimAI,
     ];
 }
