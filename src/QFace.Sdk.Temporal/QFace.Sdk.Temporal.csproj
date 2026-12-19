@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
 
     <PackageId>QFace.Sdk.Temporal</PackageId>
-    <Version>1.0.13-people.1</Version>
+    <Version>1.0.13-people.2</Version>
     <Authors>IAmQwame</Authors>
     <Company>QFace</Company>
     <Description>
@@ -25,8 +25,8 @@
 
   <ItemGroup>
     <!-- Single home for Temporalio in the entire mono-repo -->
-    <PackageReference Include="Temporalio"                           Version="1.14.1" />
-    <PackageReference Include="Temporalio.Extensions.Hosting"        Version="1.14.1" />
+    <PackageReference Include="Temporalio"                           Version="1.17.0" />
+    <PackageReference Include="Temporalio.Extensions.Hosting"        Version="1.17.0" />
 
     <!-- Health checks -->
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="9.0.0" />

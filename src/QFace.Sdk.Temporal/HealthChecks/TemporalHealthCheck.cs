@@ -1,17 +1,11 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+using Temporalio.Api.WorkflowService.V1;
 using Temporalio.Client;
+using Temporalio.Exceptions;
 
 namespace QFace.Sdk.Temporal.HealthChecks;
 
-/// <summary>
-/// Health check that verifies the Temporal server is reachable.
-/// Reports Unhealthy when the Temporal connection is down so load balancers
-/// and orchestration platforms (Docker, k8s) stop routing traffic.
-///
-/// Registered via: builder.Services.AddHealthChecks().AddTemporalHealthCheck()
-/// Expose on /ready endpoint (tag: "ready") so liveness (/alive) is unaffected.
-/// </summary>
 public sealed class TemporalHealthCheck(
     ITemporalClient client,
     ILogger<TemporalHealthCheck> logger) : IHealthCheck
@@ -22,23 +16,40 @@ public sealed class TemporalHealthCheck(
     {
         try
         {
-            // GetSystemInfoAsync is the lightest available RPC — no workflow state involved.
-            // It verifies the connection, authentication, and namespace access in one call.
-            await client.Connection.WorkflowService.GetSystemInfoAsync(
-                new Temporalio.Api.WorkflowService.V1.GetSystemInfoRequest(),
-                new RpcOptions { CancellationToken = cancellationToken });
+            try
+            {
+                await ProbeAsync(cancellationToken);
+            }
+            catch (RpcException ex) when (!cancellationToken.IsCancellationRequested &&
+                ex.Code is RpcException.StatusCode.Cancelled or RpcException.StatusCode.Unavailable)
+            {
+                logger.LogWarning("Retrying Temporal health check after {Code}.", ex.Code);
+                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+                await ProbeAsync(cancellationToken);
+            }
 
             return HealthCheckResult.Healthy("Temporal connection is healthy.");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return HealthCheckResult.Degraded("Temporal health check timed out.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "[TemporalHealthCheck] Temporal connection check failed.");
-            return HealthCheckResult.Unhealthy(
-                $"Temporal connection failed: {ex.Message}", ex);
+            cancellationToken.ThrowIfCancellationRequested();
+            logger.LogError("Temporal connection check failed with {Error}.",
+                ex is RpcException rpc ? rpc.Code.ToString() : ex.GetType().Name);
+            return HealthCheckResult.Unhealthy("Temporal connection failed.");
         }
     }
+
+    private Task ProbeAsync(CancellationToken cancellationToken) =>
+        client.Connection.WorkflowService.GetSystemInfoAsync(
+            new GetSystemInfoRequest(),
+            new RpcOptions
+            {
+                Retry = false,
+                Timeout = TimeSpan.FromSeconds(2),
+                CancellationToken = cancellationToken
+            });
 }
