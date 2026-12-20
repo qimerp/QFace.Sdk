@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Learning-side child workflow that seeds demo learning paths, courses,
-/// enrollments, certifications, and assessments for the seeded tenant.
-/// Owned by qimerp-corehr-learning-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoLearningWorkflow")]
 public interface ISeedDemoLearningWorkflow
 {

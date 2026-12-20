@@ -2,10 +2,8 @@ namespace QimErp.Shared.Common.Services.Notifications.Rendering;
 
 internal sealed record HtmlLinks(IReadOnlyList<string> AnchorHrefs, IReadOnlyList<string> VmlHrefs, bool HasVmlLink);
 
-/// <summary>A placeholder that is the complete value of a typed position, at its offset in the original HTML.</summary>
 internal sealed record TypedPlacement(string Name, string Context, int Offset);
 
-/// <summary>Offsets are into the original HTML. <paramref name="CommentTaggedSpans"/> are tags with a comment delimiter inside a quoted attribute value.</summary>
 internal sealed record HtmlPlacements(
     IReadOnlyList<TypedPlacement> Placements,
     IReadOnlyList<(string Name, int Offset)> SensitiveAttributeTokens,
@@ -77,7 +75,6 @@ internal static class HtmlLinkScanner
         return new HtmlLinks(anchors, vmlHrefs, vmlHrefs.Count > 0);
     }
 
-    /// <summary>Walks the original HTML; comments are recognised only outside tags, and only <c>[if … mso …]</c> comment bodies are parsed as markup. Returns null when malformed.</summary>
     public static HtmlPlacements? ScanPlacements(string html)
     {
         var placements = new List<TypedPlacement>();
@@ -160,14 +157,16 @@ internal static class HtmlLinkScanner
             if (!whole.Success)
                 continue;
 
-            if (attribute.Name.Equals("bgcolor", StringComparison.OrdinalIgnoreCase) || attribute.Name.Equals("fillcolor", StringComparison.OrdinalIgnoreCase))
+            var sheetColor = tag.Name.Equals("table", StringComparison.OrdinalIgnoreCase)
+                && ((attribute.Name.Equals("data-header", StringComparison.OrdinalIgnoreCase) && whole.Groups[1].Value == "BrandBand")
+                    || (attribute.Name.Equals("data-accent", StringComparison.OrdinalIgnoreCase) && whole.Groups[1].Value == "BrandAccent"));
+            if (sheetColor || attribute.Name.Equals("bgcolor", StringComparison.OrdinalIgnoreCase) || attribute.Name.Equals("fillcolor", StringComparison.OrdinalIgnoreCase))
                 placements.Add(new TypedPlacement(whole.Groups[1].Value, AttrColor, attribute.ValueOffset));
             else if (attribute.Name.Equals("src", StringComparison.OrdinalIgnoreCase) && tag.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
                 placements.Add(new TypedPlacement(whole.Groups[1].Value, ImgSrc, attribute.ValueOffset));
         }
     }
 
-    /// <summary>Any escape, entity, comment or unbalanced quote or parenthesis makes the whole declaration list ineligible.</summary>
     private static void AddCssColorPlacements(HtmlAttribute attribute, List<TypedPlacement> placements)
     {
         var style = attribute.Value;

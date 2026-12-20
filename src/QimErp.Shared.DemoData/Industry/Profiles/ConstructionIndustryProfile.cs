@@ -32,10 +32,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the curated 45-entry station catalogue verbatim — full
-        // names, addresses, codes, descriptions, phones, emails, and station types
-        // sourced from real Ghana construction project locations, plant yards, quarries,
-        // and asphalt/batching plants. Other tiers fall back to the procedural builder.
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _constructionStations[0];
@@ -169,11 +165,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
         ["ADMIN"] = 0.10
     };
 
-    // Corporate-tier baseline OrgUnits — 9 units carrying rich Description / Budget /
-    // CostCenter / Purpose / Phone / Email-local-part. The {Company} placeholder gets
-    // substituted with the actual tenant's company name at row-emit time. Phones /
-    // budgets are representative of a tier-1 Ghana civil works contractor (think JV
-    // Engineering, Justmoh, Consar) holding active road, bridge, and building works.
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC", "Executive", null, OrgUnitKind.Executive, ExecJobs,
@@ -244,15 +235,8 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
         ["HR"]          = 0.04
     };
 
-    // ~55 enriched JobTitleSpec entries spanning executives, project management, civils,
-    // structural/MEP design, QS / commercial, planning, HSE, plant operators, foremen,
-    // skilled trades, and support. Salary bands per the Construction Profile guidance:
-    // L1: 1,500-4,500 / L2: 4,000-10,000 / L3: 9,000-22,000 / L4: 20,000-45,000 /
-    // L5: 42,000-95,000. Pay grades use CON-1..CON-10 for staff; T1..T6 for site / trades.
-    // Annual leave: L5=30, L4=27, L3=24, L2=21, L1=21. {Company} placeholder substituted at row-emit.
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
-        // ── Executive (Level 5) ───────────────────────────────────────────────
         new("MD-001", "Managing Director / CEO", 5, 60_000m, 95_000m, "EXEC", null, true,
             "Master's Degree (Civil Eng. / MBA)", 20,
             "Executive Leadership, Construction Strategy, P&L Management, Government Relations, Stakeholder Management",
@@ -285,7 +269,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Lead engineering function; chair design reviews; approve key technical submissions; manage GhIE professional development of engineers; safeguard technical integrity",
             "Design Compliance Score, Technical Query Closure Rate, Engineer Retention, Drawing First-Pass Quality",
             27),
-        // ── Senior management (Level 4) ───────────────────────────────────────
         new("PD-001", "Project Director", 4, 32_000m, 45_000m, "OPERATIONS", "DOO-001", true,
             "Bachelor's Degree (Civil Eng.) + PMP / GhIE", 12,
             "Programme Management, Stakeholder Management, FIDIC Contracts, EPC Delivery",
@@ -358,7 +341,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Set HSE policy; conduct site audits; lead incident investigations; train workforce; report to Board on safety performance",
             "LTI Frequency Rate, Near-Miss Reporting Rate, Audit Score, Training Coverage, EPA Compliance",
             24),
-        // ── Engineering & Specialists (Level 3-4) ─────────────────────────────
         new("SCE-001", "Senior Civil Engineer", 4, 20_000m, 30_000m, "ENGINEERING", "DOE-001", true,
             "Bachelor's Degree (Civil Eng.) + GhIE", 8,
             "Civil Design, Pavement Design, Drainage, Setting-Out, Site Engineering",
@@ -455,7 +437,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Run site inspections; verify setting-out; sign off ITP hold points; raise NCRs; mentor trainee engineers",
             "Inspection Closure, NCR Recurrence Rate, Quality Hold Points Met",
             24),
-        // ── Commercial / QS (Level 2-4) ───────────────────────────────────────
         new("SQS-001", "Senior Quantity Surveyor", 4, 20_000m, 30_000m, "COMMERCIAL", "CM-001", true,
             "Bachelor's Degree (QS) + RICS / GhIS", 8,
             "Cost Management, BoQ, Variations, Final Accounts, NEC/FIDIC",
@@ -512,7 +493,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Update schedules from site progress; produce weekly progress reports; flag schedule slippage; maintain schedule baselines",
             "Update Cycle Time, Reporting Quality, Schedule Data Integrity",
             21),
-        // ── Foremen (Level 2-3) ──────────────────────────────────────────────
         new("FM-GEN-001", "General Foreman", 3, 9_500m, 15_000m, "OPERATIONS", "SM-001", true,
             "HND / Trade Master Certificate", 8,
             "Crew Leadership, Trades Coordination, Site Productivity, Safety Briefings",
@@ -561,7 +541,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Deploy plumbers; supervise pipework installation; conduct pressure tests; coordinate with builders' work",
             "Installation Output, Test Pass Rate, Crew Safety",
             21),
-        // ── Skilled Trades (Level 1-2) ───────────────────────────────────────
         new("MASON-001", "Mason", 2, 4_500m, 7_500m, "OPERATIONS", "FM-MAS-001", false,
             "Trade Certificate (NVTI Grade I/II)", 3,
             "Block-Laying, Plastering, Concrete Finishing",
@@ -618,7 +597,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Prepare surfaces; apply paint per spec; clean tools; comply with HSE rules",
             "Daily Output, Finish Quality, Paint Wastage",
             21),
-        // ── Plant operators (Level 2) ─────────────────────────────────────────
         new("PE-EXC-001", "Excavator Operator", 2, 5_500m, 9_000m, "PLANT", "FM-GEN-001", false,
             "Heavy Plant Operator Licence + DVLA Class F", 4,
             "Excavator Operation, Earthworks, Plant Safety, Daily Checks",
@@ -651,7 +629,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Compact materials per spec; daily plant checks; record passes and density readings; flag issues",
             "Compaction Density Pass Rate, Plant Availability, Output (m2/day)",
             21),
-        // ── HSE & Quality (Level 1-3) ─────────────────────────────────────────
         new("HSE-OFF-001", "Safety Officer", 3, 9_000m, 14_000m, "HSE", "HSE-MGR-001", false,
             "OHS Diploma + NEBOSH IGC", 4,
             "Site Safety, Hazard Identification, Toolbox Talks, Incident Reporting",
@@ -676,7 +653,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Conduct cube, slump, and soil tests; record results; calibrate equipment; flag failing materials",
             "Test Throughput, Test Result Accuracy, Calibration Compliance",
             21),
-        // ── Procurement & Stores (Level 1-3) ──────────────────────────────────
         new("BUY-001", "Buyer", 3, 9_000m, 14_000m, "PROCUREMENT", "PROC-MGR-001", false,
             "Bachelor's Degree (Supply Chain / Business)", 3,
             "Purchasing, Supplier Negotiation, Public Procurement Act, ERP",
@@ -701,7 +677,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Plan inbound deliveries; clear customs on imports; track fleet; resolve transit issues",
             "On-Time Delivery, Customs Cycle Time, Fleet Utilisation",
             21),
-        // ── Drivers & Site Support (Level 1-2) ────────────────────────────────
         new("DRV-H-001", "Heavy Truck Driver", 2, 4_500m, 7_500m, "PLANT", "FM-GEN-001", false,
             "DVLA Class E/F Licence", 3,
             "Heavy Vehicle Operation, Defensive Driving, Pre-Start Checks",
@@ -742,7 +717,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             "Maintain drawing and document registers; control revisions; manage incoming and outgoing transmittals; produce DC reports",
             "Register Accuracy, Transmittal Cycle Time, Revision Control",
             21),
-        // ── Support functions (Level 1-3) ─────────────────────────────────────
         new("ACC-001", "Accountant", 3, 9_500m, 16_000m, "FINANCE", "MD-001", false,
             "Bachelor's Degree + ACCA / ICAG Part-Qualified", 4,
             "Project Accounting, IFRS, Sage / SAP, Cashflow, Tax, IPC Reconciliation",
@@ -785,24 +759,18 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
             21)
     ];
 
-    // ~45 curated stations covering 1 HQ, 2 regional offices, 25 active project sites
-    // (Eastern Corridor, Tema Motorway, Sekondi Naval Base, Pokuase Interchange etc.),
-    // 10 plant / equipment yards, and ~7 quarries / asphalt / batching plants. Phones
-    // and addresses are realistic for a tier-1 Ghana civils contractor; emails store
-    // ONLY the local part — the row factory appends the actual company TLD at runtime.
+    // Emails hold only the local part; the row factory appends the tenant domain.
     private static readonly StationSpec[] _constructionStations =
     [
         new("HO-001", "Head Office - Accra (Spintex)", "Head Office", "Greater Accra", "Accra", "Plot 17, Spintex Road, Baatsona", 80, 250,
             "{Company} corporate headquarters housing executive, engineering, commercial, finance, and HR functions",
             "+233 30 222 4100", "headoffice"),
-        // ── Regional offices ─────────────────────────────────────────────────
         new("RO-ASH-001", "Ashanti Regional Office - Kumasi", "Regional Office", "Ashanti", "Kumasi", "Harper Road, Adum, Kumasi", 30, 80,
             "{Company} Ashanti regional office coordinating road and building projects across Ashanti, Bono, and Ahafo",
             "+233 32 202 4100", "ashanti.region"),
         new("RO-WES-001", "Western Regional Office - Takoradi", "Regional Office", "Western", "Takoradi", "Harbour Road, Market Circle, Takoradi", 25, 70,
             "{Company} Western regional office overseeing port, oil & gas, and Western Region civil works",
             "+233 31 202 4100", "western.region"),
-        // ── Active project sites — Roads, bridges, interchanges ──────────────
         new("PRJ-ECR-001", "Eastern Corridor Road Project Site - Asikuma", "Project Site", "Volta", "Asikuma", "Asikuma-Have Section, Eastern Corridor Road", 80, 280,
             "{Company} site office for the Eastern Corridor Road bituminous reconstruction (Asikuma-Have lot)",
             "+233 30 222 4201", "easterncorridor"),
@@ -836,7 +804,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
         new("PRJ-AYI-001", "Ayisa River Bridge Site Office", "Project Site", "Central", "Winneba", "Ayisa River Crossing, Winneba", 35, 90,
             "{Company} site office for the Ayisa River bridge replacement on the Winneba-Mankessim road",
             "+233 33 202 4202", "ayisa"),
-        // ── Active project sites — Buildings, civil works ────────────────────
         new("PRJ-SNB-001", "Sekondi Naval Base Project Site", "Project Site", "Western", "Sekondi", "Naval Base Road, Sekondi", 80, 260,
             "{Company} site office for the Sekondi Naval Base infrastructure expansion (jetty, barracks, support buildings)",
             "+233 31 202 4201", "sekondi.naval"),
@@ -879,7 +846,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
         new("PRJ-KNW-001", "Koforidua New Town Civil Works Site", "Project Site", "Eastern", "Koforidua", "Asokore Sector, Koforidua", 40, 110,
             "{Company} site office for Koforidua New Town drainage and access road civil works",
             "+233 34 202 4202", "koforidua.newtown"),
-        // ── Plant yards / equipment yards (10) ───────────────────────────────
         new("YRD-TEM-001", "Tema Industrial Plant Yard", "Plant Yard", "Greater Accra", "Tema", "Heavy Industrial Area, Tema Community 1", 25, 80,
             "{Company} central plant yard housing the heavy fleet, workshop, and fuel bay for Greater Accra projects",
             "+233 30 322 4301", "tema.yard"),
@@ -910,7 +876,6 @@ public sealed class ConstructionIndustryProfile : IIndustryProfile
         new("YRD-SUN-001", "Sunyani Equipment Yard", "Equipment Yard", "Bono", "Sunyani", "Industrial Layout, Sunyani", 10, 28,
             "{Company} Sunyani equipment yard supporting Bono, Bono East, and Ahafo road and housing projects",
             "+233 35 202 4301", "sunyani.yard"),
-        // ── Quarries, asphalt plants, batching plants (~7) ───────────────────
         new("QRY-SHA-001", "Shai Hills Quarry", "Quarry", "Greater Accra", "Doryumu", "Shai Hills Range, Doryumu", 25, 70,
             "{Company} aggregate quarry producing crushed stone for Greater Accra and Eastern Corridor projects",
             "+233 30 222 4401", "shai.quarry"),

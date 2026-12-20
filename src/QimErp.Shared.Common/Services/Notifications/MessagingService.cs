@@ -13,72 +13,52 @@ public class MessagingService(
 {
     public async Task SendLoginNotificationAsync(string username, string? phoneNumber, string? email)
     {
-        try
+        if (!string.IsNullOrEmpty(phoneNumber))
         {
-            if (!string.IsNullOrEmpty(phoneNumber))
+            await notificationStarter.SendAsync(new UnifiedMessageModel
             {
-                var smsMessage = new UnifiedMessageModel
-                {
-                    MessageType = "sms",
-                    PhoneNumber = phoneNumber,
-                    Message = $"Hello {username}, you have successfully logged into your QimERP account."
-                };
-
-                logger.LogInformation("[Messaging] Queuing login SMS for {PhoneNumber}...", phoneNumber);
-                await notificationStarter.SendAsync(smsMessage);
-            }
-
-            if (!string.IsNullOrEmpty(email))
-            {
-                logger.LogInformation("[Messaging] Queuing login email for {Email}...", email);
-                await notificationStarter.SendEmailAsync(
-                    email,
-                    "Login Notification",
-                    $"Hello {username}, you have successfully logged into your QimERP account.");
-            }
+                MessageType = "sms",
+                PhoneNumber = phoneNumber,
+                Message = $"Hello {username}, you have successfully logged into your QimERP account."
+            });
+            logger.LogInformation("Queued login SMS");
         }
-        catch (Exception ex)
+
+        if (!string.IsNullOrEmpty(email))
         {
-            logger.LogError(ex, "Error sending login notification for user {Username}", username);
-            throw;
+            await notificationStarter.SendEmailAsync(
+                email,
+                "Login Notification",
+                $"Hello {username}, you have successfully logged into your QimERP account.");
+            logger.LogInformation("Queued login email");
         }
     }
 
     public async Task SendRegistrationNotificationAsync(string username, string? phoneNumber, string? email)
     {
-        try
+        if (!string.IsNullOrEmpty(phoneNumber))
         {
-            if (!string.IsNullOrEmpty(phoneNumber))
+            await notificationStarter.SendAsync(new UnifiedMessageModel
             {
-                var smsMessage = new UnifiedMessageModel
-                {
-                    MessageType = "sms",
-                    PhoneNumber = phoneNumber,
-                    Message = $"Hello {username}, your QimERP account has been created successfully."
-                };
-
-                logger.LogInformation("[Messaging] Queuing registration SMS for {PhoneNumber}...", phoneNumber);
-                await notificationStarter.SendAsync(smsMessage);
-            }
-
-            if (!string.IsNullOrEmpty(email))
-            {
-                logger.LogInformation("[Messaging] Queuing registration email for {Email}...", email);
-                await notificationStarter.SendTemplatedEmailAsync(
-                    email,
-                    "Registration Successful",
-                    "registration-confirmation",
-                    new Dictionary<string, string>
-                    {
-                        { "UserName", username },
-                        { "CurrentYear", DateTime.Now.Year.ToString() }
-                    });
-            }
+                MessageType = "sms",
+                PhoneNumber = phoneNumber,
+                Message = $"Hello {username}, your QimERP account has been created successfully."
+            });
+            logger.LogInformation("Queued registration SMS");
         }
-        catch (Exception ex)
+
+        if (!string.IsNullOrEmpty(email))
         {
-            logger.LogError(ex, "Error sending registration notification for user {Username}", username);
-            throw;
+            await notificationStarter.SendTemplatedEmailAsync(
+                email,
+                "Registration Successful",
+                "registration-confirmation",
+                new Dictionary<string, string>
+                {
+                    { "UserName", username },
+                    { "CurrentYear", DateTime.UtcNow.Year.ToString() }
+                });
+            logger.LogInformation("Queued registration email");
         }
     }
 }

@@ -7,23 +7,14 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// Google Gemini LLM provider implementation using REST API
-/// </summary>
 public class GoogleGeminiProvider : ILLMProvider
 {
     private readonly IAIOptionsProvider _optionsProvider;
     private readonly ILogger<GoogleGeminiProvider> _logger;
     private readonly HttpClient _httpClient;
 
-    /// <summary>
-    /// Provider name
-    /// </summary>
     public string ProviderName => "GoogleGemini";
 
-    /// <summary>
-    /// Initializes a new instance of GoogleGeminiProvider
-    /// </summary>
     public GoogleGeminiProvider(IAIOptionsProvider optionsProvider, ILogger<GoogleGeminiProvider> logger, HttpClient httpClient)
     {
         _optionsProvider = optionsProvider;
@@ -31,7 +22,6 @@ public class GoogleGeminiProvider : ILLMProvider
         _httpClient = httpClient;
     }
 
-    /// <inheritdoc />
     public async Task<bool> InitializeAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).GoogleGemini;
@@ -44,7 +34,6 @@ public class GoogleGeminiProvider : ILLMProvider
         return true;
     }
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var providerOptions = (await _optionsProvider.GetOptionsAsync(cancellationToken)).GoogleGemini;
@@ -115,7 +104,6 @@ public class GoogleGeminiProvider : ILLMProvider
         }
     }
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var providerOptions = (await _optionsProvider.GetOptionsAsync(cancellationToken)).GoogleGemini;
@@ -126,7 +114,6 @@ public class GoogleGeminiProvider : ILLMProvider
 
         var url = $"{providerOptions.BaseUrl}/models/{model}:generateContent?key={providerOptions.ApiKey}";
 
-        // Build contents from messages or prompt
         var contents = new List<object>();
 
         if (request.Messages != null && request.Messages.Count > 0)
@@ -218,14 +205,12 @@ public class GoogleGeminiProvider : ILLMProvider
         }
     }
 
-    /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).GoogleGemini;
         return !string.IsNullOrEmpty(options.ApiKey);
     }
 
-    // Internal classes for Gemini API response
     private class GeminiResponse
     {
         [JsonPropertyName("candidates")]

@@ -1,13 +1,7 @@
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for configuring RankValueObject owned entities in Entity Framework Core.
-/// </summary>
 public static class EntityTypeBuilderRankValueObjectExtensions
 {
-    /// <summary>
-    /// Configures a required RankValueObject property as an owned entity with standard column naming.
-    /// </summary>
     public static EntityTypeBuilder<TEntity> ConfigureRank<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, RankValueObject>> navigationExpression,
@@ -23,12 +17,10 @@ public static class EntityTypeBuilderRankValueObjectExtensions
                 .IsRequired();
 
             rank.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             rank.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) rank.HasIndex(p => p.Id);
@@ -38,9 +30,6 @@ public static class EntityTypeBuilderRankValueObjectExtensions
         return builder;
     }
 
-    /// <summary>
-    /// Configures an optional RankValueObject property as an owned entity with standard column naming.
-    /// </summary>
     public static EntityTypeBuilder<TEntity> ConfigureOptionalRank<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, RankValueObject?>> navigationExpression,
@@ -55,12 +44,10 @@ public static class EntityTypeBuilderRankValueObjectExtensions
                 .IsRequired();
 
             rank.Property(p => p.Code)
-                .HasColumnName($"{columnNamePrefix}Code")
-                .HasMaxLength(50);
+                .HasColumnName($"{columnNamePrefix}Code");
 
             rank.Property(p => p.Name)
                 .HasColumnName($"{columnNamePrefix}Name")
-                .HasMaxLength(200)
                 .IsRequired();
 
             if (includeIndex) rank.HasIndex(p => p.Id);

@@ -1,17 +1,11 @@
 namespace QFace.Sdk.AI.Services;
 
-/// <summary>
-/// Service for calculating forecasts using various algorithms
-/// </summary>
 public class ForecastingService : IForecastingService
 {
     private readonly Dictionary<string, IForecastAlgorithm> _algorithms;
     private readonly ILogger<ForecastingService> _logger;
     private readonly AIOptions _options;
 
-    /// <summary>
-    /// Initializes a new instance of ForecastingService
-    /// </summary>
     public ForecastingService(
         IEnumerable<IForecastAlgorithm> algorithms,
         IOptions<AIOptions> options,
@@ -25,7 +19,6 @@ public class ForecastingService : IForecastingService
             _algorithms.Count, _options.DefaultForecastMethod);
     }
 
-    /// <inheritdoc />
     public async Task<ForecastResult> CalculateForecastAsync(ForecastRequest request, ForecastMethod? method = null, CancellationToken cancellationToken = default)
     {
         var forecastMethod = method ?? request.Method;
@@ -44,7 +37,6 @@ public class ForecastingService : IForecastingService
         return await algorithm.CalculateForecastAsync(request, forecastMethod, cancellationToken);
     }
 
-    /// <inheritdoc />
     public async Task<List<ForecastResult>> CalculateMultipleForecastsAsync(
         List<ForecastRequest> requests, 
         CancellationToken cancellationToken = default)

@@ -178,6 +178,14 @@ public class NotificationWorkflowStarterTests
             string workflowId,
             string taskQueue,
             Expression<Func<TWorkflow, Task>> startExpression,
+            CancellationToken cancellationToken = default) =>
+            StartOrIgnoreAsync(workflowId, taskQueue, startExpression, new WorkflowStartLimits(), cancellationToken);
+
+        public Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
+            string workflowId,
+            string taskQueue,
+            Expression<Func<TWorkflow, Task>> startExpression,
+            WorkflowStartLimits limits,
             CancellationToken cancellationToken = default)
         {
             WorkflowIds.Add(workflowId);

@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Database.Configurations;
 
-/// <summary>
-/// Base configuration for EmployeeBase entities.
-/// Configures common properties shared across all module-specific Employee entities.
-/// </summary>
 public abstract class EmployeeBaseConfiguration<TEmployee> : AuditableEntityConfiguration<TEmployee>
     where TEmployee : EmployeeBase
 {
@@ -11,12 +7,10 @@ public abstract class EmployeeBaseConfiguration<TEmployee> : AuditableEntityConf
     {
         base.Configure(builder);
 
-        // Configure Id as Guid
         builder.Property(e => e.Id)
             .IsRequired()
             .ValueGeneratedNever();
 
-        // Basic Information Properties
         builder.Property(e => e.Code)
             .IsRequired();
 
@@ -45,7 +39,6 @@ public abstract class EmployeeBaseConfiguration<TEmployee> : AuditableEntityConf
         
         builder.HasIndex(e => e.CurrentJobStatusId);
 
-        // Ignore computed properties
         builder.Ignore(e => e.IsActive);
         builder.Ignore(e => e.FullName);
         builder.Ignore(e => e.IsFemale);

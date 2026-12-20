@@ -6,9 +6,6 @@ using QimErp.Shared.Common.Outbox.Transports;
 
 namespace QimErp.Shared.Common.Outbox.Actors;
 
-/// <summary>
-/// Periodically claims a batch of outbox rows and fans them to the consistent-hash router.
-/// </summary>
 internal sealed class OutboxPollerActor : ReceiveActor, IWithTimers
 {
     public ITimerScheduler Timers { get; set; } = null!;

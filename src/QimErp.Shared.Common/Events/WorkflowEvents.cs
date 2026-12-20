@@ -10,7 +10,7 @@ public class WorkflowStatusChangedEvent : IDomainEvent
     public WorkflowStatus NewStatus { get; set; }
     public string? Comments { get; set; }
     public string? ChangedBy { get; set; }
-    public string Module { get; set; } = ""; // HR, Finance, etc.
+    public string Module { get; set; } = "";
     public Dictionary<string, object> EntityData { get; set; } = new();
     public DateTime OccurredOn { get; }
     public string TenantId { get; set; } = string.Empty;

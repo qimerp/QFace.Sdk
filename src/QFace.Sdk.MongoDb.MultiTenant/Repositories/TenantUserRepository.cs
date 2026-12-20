@@ -1,16 +1,7 @@
 namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
 {
-    /// <summary>
-    /// Implementation of tenant user repository
-    /// </summary>
     public class TenantUserRepository : MongoRepository<TenantUser>, ITenantUserRepository
     {
-        /// <summary>
-        /// Creates a new tenant user repository
-        /// </summary>
-        /// <param name="database">MongoDB database</param>
-        /// <param name="collectionName">Collection name</param>
-        /// <param name="logger">Logger</param>
         public TenantUserRepository(
             IMongoDatabase database,
             string collectionName,
@@ -19,9 +10,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
         {
         }
         
-        /// <summary>
-        /// Gets all tenant associations for a user
-        /// </summary>
         public async Task<IEnumerable<TenantUser>> GetTenantsByUserIdAsync(
             string userId, 
             bool includeInactive = false, 
@@ -33,9 +21,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
                 cancellationToken: cancellationToken);
         }
         
-        /// <summary>
-        /// Gets all user associations for a tenant
-        /// </summary>
         public async Task<IEnumerable<TenantUser>> GetUsersByTenantIdAsync(
             string tenantId, 
             bool includeInactive = false, 
@@ -47,9 +32,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
                 cancellationToken: cancellationToken);
         }
         
-        /// <summary>
-        /// Gets a specific tenant-user association
-        /// </summary>
         public async Task<TenantUser?> GetTenantUserAsync(
             string userId, 
             string tenantId, 
@@ -60,9 +42,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
                 cancellationToken: cancellationToken);
         }
         
-        /// <summary>
-        /// Checks if a user has access to a tenant
-        /// </summary>
         public async Task<bool> HasTenantAccessAsync(
             string userId, 
             string tenantId, 
@@ -75,15 +54,10 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
             return count > 0;
         }
         
-        /// <summary>
-        /// Override to create custom indexes
-        /// </summary>
         public override async Task CreateIndexesAsync(CancellationToken cancellationToken = default)
         {
-            // Create standard indexes from base class
             await base.CreateIndexesAsync(cancellationToken);
             
-            // Create unique index on UserId + TenantId
             var indexModel = new CreateIndexModel<TenantUser>(
                 Builders<TenantUser>.IndexKeys
                     .Ascending(tu => tu.UserId)
@@ -93,7 +67,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
             
             await _collection.Indexes.CreateOneAsync(indexModel, cancellationToken: cancellationToken);
             
-            // Create index on UserId
             var userIdIndexModel = new CreateIndexModel<TenantUser>(
                 Builders<TenantUser>.IndexKeys.Ascending(tu => tu.UserId),
                 new CreateIndexOptions { Background = true, Name = "user_id_idx" }
@@ -101,7 +74,6 @@ namespace QFace.Sdk.MongoDb.MultiTenant.Repositories
             
             await _collection.Indexes.CreateOneAsync(userIdIndexModel, cancellationToken: cancellationToken);
             
-            // Create index on TenantId
             var tenantIdIndexModel = new CreateIndexModel<TenantUser>(
                 Builders<TenantUser>.IndexKeys.Ascending(tu => tu.TenantId),
                 new CreateIndexOptions { Background = true, Name = "tenant_id_idx" }

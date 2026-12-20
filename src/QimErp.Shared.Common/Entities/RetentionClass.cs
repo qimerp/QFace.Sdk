@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>DATA-23 retention class. Values must stay aligned with Platform RetentionPolicy catalog.</summary>
+/// <summary>Values must stay aligned with the Platform RetentionPolicy catalog.</summary>
 public enum RetentionClass
 {
     Transient = 0,

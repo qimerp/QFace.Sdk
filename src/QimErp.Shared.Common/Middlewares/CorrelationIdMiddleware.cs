@@ -2,11 +2,6 @@ using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Middlewares;
 
-/// <summary>
-/// Ensures every HTTP request has a correlation id (from <c>X-Correlation-Id</c> header or generated),
-/// stored in <see cref="HttpContext.Items"/> for <see cref="Services.Auth.ICurrentUserService.GetCorrelationId"/>.
-/// Echoes the value on the response header for clients.
-/// </summary>
 public sealed class CorrelationIdMiddleware(RequestDelegate next)
 {
     public const string HttpContextItemKey = "QimErp.CorrelationId";
@@ -16,9 +11,11 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
     {
         string correlationId;
         if (context.Request.Headers.TryGetValue(HeaderName, out var incoming) &&
-            !string.IsNullOrWhiteSpace(incoming.FirstOrDefault()))
+            incoming.Count == 1 &&
+            incoming[0] is { } raw &&
+            IsValidCorrelationId(raw))
         {
-            correlationId = incoming.First()!.Trim();
+            correlationId = raw;
         }
         else
         {
@@ -33,6 +30,20 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
         });
 
         return next(context);
+    }
+
+    private static bool IsValidCorrelationId(string value)
+    {
+        if (value.Length is < 1 or > 64)
+            return false;
+
+        foreach (var c in value)
+        {
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '-'))
+                return false;
+        }
+
+        return true;
     }
 }
 

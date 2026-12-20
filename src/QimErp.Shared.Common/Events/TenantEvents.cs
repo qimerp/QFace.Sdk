@@ -1,10 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Domain event fired when a new tenant is registered
-/// This event is published by Auth module after successful tenant registration
-/// and consumed by HR modules to perform initial setup/seeding
-/// </summary>
 public class TenantRegisteredEvent : DomainEvent
 {
     public string Company { get; set; } = string.Empty;

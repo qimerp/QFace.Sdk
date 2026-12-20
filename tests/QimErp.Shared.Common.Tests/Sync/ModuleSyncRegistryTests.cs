@@ -72,10 +72,22 @@ public class ModuleSyncRegistryTests
         subscription.TaskQueue.Should().Be("qimerp-operations-project-employee-sync");
         ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInInventory")
             .Should().Be("qimerp-operations-project-employee-sync");
-        EmployeeSyncV2Modules.UsesV2(subscription.ActivitySuffix).Should().BeTrue();
 
         ModuleSyncRegistry.FilterByInstalled(SyncType.Employee, [ModuleKeys.CoreHR])
             .Should().NotContain(s => s.ModuleKey == ModuleKeys.Inventory);
+    }
+
+    [Fact]
+    public void ResolveEmployeeBackfillStep_WorkflowRoutesToWorkflowActorSync()
+    {
+        ModuleSyncRegistry.ResolveEmployeeBackfillStep("workflows").Should().Be("EnsureEmployeeInWorkflow");
+
+        var subscription = ModuleSyncRegistry.TryResolveEmployeeBackfillStep("EnsureEmployeeInWorkflow");
+        subscription.Should().NotBeNull();
+        subscription!.ModuleKey.Should().Be(ModuleKeys.Workflow);
+        subscription.TaskQueue.Should().Be("qimerp-platform-workflow-actor-sync");
+        ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInWorkflow")
+            .Should().Be("qimerp-platform-workflow-actor-sync");
     }
 
     [Fact]
@@ -168,16 +180,22 @@ public class ModuleSyncRegistryTests
     }
 
     [Fact]
-    public void FilterByInstalled_PersonErasure_includes_CoreHr_CoreAccounting_Workflow_Leave_Payroll_and_IAM()
+    public void FilterByInstalled_PersonErasure_includes_all_external_employee_mirror_modules_and_CoreHr()
     {
         var runtime = ModuleSyncRegistry.GetRuntimeSubscribers(SyncType.PersonErasure);
+        runtime.Should().HaveCount(11);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreHR);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreAccounting);
         runtime.Should().NotContain(s => s.ModuleKey == ModuleKeys.CashManagement);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Workflow);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Leave);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Payroll);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Learning);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Performance);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Project);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Inventory);
         runtime.Should().Contain(s => s.ActivitySuffix == "IAM" && !s.RequiresModuleSelection);
+        runtime.Should().Contain(s => s.ActivitySuffix == "TenantBilling" && !s.RequiresModuleSelection);
 
         var subscribers = ModuleSyncRegistry.FilterByInstalled(
             SyncType.PersonErasure,
@@ -187,8 +205,12 @@ public class ModuleSyncRegistryTests
                 ModuleKeys.Workflow,
                 ModuleKeys.Leave,
                 ModuleKeys.Payroll,
+                ModuleKeys.Learning,
+                ModuleKeys.Performance,
+                ModuleKeys.Project,
+                ModuleKeys.Inventory,
             ]);
-        subscribers.Should().HaveCount(6);
+        subscribers.Should().HaveCount(11);
         subscribers.Should().Contain(s =>
             s.ModuleKey == ModuleKeys.CoreHR
             && s.TaskQueue == ModuleSyncWorkflowQueues.PersonErasureParent
@@ -210,9 +232,36 @@ public class ModuleSyncRegistryTests
             && s.TaskQueue == "qimerp-payroll-employee-sync"
             && s.ActivitySuffix == "Payroll");
         subscribers.Should().Contain(s =>
+            s.ModuleKey == ModuleKeys.Learning
+            && s.TaskQueue == "qimerp-learning-employee-sync"
+            && s.ActivitySuffix == "Learning");
+        subscribers.Should().Contain(s =>
+            s.ModuleKey == ModuleKeys.Performance
+            && s.TaskQueue == "qimerp-performance-employee-sync"
+            && s.ActivitySuffix == "Performance");
+        subscribers.Should().Contain(s =>
+            s.ModuleKey == ModuleKeys.Project
+            && s.TaskQueue == "qimerp-operations-project-employee-sync"
+            && s.ActivitySuffix == "Project");
+        subscribers.Should().Contain(s =>
+            s.ModuleKey == ModuleKeys.Inventory
+            && s.TaskQueue == "qimerp-operations-project-employee-sync"
+            && s.ActivitySuffix == "Inventory");
+        subscribers.Should().Contain(s =>
             s.ActivitySuffix == "IAM"
             && s.TaskQueue == "qimerp-platform-employee-sync"
             && !s.RequiresModuleSelection);
+        subscribers.Should().Contain(s =>
+            s.ActivitySuffix == "TenantBilling"
+            && s.TaskQueue == "qimerp-platform-tenantbilling-employee-sync"
+            && !s.RequiresModuleSelection);
+
+        var minimal = ModuleSyncRegistry.FilterByInstalled(SyncType.PersonErasure, [ModuleKeys.CoreHR]);
+        minimal.Select(s => s.ActivitySuffix).Should().Contain(["CoreHR", "IAM", "TenantBilling"]);
+        minimal.Should().NotContain(s => s.ModuleKey == ModuleKeys.Learning);
+        minimal.Should().NotContain(s => s.ModuleKey == ModuleKeys.Performance);
+        minimal.Should().NotContain(s => s.ModuleKey == ModuleKeys.Project);
+        minimal.Should().NotContain(s => s.ModuleKey == ModuleKeys.Inventory);
     }
 
     [Fact]

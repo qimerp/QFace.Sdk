@@ -7,12 +7,12 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.ToTable("OutboxMessages");
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.TenantId).IsRequired().HasMaxLength(64);
-        builder.Property(x => x.EventType).IsRequired().HasMaxLength(256);
-        builder.Property(x => x.Transport).IsRequired().HasMaxLength(32);
+        builder.Property(x => x.TenantId).IsRequired();
+        builder.Property(x => x.EventType).IsRequired();
+        builder.Property(x => x.Transport).IsRequired();
         builder.Property(x => x.Payload).IsRequired().HasColumnType("jsonb");
-        builder.Property(x => x.LockedBy).HasMaxLength(128);
-        builder.Property(x => x.LastError).HasMaxLength(2000);
+        builder.Property(x => x.LockedBy);
+        builder.Property(x => x.LastError);
 
 #pragma warning disable CS0618 // IsProcessed is obsolete; ignore so EF does not map it.
         builder.Ignore(x => x.IsProcessed);

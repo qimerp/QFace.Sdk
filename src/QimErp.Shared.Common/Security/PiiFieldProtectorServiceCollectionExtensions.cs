@@ -16,7 +16,6 @@ public sealed class PiiFieldProtectorOptions
 
 public static class PiiFieldProtectorServiceCollectionExtensions
 {
-    // DATA-25: register AES-GCM protector for PII/Sensitive columns at rest.
     public static IServiceCollection AddPiiFieldProtector(
         this IServiceCollection services,
         IConfiguration configuration)

@@ -1,28 +1,19 @@
 namespace QimErp.Shared.Common.Workflow.Definitions;
 
-/// <summary>
-/// Standard four-step new-hire approval chain. Each step is owned by a functional area —
-/// not a platform super-admin. Department names must match tenant organizational units.
-/// </summary>
+/// <summary>Department names must match tenant organizational units.</summary>
 public static class EmployeeCreateApprovalWorkflowDefinition
 {
     public const string WorkflowCode = "employee-create-approval";
 
-    /// <summary>HR / people team. Matches the "Human Resources" unit seeded by tenant onboarding.
-    /// Tenants with bespoke names (e.g. techlabs "People Operations") pass theirs via <see cref="Create(string, string?)"/>.</summary>
     public const string HrDepartmentName = "Human Resources";
 
-    /// <summary>IT / platform team. Matches the "Information Technology" unit seeded by tenant onboarding.</summary>
     public const string ItDepartmentName = "Information Technology";
 
-    /// <summary>Tenant admins can always action a step — without this, a brand-new tenant with no
-    /// HR-department employees can never approve its first hire (chicken-and-egg).</summary>
+    /// <summary>Without a bypass role a new tenant with no HR employees can never approve its first hire.</summary>
     private static readonly List<string> DefaultBypassRoles = ["SUPER_ADMIN"];
 
-    /// <summary>Salon / beauty chain HR back-office (matches <see cref="SalonBeautyDepartmentNames.Hr"/>).</summary>
     public const string SalonHrDepartmentName = SalonBeautyDepartmentNames.Hr;
 
-    /// <summary>Salon systems, POS, and scheduling team (matches <see cref="SalonBeautyDepartmentNames.Operations"/>).</summary>
     public const string SalonItDepartmentName = SalonBeautyDepartmentNames.Operations;
 
     public static class SalonBeautyDepartmentNames
@@ -102,9 +93,6 @@ public static class EmployeeCreateApprovalWorkflowDefinition
         };
     }
 
-    /// <summary>
-    /// Resolves a workflow definition from an optional preset variant or explicit department names.
-    /// </summary>
     public static WorkflowDefinition Resolve(string? variant = null, string? hrDepartment = null, string? itDepartment = null) =>
         variant?.Trim().ToLowerInvariant() switch
         {

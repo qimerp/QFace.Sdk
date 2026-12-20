@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QimErp.Shared.Common.Database;
 using QimErp.Shared.Common.Entities;
 using QimErp.Shared.Common.ExceptionHandlers;
+using QimErp.Shared.Common.Extensions;
 using QimErp.Shared.Common.Interceptors;
 using QimErp.Shared.Common.Services;
 using QimErp.Shared.Common.Services.Auth;
@@ -37,8 +38,11 @@ public sealed class AppSettingsServiceMultiCompanyTests : IDisposable
         }
     }
 
-    private sealed class TestAppSettingsService(TestDbContext context, IMemoryCache cache)
-        : AppSettingsService<TestDbContext>(context, NullLogger<AppSettingsService<TestDbContext>>.Instance, cache)
+    private sealed class TestAppSettingsService(
+        TestDbContext context,
+        IMemoryCache cache,
+        IAppSettingsCacheVersionStore? cacheVersionStore = null)
+        : AppSettingsService<TestDbContext>(context, NullLogger<AppSettingsService<TestDbContext>>.Instance, cache, cacheVersionStore)
     {
         public bool ForceDatabaseUnavailable { get; set; }
 
@@ -57,7 +61,7 @@ public sealed class AppSettingsServiceMultiCompanyTests : IDisposable
         public MemoryCache Cache { get; } = new(new MemoryCacheOptions());
         public TestAppSettingsService Service { get; }
 
-        public Harness()
+        public Harness(IAppSettingsCacheVersionStore? cacheVersionStore = null)
         {
             var services = new ServiceCollection();
             services.AddHttpContextAccessor();
@@ -85,7 +89,7 @@ public sealed class AppSettingsServiceMultiCompanyTests : IDisposable
                     .Options,
                 tenantContext);
 
-            Service = new TestAppSettingsService(Db, Cache);
+            Service = new TestAppSettingsService(Db, Cache, cacheVersionStore);
         }
 
         public void Dispose()
@@ -319,5 +323,44 @@ public sealed class AppSettingsServiceMultiCompanyTests : IDisposable
         harness.Cache.Compact(1.0);
 
         (await harness.Service.ReadCommittedSettingAsync("currency.code", "fallback")).Should().Be("GHS");
+    }
+
+    [Fact(DisplayName = "Shared cache version store invalidates another replica's local cache immediately after a write")]
+    public async Task SharedCacheVersionStore_InvalidatesOtherReplicaImmediately()
+    {
+        var sharedVersionStore = new InMemoryAppSettingsCacheVersionStore();
+        using var harness = new Harness(sharedVersionStore);
+        using var replicaBCache = new MemoryCache(new MemoryCacheOptions());
+        var replicaBService = new TestAppSettingsService(harness.Db, replicaBCache, sharedVersionStore);
+
+        SetScope(CompanyScope.ForCompanies([CompanyA], CompanyA));
+        await harness.Service.SetStringSettingAsync("notifications.mode", "SmartEmail", "Notifications", "desc");
+
+        // Warm replica B's independent IMemoryCache.
+        (await replicaBService.GetStringSettingAsync("notifications.mode")).Should().Be("SmartEmail");
+
+        // Replica A updates the company-scoped setting; shared version increments.
+        await harness.Service.SetStringSettingAsync("notifications.mode", "Instant", "Notifications", "desc");
+
+        // Replica B must see the fresh value immediately without waiting for its 30-minute TTL.
+        (await replicaBService.GetStringSettingAsync("notifications.mode")).Should().Be("Instant");
+    }
+
+    [Fact(DisplayName = "AddAppSettings registers InMemoryAppSettingsCacheVersionStore by default without overriding a custom store")]
+    public void AddAppSettings_RegistersDefaultCacheVersionStore_WithTryAdd()
+    {
+        var defaultServices = new ServiceCollection();
+        defaultServices.AddAppSettings<TestDbContext, TestAppSettingsService>();
+        using var defaultProvider = defaultServices.BuildServiceProvider();
+        defaultProvider.GetRequiredService<IAppSettingsCacheVersionStore>()
+            .Should().BeOfType<InMemoryAppSettingsCacheVersionStore>();
+
+        var customStore = new InMemoryAppSettingsCacheVersionStore();
+        var customServices = new ServiceCollection();
+        customServices.AddSingleton<IAppSettingsCacheVersionStore>(customStore);
+        customServices.AddAppSettings<TestDbContext, TestAppSettingsService>();
+        using var customProvider = customServices.BuildServiceProvider();
+        customProvider.GetRequiredService<IAppSettingsCacheVersionStore>()
+            .Should().BeSameAs(customStore);
     }
 }

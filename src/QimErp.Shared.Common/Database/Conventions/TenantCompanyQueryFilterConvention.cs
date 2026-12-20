@@ -4,11 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace QimErp.Shared.Common.Database.Conventions;
 
-/// <summary>
-/// Applies the tenant + company global query filter at <c>ModelFinalizing</c>, i.e. after every module
-/// has run <c>ApplyConfigurationsFromAssembly</c>, so entity types reachable only through an
-/// <see cref="IEntityTypeConfiguration{TEntity}"/> (no <c>DbSet&lt;&gt;</c>) are filtered too.
-/// </summary>
+/// <summary>Runs at ModelFinalizing so configuration-only entity types (no DbSet) are filtered too.</summary>
 public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext context)
     : IModelFinalizingConvention
 {
@@ -82,12 +78,15 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
             return (LambdaExpression)builder.MakeGenericMethod(entityType.ClrType).Invoke(null, [context])!;
         }
 
+        if (!ReferencesTenant(existing, entityType.ClrType))
+            throw new InvalidOperationException(
+                $"The query filter on {entityType.ClrType.Name} replaces the tenant filter but never compares a TenantId to the current tenant.");
+
         // A filter that already references CompanyId owns its own company scoping — do not AND the generic clause on.
         if (tenantWide || ReferencesCompanyId(existing))
             return existing;
 
-        // The 17 Accounting configurations replace the global filter outright; without this AND,
-        // Bills, Vendors, Journals, Fixed Assets and MoMo keep no company scoping at all.
+        // Accounting configurations replace the global filter outright; without this AND they keep no company scoping.
         var clause = (LambdaExpression)CompanyClauseBuilder
             .MakeGenericMethod(entityType.ClrType)
             .Invoke(null, [context])!;
@@ -95,10 +94,7 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
         return AndAlso(existing, clause);
     }
 
-    /// <summary>
-    /// Only ever narrows: a top-level conjunct <c>IsGlobal || X</c> becomes <c>X</c>, and
-    /// <c>TenantId == CurrentTenantId</c> is ANDed on when no top-level conjunct already says so.
-    /// </summary>
+    /// <summary>Only ever narrows: strips a top-level <c>IsGlobal ||</c> and ANDs on the tenant check when missing.</summary>
     private LambdaExpression RequireCurrentTenant(IConventionEntityType entityType, LambdaExpression filter)
     {
         var parameter = filter.Parameters[0];
@@ -194,6 +190,13 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
         ((IMutableEntityType)entityType).SetQueryFilter(filter);
     }
 
+    private static bool ReferencesTenant(LambdaExpression filter, Type entityClrType)
+    {
+        var detector = new TenantIdDetector(entityClrType);
+        detector.Visit(filter.Body);
+        return detector.Found;
+    }
+
     private static bool ReferencesCompanyId(LambdaExpression filter)
     {
         var detector = new CompanyIdDetector();
@@ -201,11 +204,7 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
         return detector.Found;
     }
 
-    /// <remarks>
-    /// <paramref name="ctx"/> is the DbContext instance. Member access rooted on the context is
-    /// re-evaluated per query as an <c>@__ef_filter__</c> parameter; closing over a service instead
-    /// makes EF funcletize the value into a baked-in SQL constant shared across tenants.
-    /// </remarks>
+    /// <summary>Root member access on <paramref name="ctx"/>; closing over a service bakes the value into SQL shared across tenants.</summary>
     private static LambdaExpression BuildFullFilter<TEntity>(IScopedQueryFilterContext ctx)
         where TEntity : AuditableEntity
     {
@@ -287,6 +286,23 @@ public sealed class TenantCompanyQueryFilterConvention(IScopedQueryFilterContext
             if (node.Member.Name == nameof(AuditableEntity.CompanyId)
                 && node.Member.DeclaringType is not null
                 && typeof(AuditableEntity).IsAssignableFrom(node.Member.DeclaringType))
+            {
+                Found = true;
+            }
+
+            return base.VisitMember(node);
+        }
+    }
+
+    private sealed class TenantIdDetector(Type entityClrType) : ExpressionVisitor
+    {
+        public bool Found { get; private set; }
+
+        protected override Expression VisitMember(MemberExpression node)
+        {
+            if (node.Member.Name.EndsWith("TenantId", StringComparison.Ordinal)
+                && node.Member.DeclaringType is not null
+                && node.Member.DeclaringType.IsAssignableFrom(entityClrType))
             {
                 Found = true;
             }

@@ -143,6 +143,20 @@ The original methods `UploadFileAsync()` and `UploadBase64ImageAsync()` are stil
 
 ## File Access Patterns
 
+### Store keys, not URLs
+Every upload result carries `Key`, the stable object key. Persist the key and build the link when you read the record:
+
+```csharp
+var result = await _fileUploadService.UploadPrivateFileAsync(file, "documents");
+entity.DocumentKey = result.Key;
+
+// Later, at read time
+var url = await _fileUploadService.ResolveUrlAsync(entity.DocumentKey);                 // presigned GET
+var logo = await _fileUploadService.ResolveUrlAsync(entity.LogoKey, isPublic: true);     // CDN URL
+```
+
+`SaveUrl` and `Url` are for immediate display only. Presigned links expire, and CDN hosts change when storage moves.
+
 ### Public Files
 ```csharp
 // Upload as public using dedicated method

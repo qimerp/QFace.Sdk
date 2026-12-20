@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// S3 email template codes under <c>email-templates/</c> used by Temporal <see cref="Temporal.INotificationActivity"/>.
-/// Legacy <see cref="WorkflowApprovalProcessor"/> uses PascalCase names when Temporal is disabled.
-/// </summary>
 public static class WorkflowNotificationTemplates
 {
     public const string ApproverActionRequired = "approval-request";

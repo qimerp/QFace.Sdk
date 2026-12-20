@@ -130,6 +130,7 @@ public sealed class PeopleBuildSyncContractsTests
         var request = new BenefitLoanRepaymentSyncRequest
         {
             Action = "Deducted",
+            CompanyId = "comp-1",
             LoanId = Guid.NewGuid(),
             PayrollRunId = Guid.NewGuid(),
             PeriodStart = new DateOnly(2026, 12, 1),
@@ -140,7 +141,7 @@ public sealed class PeopleBuildSyncContractsTests
 
         RoundTrip(request).Should().BeEquivalentTo(request);
         PropertyNames<BenefitLoanRepaymentSyncRequest>().Should().BeEquivalentTo(
-            "Action", "LoanId", "PayrollRunId", "PeriodStart", "Amount", "CurrencyCode", "SourceLineId",
+            "Action", "CompanyId", "LoanId", "PayrollRunId", "PeriodStart", "Amount", "CurrencyCode", "SourceLineId",
             "IsFinalSettlement", "ShortfallAmount");
     }
 
@@ -352,11 +353,13 @@ public sealed class PeopleBuildSyncContractsTests
             SourceId = Guid.NewGuid(),
             SourceVersion = 4,
             Removed = false,
+            CompanyId = "comp-1",
             EmployeeId = Guid.NewGuid(),
             BenefitPlanId = Guid.NewGuid(),
             EnrollmentStatus = "Suspended",
             EffectiveOn = new DateOnly(2026, 12, 1),
             EndedOn = new DateOnly(2027, 11, 30),
+            PlanStatus = "Active",
             IsMedical = true,
             HasEligibilityRules = true,
             EligibleAfterMonths = 3,
@@ -374,8 +377,8 @@ public sealed class PeopleBuildSyncContractsTests
         RoundTrip(request).Should().BeEquivalentTo(request);
         PropertyNames<MedicalCoverSyncRequest>().Should().NotContain(name => name.Contains("Tenant"));
         PropertyNames<MedicalCoverSyncRequest>().Should().BeEquivalentTo(
-            "Action", "SourceId", "SourceVersion", "Removed", "EmployeeId", "BenefitPlanId", "EnrollmentStatus",
-            "EffectiveOn", "EndedOn", "IsMedical", "HasEligibilityRules", "EligibleAfterMonths", "CoverStart",
+            "Action", "SourceId", "SourceVersion", "Removed", "CompanyId", "EmployeeId", "BenefitPlanId", "EnrollmentStatus",
+            "EffectiveOn", "EndedOn", "PlanStatus", "IsMedical", "HasEligibilityRules", "EligibleAfterMonths", "CoverStart",
             "GeneralWaitingDays", "MaternityWaitingMonths", "PreExistingWaitingMonths", "ChronicWaitingMonths",
             "AccidentsFromDayOne", "HospitalName", "HospitalActive");
     }

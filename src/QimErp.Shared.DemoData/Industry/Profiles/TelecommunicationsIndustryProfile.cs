@@ -30,10 +30,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the curated _telcoStations catalogue verbatim — full
-        // names, addresses, codes, descriptions, phones, emails, station types covering
-        // a tier-1 Ghana telco footprint (HQ, regional offices, switching/data centres,
-        // service centres, customer care centres, dealer outlets, field operations hubs).
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _telcoStations[0];
@@ -122,12 +118,11 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
         {
             [5] = (14_000m, 30_000m),
             [4] = (7_000m,  16_000m),
-            [3] = (3_500m,  14_000m), // top of band accommodates SENIOR_NET_ENG (rank 3 in source).
+            [3] = (3_500m,  14_000m),
             [2] = (2_500m,   7_000m),
             [1] = (2_000m,   4_000m)
         });
 
-    // Job-title bundles by org-unit. {Company} placeholder substituted at row-emit time.
     private static readonly IReadOnlyList<string> ExecJobs        = ["CEO", "COO", "CTO", "CMO", "CCO", "CXO_TELCO", "CFO_TELCO", "CHRO_TELCO", "CIO"];
     private static readonly IReadOnlyList<string> NetworksJobs    = ["VP_NET", "HEAD_RAN", "HEAD_CORE", "HEAD_TX", "HEAD_SVC_OPS", "HEAD_FIELD_OPS", "HEAD_SPECTRUM", "HEAD_CAPACITY", "HEAD_VENDOR", "SOL_ARCH", "SR_NET_ENG", "NET_ENG_RAN", "NET_ENG_CORE", "NET_ENG_TX", "NOC_ENG", "FIELD_ENG", "SITE_ENG", "TOWER_CLIMBER", "OFC_ENG", "IPMPLS_ENG", "OSS_ENG_T", "RAN_TRAINEE"];
     private static readonly IReadOnlyList<string> ItJobs          = ["VP_IT", "HEAD_IT", "HEAD_CYBER", "BSS_ENG_T", "CYBER_ANALYST", "IT_SUPPORT_T", "IT_INTERN"];
@@ -171,11 +166,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
         ["SALES"]    = 0.15
     };
 
-    // Corporate-tier baseline OrgUnits — each carries rich Description / Budget /
-    // CostCenter / Purpose / Phone / Email-local-part suitable for a tier-1 Ghana telco
-    // (NCA-licensed Mobile Network Operator scale: MTN Ghana, Telecel Ghana, AirtelTigo).
-    // The {Company} placeholder gets substituted with the actual tenant's company name at
-    // row-emit time so the same catalogue reads naturally for any telco tenant.
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC", "Executive", null, OrgUnitKind.Executive, ExecJobs,
@@ -283,15 +273,8 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
         ["ADMIN"]    = 0.15
     };
 
-    // ── Job titles ─────────────────────────────────────────────────────────────
-    // ~55 enriched roles for a Ghana tier-1 MNO. Pay grades T-1 (entry) → T-10 (CEO).
-    // Salaries follow the rank → band mapping in the spec (rank 1: 2k–5k … rank 5: 48k–110k).
-    // Rank 5 = C-Suite, Rank 4 = VPs / Heads, Rank 3 = Managers / Senior Engineers,
-    // Rank 2 = Engineers / Officers / Agents, Rank 1 = Trainees / Interns.
-    // {Company} placeholder is substituted with the actual tenant's company name at row-emit.
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
-        // ── Rank 5 — C-Suite (10 roles) ───────────────────────────────────────
         new("CEO", "Chief Executive Officer", 5, 65_000m, 110_000m, "EXEC", null, true, "Master's Degree", 18, "Telco Strategy, P&L Leadership, NCA Relations, Investor Relations, M&A",
             "Group CEO accountable for {Company}'s overall strategy, performance, and stakeholder relations across Ghana", "T-10",
             "Set and execute {Company} strategy; lead executive committee; manage NCA and government relations; drive subscriber growth, ARPU, and EBITDA",
@@ -333,7 +316,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Manage end-to-end {Company} network performance; oversee NOC, RAN, core, transmission, and field operations; drive availability and quality KPIs",
             "Network Availability, Drop Call Rate, Site Uptime, MTTR, Capex Delivery", 30),
 
-        // ── Rank 4 — VPs & Heads (16 roles) ───────────────────────────────────
         new("VP_IT", "Vice President, IT", 4, 30_000m, 50_000m, "IT", "CIO", true, "Master's Degree", 12, "IT Operations, BSS/OSS, Service Management, ITIL, Vendor Management",
             "Senior leader running {Company} IT operations, BSS/OSS engineering, and IT service management", "T-7",
             "Run {Company} IT operations; manage BSS/OSS engineering; ensure billing accuracy and digital channel uptime; oversee IT service management",
@@ -400,7 +382,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Run {Company} Mobile Money operations; grow active wallets and transaction volume; manage agent network; ensure BoG and AML compliance",
             "Active Wallets, MoMo Revenue, Transaction Volume, Agent Liquidity, AML/CFT Compliance", 27),
 
-        // ── Rank 4 — Senior Product / Specialist (10 roles) ───────────────────
         new("SR_PM_POSTPAID", "Senior Product Manager, Postpaid", 4, 26_000m, 42_000m, "COMMERCIAL", "CCO", true, "Bachelor's Degree", 8, "Product Management, Postpaid Tariffs, Customer Lifecycle, Pricing",
             "Owns {Company}'s postpaid product portfolio — tariffs, lifecycle, retention, and high-value segment", "T-6",
             "Manage {Company} postpaid P&L; design tariffs and bundles; drive postpaid retention and ARPU; lead high-value segment programmes",
@@ -458,7 +439,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Run {Company} owned retail; oversee service centre operations; coach store managers; drive retail revenue and NPS",
             "Retail Revenue, Footfall Conversion, Service Centre NPS, Store Compliance Score", 27),
 
-        // ── Rank 3 — Managers / Senior Engineers / Specialists (15 roles) ─────
         new("SR_NET_ENG", "Senior Network Engineer", 3, 11_000m, 22_000m, "NETWORKS", "HEAD_RAN", false, "Bachelor's in EE / CS", 7, "RAN/Core/Transport Engineering, Optimisation, Capacity, Vendor Tools",
             "Senior engineer across {Company}'s RAN, core, and transport — escalation point and design authority", "NE-001",
             "Lead complex {Company} network engineering; mentor junior engineers; own optimisation projects; review designs; troubleshoot tier-3 incidents",
@@ -580,7 +560,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Run a {Company} service centre; coach store agents; ensure VM compliance; manage daily cash and stock; resolve customer escalations",
             "Store Revenue, Store NPS, VM Compliance, Stock Variance", 24),
 
-        // ── Rank 2 — Engineers / Officers / Agents (8 roles) ──────────────────
         new("TOWER_CLIMBER", "Tower Climber", 2, 4_800m, 9_000m, "NETWORKS", "FIELD_ENG", false, "SHS / Trade Certificate", 2, "Tower Climbing, Rigging, HSE, Antenna Tilts, Power Cabling",
             "Certified rigger climbing {Company}'s towers for antenna work, line-of-sight, and microwave alignment", "TC-001",
             "Climb {Company} towers; install and tilt antennas; align microwave dishes; perform tower audits; observe HSE protocols",
@@ -610,7 +589,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Cover assigned route; ensure {Company} stock availability; deploy POS; train trade; collect orders; report market intelligence",
             "Route Coverage, Stock Availability, Order Volume, POS Compliance", 21),
 
-        // ── Rank 1 — Trainees & Interns (3 roles) ─────────────────────────────
         new("RAN_TRAINEE", "Network Engineering Trainee", 1, 2_000m, 4_000m, "NETWORKS", "NET_ENG_RAN", false, "Bachelor's Degree", 0, "Network Fundamentals, Vendor Tools, Drive Tests, Field Work",
             "Entry-level rotational programme rotating through {Company} RAN, core, transmission, and NOC", "T-1",
             "Complete {Company} engineering rotations; shadow senior engineers; deliver assigned projects; achieve learning milestones",
@@ -625,23 +603,13 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "Certification Pass Rate, Nesting Quality, Attendance, Supervisor Feedback", 21)
     ];
 
-    // ── Curated Telco station catalogue ───────────────────────────────────────
-    // ~50 stations covering the typical footprint of a tier-1 Ghana MNO:
-    //   1 HQ (Accra), 2-3 Regional Offices (Kumasi/Takoradi/Tamale),
-    //   4-5 Switching Centres / Data Centres / MTSO,
-    //   ~20 Service Centres (flagship retail/service across major cities),
-    //   ~15 Customer Care Centres / Authorised Dealer Outlets,
-    //   ~5 Field Operations Hubs (tower maintenance crews).
-    // Phones use NCA-allocated 030/024/055 ranges; emails store local-part only — the
-    // factory appends the tenant TLD at row-emit time. {Company} placeholder substituted.
+    // Emails hold only the local part; the row factory appends the tenant domain.
     private static readonly StationSpec[] _telcoStations =
     [
-        // ── HQ ────────────────────────────────────────────────────────────────
         new("HO-001", "Head Office", "Head Office", "Greater Accra", "Accra", "Independence Avenue, Ridge", 80, 1500,
             "{Company} corporate headquarters — executive, commercial, marketing, IT, finance, HR, and regulatory affairs",
             "+233 30 XXX XXXX", "headoffice"),
 
-        // ── Regional Offices (3) ──────────────────────────────────────────────
         new("RO-ASH-001", "Ashanti Regional Office - Kumasi", "Regional Office", "Ashanti", "Kumasi", "Prempeh II Street, Adum", 30, 120,
             "{Company} Ashanti regional office — manages Ashanti & Bono regions networks, sales, and care",
             "+233 30 XXX XXXX", "kumasi.region"),
@@ -652,7 +620,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "{Company} Northern regional office — coordinates Northern, Upper East, Upper West, Savannah & North East",
             "+233 30 XXX XXXX", "tamale.region"),
 
-        // ── Switching Centres / Data Centres / MTSO (5) ────────────────────────
         new("MSC-ACC-001", "Accra Mobile Switching Centre", "Switching Centre", "Greater Accra", "Accra", "Spintex Road, Accra", 20, 80,
             "{Company} primary mobile switching centre — core voice, signalling, HLR/HSS for southern Ghana",
             "+233 30 XXX XXXX", "msc.accra"),
@@ -669,7 +636,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "{Company} mobile telephone switching office — IP backbone, core routing, and carrier interconnect",
             "+233 30 XXX XXXX", "mtso.airport"),
 
-        // ── Service Centres (20) ──────────────────────────────────────────────
         new("SC-IND-001", "Independence Avenue Service Centre", "Service Centre", "Greater Accra", "Accra", "Independence Avenue, Ridge", 8, 25,
             "{Company} flagship service centre adjacent to HQ — high-value and corporate care",
             "+233 30 XXX XXXX", "sc.independence"),
@@ -731,7 +697,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "{Company} Wa service centre — Upper West regional capital",
             "+233 30 XXX XXXX", "sc.wa"),
 
-        // ── Customer Care Centres / Authorised Dealer Outlets (15) ────────────
         new("CCC-DAN-001", "Dansoman Customer Care Centre", "Customer Care Centre", "Greater Accra", "Accra", "Dansoman Last Stop, Dansoman", 3, 8,
             "{Company} Dansoman customer care centre — quick service for the Dansoman community",
             "+233 24 XXX XXXX", "ccc.dansoman"),
@@ -778,7 +743,6 @@ public sealed class TelecommunicationsIndustryProfile : IIndustryProfile
             "{Company} Akim Oda authorised dealer — eastern cocoa belt outlet",
             "+233 55 XXX XXXX", "ado.akimoda"),
 
-        // ── Field Operations Hubs (5) ─────────────────────────────────────────
         new("FOH-ACC-001", "Accra Field Operations Hub", "Field Operations Hub", "Greater Accra", "Accra", "North Industrial Area, Accra", 8, 30,
             "{Company} Accra field operations hub — tower crews, fuel logistics, and field engineering for Greater Accra",
             "+233 30 XXX XXXX", "foh.accra"),

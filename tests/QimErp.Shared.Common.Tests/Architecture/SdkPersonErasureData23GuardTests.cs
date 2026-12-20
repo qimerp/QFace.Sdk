@@ -22,7 +22,17 @@ public class SdkPersonErasureData23GuardTests
         content.Should().Contain(
             "SyncType.PersonErasure, ModuleKeys.Payroll, \"qimerp-payroll-employee-sync\", \"Payroll\"");
         content.Should().Contain(
+            "SyncType.PersonErasure, ModuleKeys.Learning, \"qimerp-learning-employee-sync\", \"Learning\"");
+        content.Should().Contain(
+            "SyncType.PersonErasure, ModuleKeys.Performance, \"qimerp-performance-employee-sync\", \"Performance\"");
+        content.Should().Contain(
+            "SyncType.PersonErasure, ModuleKeys.Project, \"qimerp-operations-project-employee-sync\", \"Project\"");
+        content.Should().Contain(
+            "SyncType.PersonErasure, ModuleKeys.Inventory, \"qimerp-operations-project-employee-sync\", \"Inventory\"");
+        content.Should().Contain(
             "SyncType.PersonErasure, null, \"qimerp-platform-employee-sync\", \"IAM\", RequiresModuleSelection: false");
+        content.Should().Contain(
+            "SyncType.PersonErasure, null, \"qimerp-platform-tenantbilling-employee-sync\", \"TenantBilling\", RequiresModuleSelection: false");
     }
 
     private static string? FindSourceFile(string fileName, string projectFolder)

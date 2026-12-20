@@ -31,10 +31,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the curated 35-station university campus catalogue —
-        // main campus + faculty buildings + halls of residence + library + sports
-        // complex + satellite campuses + distance-learning centres + affiliated
-        // schools. Other tiers fall back to the procedural city-pool builder.
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _educationStations[0];
@@ -138,8 +134,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
     private static readonly IReadOnlyList<string> ExecJobs       = ["PRINCIPAL", "VP"];
     private static readonly IReadOnlyList<string> ProgramsJobs   = ["LECTURER", "TEACHER"];
 
-    // Corporate-tier richer eligibility lists — group academic/admin codes by faculty
-    // and central function so the org hierarchy emits believable rosters per unit.
     private static readonly IReadOnlyList<string> ExecCorpJobs        = ["VC-001", "PVC-001", "PVC-002", "PROVOST-001"];
     private static readonly IReadOnlyList<string> AcadAffairsJobs     = ["PROVOST-001", "CURR-001", "PROG-001", "PROF-001", "ASSOC-001"];
     private static readonly IReadOnlyList<string> FacEngineeringJobs  = ["DEAN-ENG", "HOD-001", "PROF-001", "ASSOC-001", "SLECT-001", "LECT-001", "ALECT-001", "TUTOR-001", "RA-001", "DEMO-001"];
@@ -185,12 +179,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
         ["SUPPORT"]  = 0.15
     };
 
-    // Corporate-tier baseline OrgUnits — each carries rich Description / Budget /
-    // CostCenter / Purpose / Phone / Email-local-part for a Ghana research-intensive
-    // university (think University of Ghana / KNUST / Ashesi). The {Company}
-    // placeholder gets substituted at row-emit time so the same catalogue reads
-    // naturally for any tertiary tenant. Budgets are GHS-scaled for a public
-    // university council with an annual NCTE-approved subvention.
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC", "Office of the Vice Chancellor", null, OrgUnitKind.Executive, ExecCorpJobs,
@@ -319,11 +307,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
         ["ADMIN"]    = 0.15
     };
 
-    // Curated 35-station catalogue for a Ghana research-intensive university:
-    // 1 Main Campus (Legon HQ) + 6 Faculty Buildings + 5 Halls of Residence +
-    // 2 Library complex + 1 Sports Complex + 6 Satellite/Distance Learning
-    // Centres + 14 affiliated basic / SHS schools (multi-tier group). Codes,
-    // names, addresses follow the Ghanaian higher-education vernacular.
     private static readonly IReadOnlyList<StationSpec> _educationStations =
     [
         new("HQ-001", "Main Campus", "Campus", "Greater Accra", "Accra", "University Avenue, Legon, Accra",
@@ -331,7 +314,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Description: "Flagship campus of {Company} housing the Vice Chancellor's office, central administration and senior academic block",
             Phone: "+233 30 222 3000", Email: "info"),
 
-        // ── Faculty Buildings (6) ────────────────────────────────────────────
         new("FB-ENG", "Faculty of Engineering Building", "Faculty Building", "Greater Accra", "Accra", "Engineering Block, Legon, Accra",
             CapacityMin: 80, CapacityMax: 350,
             Description: "Houses civil, electrical, mechanical and computer engineering departments of {Company}",
@@ -357,7 +339,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Description: "Lecture rooms, moot court and law library for the {Company} School of Law",
             Phone: "+233 30 222 3170", Email: "law"),
 
-        // ── Halls of Residence (5) ───────────────────────────────────────────
         new("HALL-001", "Achimota Hall", "Hostel", "Greater Accra", "Accra", "Achimota Hall Road, Legon, Accra",
             CapacityMin: 30, CapacityMax: 600,
             Description: "Traditional male hall of residence at {Company} known for academic and athletic excellence",
@@ -379,7 +360,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Description: "Off-campus hostel affiliated with {Company} for first-year students",
             Phone: "+233 30 222 3314", Email: "penthall"),
 
-        // ── Library complex (2) ──────────────────────────────────────────────
         new("LIB-MAIN", "Balme Library", "Library", "Greater Accra", "Accra", "Balme Library Road, Legon, Accra",
             CapacityMin: 50, CapacityMax: 1_200,
             Description: "Main university library at {Company} housing 400,000+ volumes and digital research resources",
@@ -389,13 +369,11 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Description: "Specialised library for {Company} health sciences students and clinical staff",
             Phone: "+233 30 222 3811", Email: "medlibrary"),
 
-        // ── Sports & Recreation (1) ──────────────────────────────────────────
         new("SPORTS-001", "University Sports Complex", "Sports Complex", "Greater Accra", "Accra", "Sports Stadium Road, Legon, Accra",
             CapacityMin: 15, CapacityMax: 200,
             Description: "Athletics stadium, gymnasium, swimming pool and ball courts for {Company} students and staff",
             Phone: "+233 30 222 3850", Email: "sports"),
 
-        // ── Satellite Campuses (3) + Distance Learning Centres (3) ───────────
         new("SAT-KSI", "Kumasi Satellite Campus", "Satellite Campus", "Ashanti", "Kumasi", "KNUST Adum Road, Kumasi",
             CapacityMin: 30, CapacityMax: 250,
             Description: "{Company} satellite campus delivering undergraduate and graduate programmes in Kumasi",
@@ -421,7 +399,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Description: "Distance-learning centre of {Company} serving the Volta and Oti regions",
             Phone: "+233 36 202 0200", Email: "ho"),
 
-        // ── Affiliated Schools (basic / SHS) — 14 ────────────────────────────
         new("SCH-001", "University Basic School", "School", "Greater Accra", "Accra", "Legon Crescent, Accra",
             CapacityMin: 15, CapacityMax: 70,
             Description: "Affiliated KG/JHS basic school on the {Company} main campus serving staff and community children",
@@ -480,20 +457,8 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             Phone: "+233 38 220 0100", Email: "bolgashs")
     ];
 
-    // ── Job titles ───────────────────────────────────────────────────────────
-    // Two parallel ladders:
-    //  Academic (PayGrade AC-1..AC-9, Tutor → Vice Chancellor),
-    //  Admin    (PayGrade AD-1..AD-7, Cleaner → Director).
-    // Salaries align with the rank-band guidance:
-    //  rank 1: 1,500–3,800 / rank 2: 3,500–9,000 / rank 3: 8,500–22,000 /
-    //  rank 4: 20,000–42,000 / rank 5: 38,000–80,000.
-    // AnnualLeave: rank 5/4 → 30, rank 3 → 27 (academic) / 21 (admin),
-    // ranks 2/1 → 21. Codes use PROF-001, LECT-001, REG-001, ADM-001 etc.
-    // The legacy short codes (PRINCIPAL, VP, ACAD_DIR, …) are retained so the
-    // existing tier eligibility lists keep resolving.
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
-        // ═════════════════ Academic ladder (AC-1 … AC-9) ═════════════════════
 
         new("VC-001", "Vice Chancellor", 5, 60_000m, 80_000m, "EXEC", null, true,
             "PhD / Professorial Rank", 20,
@@ -688,7 +653,6 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             "Enrolment, Graduation rate, Employer satisfaction, Programme NPS",
             27),
 
-        // ═════════════════ Admin ladder (AD-1 … AD-7) ════════════════════════
 
         new("REG-001", "Registrar", 5, 38_000m, 55_000m, "REGISTRY", "VC-001", true,
             "Master's Degree", 15,
@@ -995,7 +959,7 @@ public sealed class EducationIndustryProfile : IIndustryProfile
             "Media coverage, Event delivery, Social engagement",
             21),
 
-        // ─── Legacy short codes preserved so SME / NonProfit eligibility lists keep resolving ───
+        // SME / NonProfit eligibility lists reference these short codes.
         new("PRINCIPAL",       "Principal/Head",          5, 38_000m, 55_000m, "EXEC",             null,        true,  "Master's Degree",   8,
             "Educational Leadership, Administration",
             "Head of a basic-education or SHS unit affiliated with {Company}",

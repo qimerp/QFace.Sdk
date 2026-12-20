@@ -30,12 +30,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the curated Big-Four-style 30-station catalogue verbatim:
-        // Head Office on Independence Avenue / Ridge in Accra, regional offices in
-        // Kumasi / Takoradi / Tamale, client service centres at major commercial hubs,
-        // embedded project sites at large client engagements (oil & gas, telcos, banks),
-        // and dedicated training / innovation hubs. Other tiers fall back to the
-        // procedural city-pool builder so smaller firms land with a reasonable shape.
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _serviceStations[0];
@@ -111,7 +105,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             [1] = (1_500m,   3_500m)
         });
 
-    // Service-line job buckets — drives EligibleJobTitleCodes on each org unit.
     private static readonly IReadOnlyList<string> ExecJobs        = ["CSP-001", "MP-001", "COO-001", "CFO-001", "CHRO-001"];
     private static readonly IReadOnlyList<string> AuditJobs       = ["AP-001", "AD-001", "AM-001", "AS-001", "AJ-001", "P-001"];
     private static readonly IReadOnlyList<string> TaxJobs         = ["TP-001", "TD-001", "TM-001", "TS-001", "TPS-001", "VAT-001"];
@@ -155,12 +148,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
         ["IT"]       = 0.05
     };
 
-    // Corporate-tier baseline OrgUnits — each carries rich Description / Budget /
-    // CostCenter / Purpose / Phone / Email-local-part modelled on KPMG/PwC/Deloitte/EY
-    // Ghana office shapes. The {Company} placeholder gets substituted with the actual
-    // tenant's company name at row-emit time so the same catalogue reads naturally for
-    // any consulting or professional-services tenant. Phone numbers and budget ranges
-    // are representative for a top-tier Big-4-class advisory firm in Ghana.
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC",      "Office of the Country Senior Partner", null, OrgUnitKind.Executive, ExecJobs,
@@ -255,21 +242,8 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
         ["ADMIN"]       = 0.05
     };
 
-    // Cal-Bank-grade enriched job-title catalogue for a Ghana professional-services /
-    // consulting firm at KPMG / PwC / Deloitte / EY scale.
-    //
-    // Salary bands (GHS / month):
-    //   rank 1 (Junior / Trainee / Intern):       2,500 -   6,000
-    //   rank 2 (Associate / Specialist / Officer): 5,500 -  13,000
-    //   rank 3 (Senior / Manager-grade):          12,000 -  28,000
-    //   rank 4 (Senior Mgr / Director):           26,000 -  60,000
-    //   rank 5 (Partner / MP / Country Senior):   55,000 - 150,000
-    //
-    // Pay grade ladder S-1 (Analyst) → S-9 (Country Senior Partner).
-    // Annual leave: 30 (rank 5) / 27 (rank 4) / 24 (rank 3) / 21 (rank 2) / 21 (rank 1).
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
-        // ── Executive / Partnership ───────────────────────────────────────────────
         new("CSP-001", "Country Senior Partner", 5, 90_000m, 150_000m, "EXEC", null, true,
             "Master's Degree", 20,
             "Firm Strategy, Partnership Leadership, Stakeholder Management, Global Network",
@@ -311,7 +285,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Voluntary attrition, time-to-hire, eNPS, learning hours, leadership bench strength",
             AnnualLeaveEntitlementDays: 30),
 
-        // ── Audit & Assurance ─────────────────────────────────────────────────────
         new("AP-001", "Audit Partner", 5, 70_000m, 130_000m, "AUDIT", "CSP-001", true,
             "Chartered Accountant (ICAG / ACCA)", 15,
             "Audit Quality, ISA, IFRS, Banking & Insurance Audit, Public Sector",
@@ -361,7 +334,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Workpaper quality, hours-to-budget, attendance, ACCA exam progress",
             AnnualLeaveEntitlementDays: 21),
 
-        // ── Tax ───────────────────────────────────────────────────────────────────
         new("TP-001", "Tax Partner", 5, 65_000m, 125_000m, "TAX", "CSP-001", true,
             "Chartered Tax Practitioner (CITG) / ICAG", 14,
             "Corporate Tax, Tax Controversy, Transfer Pricing, GRA Strategy",
@@ -411,7 +383,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "VAT recovery rate, client penalty avoidance, training delivered",
             AnnualLeaveEntitlementDays: 24),
 
-        // ── Advisory / Consulting ─────────────────────────────────────────────────
         new("AVP-001", "Advisory Partner", 5, 68_000m, 130_000m, "ADVISORY", "CSP-001", true,
             "Master's Degree (MBA preferred)", 14,
             "Strategy, Operations, Digital, Client Relationship Leadership",
@@ -477,7 +448,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Deliverable quality, turnaround, hours-to-budget",
             AnnualLeaveEntitlementDays: 21),
 
-        // ── Risk Advisory / Internal Audit / Forensics ────────────────────────────
         new("RAM-001", "Risk Advisory Manager", 4, 27_000m, 42_000m, "RISK", "P-001", true,
             "ICAG / ACCA / CIA", 6,
             "Internal Audit, ERM, SOX, Controls Testing",
@@ -511,7 +481,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Independence breach rate, KYC turnaround, training completion",
             AnnualLeaveEntitlementDays: 24),
 
-        // ── People / Change / Training (advisory side) ────────────────────────────
         new("HRC-001", "HR Consultant", 3, 13_000m, 21_000m, "ADVISORY", "AVP-001", false,
             "Master's Degree (HR / Organisational Behaviour)", 4,
             "HR Strategy, Reward Design, Talent, Org Design",
@@ -537,7 +506,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Training NPS, CPD compliance, learning-hours-per-FTE",
             AnnualLeaveEntitlementDays: 21),
 
-        // ── Generic consulting career-track overflow ──────────────────────────────
         new("SM-001", "Senior Manager", 4, 28_000m, 45_000m, "ADVISORY", "AVP-001", true,
             "Master's Degree", 8,
             "Engagement Leadership, Practice Building, Client Management",
@@ -579,7 +547,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "Deliverable quality, learning velocity, hours-to-budget, exam progress",
             AnnualLeaveEntitlementDays: 21),
 
-        // ── Markets / Business Development ────────────────────────────────────────
         new("BDM-001", "Marketing & BD Manager", 3, 14_000m, 23_000m, "BD", "MP-001", true,
             "Bachelor's Degree (Marketing / Business)", 5,
             "Marketing, Brand, BD, Pursuits, Events",
@@ -605,7 +572,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             KeyPerformanceIndicators: "On-time submission, win rate, editorial quality",
             AnnualLeaveEntitlementDays: 21),
 
-        // ── Support — Office / Reception / IT / Finance / People Ops / Knowledge ─
         new("OA-001", "Office Administrator", 2, 6_000m, 10_500m, "OPS", "COO-001", false,
             "Diploma", 2,
             "Office Administration, Vendor Management, Travel, Documents",
@@ -672,23 +638,15 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
             AnnualLeaveEntitlementDays: 24)
     ];
 
-    // Curated 30-station catalogue for a Big-4-class professional-services firm in
-    // Ghana. HQ on Independence Avenue / Ridge in Accra, regional offices in the
-    // major regional capitals, client service centres in commercial hubs, embedded
-    // project sites at major client engagements (oil & gas, telcos, banks), plus
-    // training and innovation hubs. Email values store ONLY the local part (before @)
-    // so the row factory appends the actual company TLD at runtime.
+    // Emails hold only the local part; the row factory appends the tenant domain.
     private static readonly StationSpec[] _serviceStations =
     [
-        // 1 HQ
         new("HO-001", "Head Office - Accra (Ridge)", "Head Office", "Greater Accra", "Accra", "12 Independence Avenue, Ridge", 100, 700, "{Company}'s Ghana headquarters housing the Country Senior Partner, partnership, and all national service-line leadership", "+233 30 XXX XXXX", "headoffice"),
 
-        // 3 Regional Offices
         new("RO-ASH-001", "Ashanti Regional Office - Kumasi", "Regional Office", "Ashanti", "Kumasi", "Prempeh II Street, Adum", 30, 90, "{Company} regional office serving Ashanti-Region clients across audit, tax, and advisory", "+233 32 XXX XXXX", "kumasi.office"),
         new("RO-WES-001", "Western Regional Office - Takoradi", "Regional Office", "Western", "Takoradi", "Harbour Road, Market Circle", 25, 80, "{Company} regional office anchoring the oil & gas client portfolio in the Western Region", "+233 31 XXX XXXX", "takoradi.office"),
         new("RO-NOR-001", "Northern Regional Office - Tamale", "Regional Office", "Northern", "Tamale", "Salaga Road, Central Tamale", 20, 60, "{Company} regional office supporting public-sector, donor-funded, and agribusiness engagements in the north", "+233 37 XXX XXXX", "tamale.office"),
 
-        // 6 Client Service Centres
         new("CSC-APC-001", "Airport City Client Service Centre", "Client Service Centre", "Greater Accra", "Accra", "2 Airport City, Accra", 30, 90, "{Company} client service centre at Airport City supporting telco, oil & gas, and corporate-HQ clients", "+233 30 XXX XXXX", "airportcity"),
         new("CSC-CAN-001", "Cantonments Client Service Centre", "Client Service Centre", "Greater Accra", "Accra", "Switchback Road, Cantonments", 25, 80, "{Company} client service centre serving diplomatic, donor, and embassy-linked clients in Cantonments", "+233 30 XXX XXXX", "cantonments"),
         new("CSC-EL-001",  "East Legon Client Service Centre", "Client Service Centre", "Greater Accra", "Accra", "Boundary Road, East Legon", 20, 70, "{Company} client service centre serving the East Legon corporate and HNW client community", "+233 30 XXX XXXX", "eastlegon"),
@@ -697,7 +655,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
         new("CSC-SUN-001", "Sunyani Client Service Centre", "Client Service Centre", "Bono", "Sunyani", "Fiapre Road, Sunyani", 15, 45, "{Company} client service centre supporting agribusiness, cocoa, and public-sector clients in the Bono Region", "+233 35 XXX XXXX", "sunyani"),
         new("CSC-HO-001",  "Ho Client Service Centre", "Client Service Centre", "Volta", "Ho", "Ho-Aflao Road, Ho Central", 12, 40, "{Company} client service centre supporting public-sector and donor-funded engagements in the Volta Region", "+233 36 XXX XXXX", "ho"),
 
-        // 13 Project Sites (embedded teams at large client engagements)
         new("PS-OIL-001", "Tullow Oil Embedded Project Site", "Project Site", "Western", "Takoradi", "Tullow Oil Compound, Takoradi", 8, 30, "{Company} embedded engagement team running internal-audit and tax compliance work at a major upstream oil operator", "+233 31 XXX XXXX", "tullow.site"),
         new("PS-OIL-002", "Jubilee FPSO Project Site", "Project Site", "Western", "Takoradi", "Jubilee Operations Base, Takoradi Port", 6, 20, "{Company} project site supporting reservoir-economics and joint-venture audit work for an offshore Jubilee partner", "+233 31 XXX XXXX", "jubilee.site"),
         new("PS-OIL-003", "GNPC Project Site", "Project Site", "Greater Accra", "Accra", "GNPC Tower, Airport City", 8, 25, "{Company} embedded team delivering corporate-governance and PSA-advisory work at the national petroleum corporation", "+233 30 XXX XXXX", "gnpc.site"),
@@ -712,7 +669,6 @@ public sealed class ServiceIndustryProfile : IIndustryProfile
         new("PS-MAN-001", "Manufacturing Group Project Site - Tema", "Project Site", "Greater Accra", "Tema", "Heavy Industrial Area, Tema", 6, 22, "{Company} embedded team running ERP-implementation and finance-transformation work at a tier-1 Tema-based manufacturer", "+233 30 XXX XXXX", "tema.manuf.site"),
         new("PS-AGR-001", "Cocoa Board Project Site - Tema", "Project Site", "Greater Accra", "Tema", "Cocoa House, Tema", 5, 18, "{Company} embedded team supporting Cocobod's commercial-operations and donor-financed advisory engagements", "+233 30 XXX XXXX", "cocobod.site"),
 
-        // 6 Training / Innovation hubs
         new("TC-001", "Learning & Development Centre - Accra", "Training Centre", "Greater Accra", "Accra", "Spintex Road, Accra", 10, 50, "{Company}'s national learning centre — runs onboarding, ACCA / ICAG study sessions, methodology training, and partner-led workshops", "+233 30 XXX XXXX", "learning"),
         new("TC-002", "Audit & Assurance Training Centre", "Training Centre", "Greater Accra", "Accra", "Liberation Road, Ridge", 8, 30, "{Company}'s dedicated audit & assurance training centre running engagement-tech and methodology courses for the audit practice", "+233 30 XXX XXXX", "audittraining"),
         new("IH-001", "Digital Innovation Hub - Accra", "Innovation Hub", "Greater Accra", "Accra", "Accra Digital Centre, Accra", 8, 35, "{Company}'s digital innovation hub — co-locates the technology-consulting practice with start-ups and engineers from the Accra Digital Centre", "+233 30 XXX XXXX", "innovation"),

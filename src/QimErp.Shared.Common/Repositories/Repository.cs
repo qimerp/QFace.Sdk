@@ -1,12 +1,5 @@
 namespace QimErp.Shared.Common.Repositories;
 
-/// <summary>
-/// Generic repository implementation for common CRUD operations.
-/// Provides base functionality that can be extended by entity-specific repositories.
-/// </summary>
-/// <typeparam name="TEntity">The entity type</typeparam>
-/// <typeparam name="TKey">The key type (Guid, string, int, etc.)</typeparam>
-/// <typeparam name="TDbContext">The DbContext type</typeparam>
 public abstract class Repository<TEntity, TKey, TDbContext> : IRepository<TEntity, TKey>
     where TEntity : class
     where TDbContext : DbContext
@@ -20,15 +13,8 @@ public abstract class Repository<TEntity, TKey, TDbContext> : IRepository<TEntit
         Logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    /// <summary>
-    /// Gets the DbSet for the entity. Must be implemented by derived classes.
-    /// </summary>
     protected abstract DbSet<TEntity> DbSet { get; }
 
-    /// <summary>
-    /// Gets an expression to access the entity's primary key property.
-    /// Must be implemented by derived classes.
-    /// </summary>
     protected abstract Expression<Func<TEntity, TKey>> KeySelector { get; }
 
     public virtual async Task<TEntity?> GetByIdAsync(TKey id, bool isTracking = true, CancellationToken cancellationToken = default)

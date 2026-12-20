@@ -9,7 +9,6 @@ public class EntityWorkflowStepConfiguration : AuditableEntityConfiguration<Enti
         base.Configure(builder);
         builder.ToTable("EntityWorkflowSteps");
 
-        // Configure string properties
         builder.Property(e => e.WorkflowCode)
             .IsRequired();
 
@@ -27,12 +26,10 @@ public class EntityWorkflowStepConfiguration : AuditableEntityConfiguration<Enti
             .IsRequired()
             .HasDefaultValue(1);
 
-        // Configure WorkflowDefinition as JSON column
         builder.OwnsOne(e => e.WorkflowDefinition, wd =>
         {
             wd.ToJson("WorkflowDefinition");
 
-            // Configure the Steps collection
             wd.OwnsMany(w => w.Steps, step =>
             {
                 step.OwnsMany(s => s.RequiredApprovers, approver =>
@@ -51,25 +48,22 @@ public class EntityWorkflowStepConfiguration : AuditableEntityConfiguration<Enti
                 });
             });
 
-            // Notifications — must be OwnsOne so EF Core treats it as a JSON-owned type,
-            // not a separate entity requiring a primary key.
+            // Must be OwnsOne so EF treats it as a JSON-owned type, not an entity needing a key.
             wd.OwnsOne(w => w.Notifications, notif =>
             {
                 notif.Property(n => n.SendEmailNotifications);
                 notif.Property(n => n.SendSmsNotifications);
             });
 
-            // Configure Escalation
             wd.OwnsOne(w => w.Escalation, esc =>
             {
             });
 
-            // Timeout — must be OwnsOne for the same reason as Notifications.
+            // Must be OwnsOne, same as Notifications.
             wd.OwnsOne(w => w.Timeout, timeout =>
             {
             });
 
-            // Configure AutoApproval
             wd.OwnsOne(w => w.AutoApproval, auto =>
             {
                 auto.OwnsMany(a => a.Conditions, condition =>
@@ -78,7 +72,6 @@ public class EntityWorkflowStepConfiguration : AuditableEntityConfiguration<Enti
             });
         });
 
-        // Configure indexes
         builder.HasIndex(e => e.WorkflowCode);
         builder.HasIndex(e => e.EntityType);
         builder.HasIndex(e => e.Category);

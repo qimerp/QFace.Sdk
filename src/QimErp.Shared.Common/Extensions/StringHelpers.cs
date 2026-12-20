@@ -5,12 +5,7 @@ public static class StringHelpers
 {
     private static readonly PhoneNumberUtil PhoneNumberUtil = PhoneNumberUtil.GetInstance();
    
-    /// <summary>
-    /// Formats a phone number to the standard E.164 format (e.g., 233543459509).
-    /// </summary>
-    /// <param name="phone">The phone number to format.</param>
-    /// <param name="region">The region code, default is "GH" (Ghana).</param>
-    /// <returns>The formatted phone number in E.164 format, or null if invalid.</returns>
+    /// <summary>Returns E.164 digits without "+" (e.g. 233543459509), or null if invalid; region defaults to GH.</summary>
     public static string ToStandardPhoneNumber(this string? phone, string region = "GH")
     {
         if (phone.IsEmpty()) return string.Empty;
@@ -20,13 +15,11 @@ public static class StringHelpers
             var parsedPhone = PhoneNumberUtil.Parse(phone, region);
             if (PhoneNumberUtil.IsValidNumber(parsedPhone))
             {
-                // Format to international E.164 without the "+" sign
                 return PhoneNumberUtil.Format(parsedPhone, PhoneNumberFormat.E164).TrimStart('+');
             }
         }
         catch (NumberParseException)
         {
-            // Handle invalid number parsing
         }
     
         return string.Empty;

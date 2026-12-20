@@ -5,10 +5,6 @@ using QimErp.Shared.Common.Options;
 
 namespace QimErp.Shared.Common.Services.Auth;
 
-/// <summary>
-/// Consumer-specific implementation of ICurrentUserService that uses AsyncLocal for context storage
-/// Used in conjunction with ConsumerAuditExtensions.WithAuditContextAsync
-/// </summary>
 public class ConsumerUserContextService : ICurrentUserService, ITenantContextSetter
 {
     private static readonly AsyncLocal<ConsumerContext?> Context = new();
@@ -19,7 +15,6 @@ public class ConsumerUserContextService : ICurrentUserService, ITenantContextSet
         _systemOptions = systemOptions.Value;
     }
 
-    // Explicit interface implementation to satisfy ICurrentUserService.SetContext(4-param).
     void ICurrentUserService.SetContext(string tenantId, string userEmail, string? userName, string? userId)
         => SetContext(tenantId, userEmail, userName, userId);
 
@@ -134,7 +129,6 @@ public class ConsumerUserContextService : ICurrentUserService, ITenantContextSet
 
     public IReadOnlyList<string> GetPermissions() => [];
 
-    // ── ITenantContextSetter ──────────────────────────────────────────────────
     void ITenantContextSetter.SetTenantContext(string tenantId, string userEmail, string? userName, string? userId)
         => SetContext(tenantId, userEmail, userName, userId);
 

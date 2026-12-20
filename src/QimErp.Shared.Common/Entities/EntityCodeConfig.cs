@@ -1,21 +1,12 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Per-tenant, per-entity configuration for human-readable code generation.
-/// Lives in QFace.Sdk so every module inherits it via ApplicationDbContext.
-///
-/// Generated code shape: {Prefix}{Separator}{Year?}{Separator?}{SEQ:PaddingWidth}
-/// Example: Prefix="OT", Separator="-", IncludeYear=true, PaddingWidth=4
-///          → OT-2026-0001
-/// </summary>
+/// <summary>Per-tenant, per-entity code format: {Prefix}{Separator}{Year?}{Separator?}{SEQ:PaddingWidth}, e.g. OT-2026-0001.</summary>
 public sealed class EntityCodeConfig : GuidAuditableEntity
 {
-    // ── Identity ────────────────────────────────────────────────────────────
 
     /// <summary>Logical entity name used as the lookup key. E.g. "Employee", "OvertimeRecord".</summary>
     public string EntityType { get; private set; } = string.Empty;
 
-    // ── Format ──────────────────────────────────────────────────────────────
 
     /// <summary>Code prefix. E.g. "OT", "EMP", "LN". Empty string is valid.</summary>
     public string Prefix { get; private set; } = string.Empty;
@@ -23,40 +14,26 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
     /// <summary>Separator between segments. E.g. "-", "/", "". Defaults to "-".</summary>
     public string Separator { get; private set; } = "-";
 
-    /// <summary>When true, the 4-digit year is inserted between prefix and sequence.</summary>
     public bool IncludeYear { get; private set; } = true;
 
     /// <summary>Minimum digits in the sequence number, zero-padded. Defaults to 4.</summary>
     public int PaddingWidth { get; private set; } = 4;
 
-    // ── Sequence state ──────────────────────────────────────────────────────
 
-    /// <summary>
-    /// The last sequence value that was issued.
-    /// Incremented atomically via a single UPDATE … RETURNING statement.
-    /// </summary>
     public long LastSequence { get; private set; } = 0;
 
-    /// <summary>
-    /// Stores the highest numeric value seen in manually-entered codes.
-    /// Used during the manual → auto transition to continue from the right number.
-    /// </summary>
+    /// <summary>Highest numeric value seen in manually-entered codes; the manual-to-auto switch continues from it.</summary>
     public long ManualHighWaterMark { get; private set; } = 0;
 
-    // ── Mode ────────────────────────────────────────────────────────────────
 
     public CodeGenerationMode Mode { get; private set; } = CodeGenerationMode.Auto;
 
-    /// <summary>When/if the sequence resets to 1.</summary>
     public CodeResetPeriod ResetPeriod { get; private set; } = CodeResetPeriod.Never;
 
-    /// <summary>The year (and month when applicable) the sequence was last reset.</summary>
     public string? LastResetPeriodKey { get; private set; }
 
-    // ── EF constructor ──────────────────────────────────────────────────────
     private EntityCodeConfig() { }
 
-    // ── Factory ─────────────────────────────────────────────────────────────
 
     public static EntityCodeConfig Create(
         string tenantId,
@@ -91,7 +68,6 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
         return config;
     }
 
-    // ── Mutation ─────────────────────────────────────────────────────────────
 
     public void UpdateFormat(string prefix, string separator, bool includeYear, int paddingWidth)
     {
@@ -107,20 +83,15 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
 
     public void SetResetPeriod(CodeResetPeriod period) => ResetPeriod = period;
 
-    /// <summary>Called during manual→auto reconciliation to set the starting point.</summary>
     public void SetManualHighWaterMark(long value)
     {
         if (value > ManualHighWaterMark)
             ManualHighWaterMark = value;
-        // LastSequence starts at the high water mark so next auto code is +1
         if (value > LastSequence)
             LastSequence = value;
     }
 
-    /// <summary>
-    /// Copies sequence state from another config for the same entity type.
-    /// A company's first config must continue the tenant-wide sequence, never re-issue codes already handed out.
-    /// </summary>
+    /// <summary>A company's first config must continue the tenant-wide sequence, never re-issue codes already handed out.</summary>
     public void SeedSequenceFrom(EntityCodeConfig source)
     {
         LastSequence = source.LastSequence;
@@ -128,30 +99,21 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
         LastResetPeriodKey = source.LastResetPeriodKey;
     }
 
-    /// <summary>Records that the sequence was reset in this period.</summary>
     public void MarkSequenceReset(string periodKey)
     {
         LastSequence = 0;
         LastResetPeriodKey = periodKey;
     }
 
-    /// <summary>
-    /// Non-atomic increment for non-relational providers (see EntityCodeService.IncrementSequenceAsync).
-    /// Callers on a relational provider must use the raw-SQL UPDATE ... RETURNING path instead — this
-    /// has no concurrency protection.
-    /// </summary>
+    /// <summary>No concurrency protection: relational providers must use the UPDATE ... RETURNING path instead.</summary>
     public long IncrementSequenceBy(int count)
     {
         LastSequence += count;
         return LastSequence;
     }
 
-    // ── Code formatting ──────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Formats a raw sequence value into the final human-readable code.
-    /// Does NOT advance the sequence — call this after reserving the value.
-    /// </summary>
+    /// <summary>Does not advance the sequence; call after reserving the value.</summary>
     public string FormatCode(long sequenceValue, DateTimeOffset? at = null)
     {
         var seq = sequenceValue.ToString().PadLeft(PaddingWidth, '0');
@@ -169,10 +131,7 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
         return seq;
     }
 
-    /// <summary>
-    /// Returns the current period key for reset detection.
-    /// E.g. "2026" for yearly, "2026-05" for monthly.
-    /// </summary>
+    /// <summary>Period key for reset detection: "2026" for yearly, "2026-05" for monthly.</summary>
     public string CurrentPeriodKey(DateTimeOffset? at = null)
     {
         var date = at ?? DateTimeOffset.UtcNow;
@@ -185,22 +144,16 @@ public sealed class EntityCodeConfig : GuidAuditableEntity
     }
 }
 
-// ── Enums ────────────────────────────────────────────────────────────────────
 
 public enum CodeGenerationMode
 {
-    /// <summary>System generates codes automatically on record create.</summary>
     Auto,
-    /// <summary>User enters the code manually; system validates uniqueness.</summary>
     Manual,
 }
 
 public enum CodeResetPeriod
 {
-    /// <summary>Sequence never resets (default, safest).</summary>
     Never,
-    /// <summary>Resets to 1 on the first use in a new calendar year.</summary>
     Yearly,
-    /// <summary>Resets to 1 on the first use in a new calendar month.</summary>
     Monthly,
 }

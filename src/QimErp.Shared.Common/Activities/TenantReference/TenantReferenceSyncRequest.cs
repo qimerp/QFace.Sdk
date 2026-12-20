@@ -16,10 +16,6 @@ public enum TenantReferenceSyncOperation
     Deleted
 }
 
-/// <summary>
-/// Payload for <see cref="ITenantReferenceSyncWorkflow"/> fan-out activities.
-/// IAM is the master; modules upsert local read models from this payload.
-/// </summary>
 public class TenantReferenceSyncRequest
 {
     public TenantReferenceEntityType EntityType { get; set; }
@@ -31,7 +27,6 @@ public class TenantReferenceSyncRequest
 
     public Guid EntityId { get; set; }
 
-    // Currency
     public string? CurrencyCode { get; set; }
     public string? CurrencyName { get; set; }
     public string? CurrencySymbol { get; set; }
@@ -39,14 +34,12 @@ public class TenantReferenceSyncRequest
     public bool IsEnabled { get; set; }
     public int DecimalPlaces { get; set; } = 2;
 
-    // Exchange rate
     public string? FromCurrency { get; set; }
     public string? ToCurrency { get; set; }
     public decimal Rate { get; set; }
     public DateOnly? EffectiveDate { get; set; }
     public string? Source { get; set; }
 
-    // Calendar
     public string? WorkingDays { get; set; }
     public string? WorkHoursStart { get; set; }
     public string? WorkHoursEnd { get; set; }
@@ -55,7 +48,6 @@ public class TenantReferenceSyncRequest
     public string? FiscalYearStart { get; set; }
     public string? LeaveYearStart { get; set; }
 
-    // Holiday
     public string? HolidayName { get; set; }
     public DateOnly? HolidayDate { get; set; }
     public string? HolidayType { get; set; }
@@ -65,7 +57,6 @@ public class TenantReferenceSyncRequest
     public bool IsRecurring { get; set; }
     public bool IsActive { get; set; }
 
-    // Bank
     public string? BankCode { get; set; }
     public string? BankName { get; set; }
     public string? BankShortName { get; set; }

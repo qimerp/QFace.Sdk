@@ -20,9 +20,6 @@ public interface IAppSettingsService
     Task SetObjectSettingAsync(string key, object value, string category, string description);
     Task SetBooleanSettingAsync(string key, bool value, string category, string description);
     
-    /// <summary>
-    /// Bulk insert/update settings for a tenant. More efficient than calling SetSettingAsync individually.
-    /// </summary>
     Task BulkSetSettingsAsync(Dictionary<string, object> settings, string category, string description = "");
     
     Task<List<AppSetting>> GetAllSettingsAsync(string? category = null);

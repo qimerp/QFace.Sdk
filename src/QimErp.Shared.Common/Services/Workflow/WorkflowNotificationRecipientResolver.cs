@@ -2,10 +2,6 @@ using QimErp.Shared.Common.Services.Workflow.Temporal;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Resolves workflow notification recipient tokens to concrete email addresses.
-/// Modules extend via approver resolver activities.
-/// </summary>
 public static class WorkflowNotificationRecipientResolver
 {
     public const string InitiatorToken = "Initiator";

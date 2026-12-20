@@ -3,10 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// EF-backed <see cref="IOutbox"/>. Adds one <see cref="OutboxMessage"/> per configured
-/// transport to the ambient <see cref="DbContext"/> (same unit of work / transaction).
-/// </summary>
 internal sealed class EfOutbox(
     DbContext db,
     ITransportRouting routing,

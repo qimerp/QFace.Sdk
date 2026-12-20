@@ -7,29 +7,19 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// DeepSeek LLM provider — uses the OpenAI-compatible chat completions API
-/// </summary>
 public class DeepSeekProvider : ILLMProvider
 {
     private readonly IAIOptionsProvider _optionsProvider;
     private readonly ILogger<DeepSeekProvider> _logger;
 
-    /// <summary>
-    /// Provider name
-    /// </summary>
     public string ProviderName => "DeepSeek";
 
-    /// <summary>
-    /// Initializes a new instance of DeepSeekProvider
-    /// </summary>
     public DeepSeekProvider(IAIOptionsProvider optionsProvider, ILogger<DeepSeekProvider> logger)
     {
         _optionsProvider = optionsProvider;
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public async Task<bool> InitializeAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).DeepSeek;
@@ -42,11 +32,9 @@ public class DeepSeekProvider : ILLMProvider
         return true;
     }
 
-    /// <inheritdoc />
     public Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
         => GenerateChatCompletionAsync(request, cancellationToken);
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var providerOptions = (await _optionsProvider.GetOptionsAsync(cancellationToken)).DeepSeek;
@@ -98,7 +86,6 @@ public class DeepSeekProvider : ILLMProvider
         }
     }
 
-    /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
     {
         var options = (await _optionsProvider.GetOptionsAsync()).DeepSeek;

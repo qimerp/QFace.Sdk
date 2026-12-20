@@ -7,7 +7,6 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>Calls the configured managed Ollama chat endpoint.</summary>
 public sealed class OllamaProvider(IAIOptionsProvider optionsProvider, IConfiguration configuration) : ILLMProvider
 {
     internal const string Name = "Ollama";
@@ -18,21 +17,16 @@ public sealed class OllamaProvider(IAIOptionsProvider optionsProvider, IConfigur
         MaxResponseContentBufferSize = 256 * 1024
     };
 
-    /// <inheritdoc />
     public string ProviderName => Name;
 
-    /// <inheritdoc />
     public Task<bool> InitializeAsync() => IsAvailableAsync();
 
-    /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
         => TryResolve(await optionsProvider.GetOptionsAsync(), out _);
 
-    /// <inheritdoc />
     public Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
         => GenerateChatCompletionAsync(request, cancellationToken);
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(
         LLMRequest request, CancellationToken cancellationToken = default)
     {

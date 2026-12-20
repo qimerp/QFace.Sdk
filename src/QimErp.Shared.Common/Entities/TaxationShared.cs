@@ -4,13 +4,12 @@ namespace QimErp.Shared.Common.Entities;
 
 public class TaxationShared : GuidAuditableEntity
 {
-    // Private backing fields for distributions
     private readonly List<TaxDistributionLineShared> _invoiceDistributions = [];
     private readonly List<TaxDistributionLineShared> _refundDistributions = [];
     public string Name { get; set; } = string.Empty;
     public decimal Rate { get; set; }
     public string ComputationMethod { get; set; } = string.Empty;
-    public bool IsActive { get; set; } = true; // Defaults to true
+    public bool IsActive { get; set; } = true;
     public string Scope { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
     public string LabelOnInvoices { get; set; } = string.Empty;
@@ -19,11 +18,10 @@ public class TaxationShared : GuidAuditableEntity
     public string Country { get; set; } = string.Empty;
     public string LegalNotes { get; set; } = string.Empty;
     public string IncludedInPrice { get; set; } = string.Empty;
-    public bool AffectsSubsequentTaxes { get; set; } // Defaults to false
+    public bool AffectsSubsequentTaxes { get; set; }
     public DateOnly? ValidFrom { get; set; }
     public DateOnly? ValidTo { get; set; }
 
-    // Public read-only access to distributions
     public IReadOnlyList<TaxDistributionLineShared> InvoiceDistributions => _invoiceDistributions.AsReadOnly();
     public IReadOnlyList<TaxDistributionLineShared> RefundDistributions => _refundDistributions.AsReadOnly();
     public int Sequence { get; set; }
@@ -44,7 +42,6 @@ public class TaxationShared : GuidAuditableEntity
             .WithTaxGroup();
     }
 
-    // Fluent methods for property assignment
     public TaxationShared WithComputationMethod(string method = TaxationConstants.TaxComputationMethod.Percentage)
     {
         ComputationMethod = method;
@@ -310,10 +307,9 @@ public class TaxDistributionLineShared
     public Guid Id { get; init; }
     public decimal Percentage { get; init; }
     public required string BasedOn { get; init; } // "Base" or "% of Tax"
-    public required AccountProperty Account { get; init; } // Financial account for tax (e.g., "451000 VAT Payable")
-    public required string TaxGrid { get; init; } // Tax grid reference for reporting
+    public required AccountProperty Account { get; init; }
+    public required string TaxGrid { get; init; }
 
-    // Fluent method for creating a TaxDistribution
     public static TaxDistributionLineShared CreatePercentageOfBase(decimal percentage, AccountProperty account,
         string taxGrid)
     {

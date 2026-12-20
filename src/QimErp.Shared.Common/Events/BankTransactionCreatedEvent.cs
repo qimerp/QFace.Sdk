@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Event published when a bank transaction is created in Cash Management
-/// Used by GL module for auto-posting
-/// </summary>
 public class BankTransactionCreatedEvent : DomainEvent
 {
     public Guid TransactionId { get; set; }

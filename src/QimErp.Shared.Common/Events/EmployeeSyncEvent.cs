@@ -1,15 +1,6 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// DATA-11 / DATA-25 compliant employee change contract: envelope + Ids only.
-/// No names, emails, phones, national Ids, or other personal/display data.
-/// Consumers fetch current state from People (owner) via activity → internal API.
-/// </summary>
-/// <remarks>
-/// Breaking replacement for <see cref="EmployeeChangedEvent"/>. Publish alongside V1
-/// until all consumers migrate (DATA-11 additive/V2 rule at level S).
-/// </remarks>
-public sealed class EmployeeChangedEventV2
+public sealed class EmployeeSyncEvent
 {
     public const string EventTypeName = "EmployeeChanged";
 
@@ -26,7 +17,6 @@ public sealed class EmployeeChangedEventV2
     public string? GrantCompanyId { get; init; }
     public string? RevokeCompanyId { get; init; }
 
-    /// <summary>Staff code — Internal classification (DATA-25), not PII.</summary>
     public string? Code { get; init; }
     public string? EmployeeNo { get; init; }
     public string? ReferenceCode { get; init; }
@@ -48,16 +38,15 @@ public sealed class EmployeeChangedEventV2
     public bool MustChangePassword { get; init; } = true;
     public bool IsSeed { get; init; }
 
-    /// <summary>Tenant installed modules — set by EmployeeSyncWorkflow before fan-out.</summary>
     public IReadOnlyList<string>? SelectedModules { get; set; }
 
-    public static EmployeeChangedEventV2 Create(
+    public static EmployeeSyncEvent Create(
         Guid employeeId,
         string tenantId,
         long version,
         string? correlationId = null)
     {
-        return new EmployeeChangedEventV2
+        return new EmployeeSyncEvent
         {
             EventId = Guid.CreateVersion7(),
             EmployeeId = employeeId,

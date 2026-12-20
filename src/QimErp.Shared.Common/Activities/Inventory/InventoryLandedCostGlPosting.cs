@@ -17,10 +17,7 @@ public static class InventoryLandedCostGlPosting
 /// <param name="InventoryAccountId">Null or empty posts to the Inventory system account.</param>
 public record InventoryLandedCostGlLine(string? InventoryAccountId, decimal Capitalised, decimal Expensed, decimal Variance);
 
-/// <summary>
-/// Operations → Finance GL: one journal per posted landed cost document, idempotent by <see cref="LandedCostId"/>.
-/// Every amount has at most 2 dp, and Σ Lines (Capitalised + Expensed + Variance) must equal <see cref="TotalCharges"/> exactly; otherwise Finance records the failure and does not retry.
-/// </summary>
+/// <summary>Idempotent by <see cref="LandedCostId"/>. Amounts have at most 2 dp and Σ Lines (Capitalised + Expensed + Variance) must equal <see cref="TotalCharges"/> exactly; otherwise Finance records the failure and does not retry.</summary>
 public class InventoryLandedCostGlRequest
 {
     public string TenantId { get; set; } = string.Empty;
@@ -34,7 +31,6 @@ public class InventoryLandedCostGlRequest
     public decimal TotalCharges { get; set; }
 }
 
-/// <summary>Started by Operations on <see cref="InventoryLandedCostGlPosting.WorkflowTaskQueue"/>.</summary>
 [Workflow(InventoryLandedCostGlPosting.WorkflowType)]
 public interface IInventoryLandedCostGlWorkflow
 {

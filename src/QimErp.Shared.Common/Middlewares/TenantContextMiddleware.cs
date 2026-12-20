@@ -15,14 +15,17 @@ public class TenantContextMiddleware
     {
         var tenantId = NormalizeTenantId(currentUserService.GetTenantId());
         tenantContext.SetTenant(tenantId);
-        
-        await _next(context);
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            tenantContext.SetTenant(null);
+        }
     }
 
-    /// <summary>
-    /// Aligns JWT/header tenant ids with DB values: Guid claims may differ only by casing, but PostgreSQL
-    /// uses case-sensitive string equality, which breaks EF global filters (e.TenantId == context).
-    /// </summary>
+    /// <summary>Tenant ids must match the stored casing: PostgreSQL string equality is case-sensitive.</summary>
     internal static string? NormalizeTenantId(string? tenantId)
     {
         if (string.IsNullOrWhiteSpace(tenantId))

@@ -22,10 +22,7 @@ public static class MedicalCoverSync
         $"medical-cover-sync-{action}-{sourceVersion}-{sourceId:N}";
 }
 
-/// <summary>
-/// Core HR Benefit → Payroll copy of the facts a medical claim is checked against. The tenant travels
-/// in the Temporal tenant header, never in the payload.
-/// </summary>
+/// <summary>The tenant travels in the Temporal tenant header, never in the payload.</summary>
 public class MedicalCoverSyncRequest
 {
     /// <summary>EnrollmentChanged | PlanChanged | HospitalChanged.</summary>
@@ -37,8 +34,8 @@ public class MedicalCoverSyncRequest
     /// <summary>The source row's Version after the change; must be greater than zero.</summary>
     public long SourceVersion { get; set; }
 
-    /// <summary>The source row was deleted.</summary>
     public bool Removed { get; set; }
+    public string? CompanyId { get; set; }
 
     public Guid EmployeeId { get; set; }
     public Guid BenefitPlanId { get; set; }
@@ -48,6 +45,9 @@ public class MedicalCoverSyncRequest
 
     public DateOnly? EffectiveOn { get; set; }
     public DateOnly? EndedOn { get; set; }
+
+    /// <summary>The plan's lifecycle status (Draft | Active | Inactive | Expired).</summary>
+    public string? PlanStatus { get; set; }
 
     /// <summary>The plan's benefit type category is Medical or Health.</summary>
     public bool IsMedical { get; set; }

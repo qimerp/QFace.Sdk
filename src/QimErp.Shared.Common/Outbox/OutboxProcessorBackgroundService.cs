@@ -4,13 +4,6 @@ using QimErp.Shared.Common.Services.Workflow;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// Backstop sweeper for <see cref="OutboxMessage"/> rows left unprocessed by
-/// <see cref="Interceptors.AuditEntitySaveChangesInterceptor"/>'s in-process dispatch (e.g. the
-/// process crashed between commit and dispatch, or the immediate dispatch attempt failed).
-/// Mirrors the poll / scope / process / sleep shape of
-/// <c>QimErp.Platform.Workflow.WebApi.Services.WorkflowTimeoutBackgroundService</c>.
-/// </summary>
 public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundService
     where TContext : DbContext
 {
@@ -67,10 +60,6 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
         _logger.LogInformation("Outbox processor stopped for {Context}", typeof(TContext).Name);
     }
 
-    /// <summary>
-    /// Processes one batch of unprocessed <see cref="OutboxMessage"/> rows. Public so tests can
-    /// drive a single sweep deterministically without running the hosted-service loop.
-    /// </summary>
     public async Task<int> ProcessPendingMessagesAsync(CancellationToken cancellationToken)
     {
         List<Guid> pendingIds;
@@ -100,8 +89,6 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
         return processedCount;
     }
 
-    // One DI scope per row: isolates each message's DbContext/tenant context from the next,
-    // the same way a Temporal activity gets its own scope per invocation.
     private async Task<bool> ProcessSingleMessageAsync(Guid messageId, CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
@@ -122,12 +109,7 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
             return false;
         }
 
-        // Tenant + company from envelope before dispatch — seeds the ambient user-context
-        // AsyncLocal (ICurrentUserService) and both EF global-query-filter AsyncLocals
-        // (ITenantScopeSetter, ICompanyScopeSetter), mirroring TenantContextActivityInterceptor's
-        // Temporal activity setup. Without the company scope, redelivery would run with the
-        // company filter Inactive — every company's rows visible — instead of the single
-        // company the original save was scoped to.
+        // Without the company scope, redelivery would see every company's rows instead of the one the save was scoped to.
         userContextService?.SetContext(envelope.TenantId, "outbox-processor@system", "Outbox Processor", "system");
         tenantScopeSetter?.SetTenantScope(envelope.TenantId);
         if (string.IsNullOrWhiteSpace(envelope.CompanyId))
@@ -179,11 +161,7 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
             return false;
         }
 
-        // Allow-list check BEFORE deserialization: EventType is a stored string resolved via
-        // Type.GetType, so an attacker who can write to the OutboxMessage table (or forge this
-        // string by any other route) must never get an arbitrary CLR type instantiated via
-        // JsonSerializer.Deserialize. Only the two shapes this processor actually dispatches
-        // are eligible.
+        // Allow-list before deserializing: EventType is a stored string, never instantiate an arbitrary CLR type from it.
         if (!IsDispatchableType(messageType))
         {
             _logger.LogWarning(
@@ -209,7 +187,6 @@ public sealed class OutboxProcessorBackgroundService<TContext> : BackgroundServi
             case null:
                 return false;
 
-            // WorkflowEventMessage never implements IDomainEvent — route to the Temporal bridge.
             case WorkflowEventMessage workflowMessage:
             {
                 var bridge = services.GetService<IWorkflowTriggerBridge>();

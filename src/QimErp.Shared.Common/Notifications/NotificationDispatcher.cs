@@ -69,7 +69,7 @@ public sealed class NotificationDispatcher(
                 && await ShouldFallbackToEmailAsync(PluginKeys.SmsNotify, cancellationToken))
             {
                 logger.LogWarning(
-                    "[NotificationDispatcher] SMS failed for tenant {TenantId}; email fallback flagged",
+                    "SMS failed for tenant {TenantId}; email fallback flagged",
                     tenantId);
                 result = new SendResult
                 {

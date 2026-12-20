@@ -1,10 +1,5 @@
 namespace QimErp.Shared.Common.TenantSetup.Profiles;
 
-/// <summary>
-/// Ghana country setup profile — the canonical reference implementation.
-/// Rates sourced from: Ghana Labour Act 2003 (Act 651), SSNIT Act 1991 (PNDC Law 247),
-/// and GRA PAYE bands (effective 2024).
-/// </summary>
 public class GhanaCountryProfile : ICountrySetupProfile
 {
     public virtual bool SupportsOperationalSetup => GetType() == typeof(GhanaCountryProfile);
@@ -30,8 +25,7 @@ public class GhanaCountryProfile : ICountrySetupProfile
 
     public virtual IReadOnlyList<TaxBracketDefinition> GetIncomeTaxBrackets() =>
     [
-        // Ghana PAYE bands — chargeable income slab widths per month (GHS), GRA 2024.
-        // SlabWidth=0 on the last band means "remainder / unlimited".
+        // GRA PAYE 2024: monthly slab widths (GHS); 0 on the last band means unlimited.
         new(490m,       0m),
         new(110m,       5m),
         new(130m,      10m),
@@ -286,7 +280,6 @@ public class GhanaCountryProfile : ICountrySetupProfile
 
     public virtual IReadOnlyList<DeductionDefinition> GetDeductions() =>
     [
-        // PAYE is excluded — it is seeded separately via TaxConfiguration/GetIncomeTaxBrackets.
         new("DED-SSNIT",  "SSNIT (Tier 1)",        "Percentage", 5.5m,  true,  true,  "Employee Tier 1 contribution to SSNIT — 5.5%.",
             "2100-SSNIT-T1-PAY",  "SSNIT Tier 1 Payable",
             "shield-check", "rgb(204, 251, 241)",    "var(--qim-teal)"),

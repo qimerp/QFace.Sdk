@@ -7,7 +7,7 @@
 
         <!-- NuGet Package Metadata -->
         <PackageId>QimErp.Shared.DemoData</PackageId>
-        <Version>1.4.0</Version>
+        <Version>1.4.1-standards.1</Version>
         <Authors>IAmQwame</Authors>
         <Company>QimErp</Company>
         <Description>

@@ -35,9 +35,19 @@ public sealed class SmsNotificationProvider(
         if (string.IsNullOrWhiteSpace(gatewayUrl))
         {
             logger.LogInformation(
-                "[Sms] Stub send (no gateway URL configured): {Title} via {SenderId}",
+                "Stub send (no gateway URL configured): {Title} via {SenderId}",
                 payload.Title, senderId);
             return SendResult.Succeeded(ProviderId, $"sms-stub-{Guid.CreateVersion7():N}");
+        }
+
+        if (!OutboundWebhookUrlValidator.TryValidateForProvider(
+                ProviderId,
+                gatewayUrl,
+                out var validatedUri,
+                out var validationError))
+        {
+            logger.LogWarning("Blocked SMS gateway send: {Reason}", validationError);
+            return SendResult.Failed(ProviderId, validationError ?? "Invalid SMS gateway URL.");
         }
 
         try
@@ -50,20 +60,33 @@ public sealed class SmsNotificationProvider(
                 payload.ActionUrl,
             };
 
-            using var response = await client.PostAsJsonAsync(gatewayUrl, body, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, validatedUri)
+            {
+                Content = JsonContent.Create(body),
+            };
+            using var response = await client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                logger.LogWarning("[Sms] Gateway returned {Status}: {Error}", response.StatusCode, error);
-                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
+                var error = await OutboundWebhookUrlValidator.ReadSanitizedErrorBodyAsync(
+                    response.Content,
+                    cancellationToken);
+                logger.LogWarning("Gateway returned {Status}: {Error}", response.StatusCode, error);
+                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}");
             }
 
             return SendResult.Succeeded(ProviderId, $"sms-{Guid.CreateVersion7():N}");
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Sms] Gateway send failed");
-            return SendResult.Failed(ProviderId, ex.Message);
+            logger.LogError(ex, "Gateway send failed");
+            return SendResult.Failed(ProviderId, "The SMS gateway call failed.");
         }
     }
 }

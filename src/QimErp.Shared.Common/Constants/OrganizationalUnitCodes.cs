@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Constants;
 
-/// <summary>
-/// Canonical OU codes used as <c>WorkflowApprover.ValueId</c> (type = "department")
-/// and in any service that needs to locate a specific organizational unit by code.
-/// </summary>
 public static class OrganizationalUnitCodes
 {
     public const string Executive             = "EXEC";

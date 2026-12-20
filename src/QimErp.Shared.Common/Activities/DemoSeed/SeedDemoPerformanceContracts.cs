@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Performance-side child workflow that seeds demo performance cycles,
-/// goals, reviews, and feedback for the seeded tenant.
-/// Owned by qimerp-corehr-performance-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoPerformanceWorkflow")]
 public interface ISeedDemoPerformanceWorkflow
 {

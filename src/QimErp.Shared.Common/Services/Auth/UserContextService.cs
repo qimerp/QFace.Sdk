@@ -29,8 +29,6 @@ public class UserContextService(
         Context.Value = null;
     }
 
-    // ── ITenantContextSetter (used by TenantContextActivityInterceptor) ────────
-    // Delegates to SetContext/ClearContext so the single AsyncLocal storage is shared.
     void ITenantContextSetter.SetTenantContext(string tenantId, string userEmail, string? userName, string? userId)
         => SetContext(tenantId, userEmail, userName, userId);
 
@@ -49,26 +47,21 @@ public class UserContextService(
 
     public string GetUserId()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
             return Context.Value.UserId;
         
-        // Fall back to HTTP context (HTTP requests)
         return GetClaim(ClaimTypes.NameIdentifier) ?? "";
     }
 
     public string? GetRole()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
-            return null; // No role in background context
+            return null;
         
-        // Fall back to HTTP context (HTTP requests)
         return GetClaim(ClaimTypes.Role);
     }
 
-    // False in a background/AsyncLocal context, where no role claims exist. An empty
-    // GetUserRoles() result then means "roles unknown", never "no restrictions apply".
+    // An empty GetUserRoles() here means roles unknown (background context), never unrestricted.
     public bool AreRolesKnown => Context.Value == null;
 
     public List<string> GetUserRoles()
@@ -76,20 +69,14 @@ public class UserContextService(
         if (!AreRolesKnown)
             return [];
 
-        return Claims
-            .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
-            .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return ExtractRoleClaims(Claims);
     }
 
     public string GetTenantId()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
             return NormalizeTenantId(Context.Value.TenantId) ?? string.Empty;
         
-        // Try to get from claims first
         var tenantIdFromClaims = GetClaim("tenantId") ?? GetClaim("TenantId");
         if (!string.IsNullOrWhiteSpace(tenantIdFromClaims))
         {
@@ -109,18 +96,15 @@ public class UserContextService(
 
     public string? GetToken()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
-            return null; // No token in background context
+            return null;
         
-        // Fall back to HTTP context (HTTP requests)
         var authHeader = _httpContextAccessor.HttpContext?.Request.Headers["Authorization"].FirstOrDefault();
         return authHeader?.Replace("Bearer ", string.Empty);
     }
 
     public IEnumerable<Claim> GetClaims()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
         {
             var context = Context.Value;
@@ -133,17 +117,14 @@ public class UserContextService(
             ];
         }
         
-        // Fall back to HTTP context (HTTP requests)
         return _httpContextAccessor.HttpContext?.User.Claims ?? [];
     }
 
     public string GetUserEmail()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
             return (Context.Value.UserEmail ?? string.Empty).Trim();
         
-        // Fall back to HTTP context (HTTP requests). Prefer mapped claim, then raw JWT names used by IAM/NextAuth.
         var email = GetClaim(ClaimTypes.Email)
                     ?? GetClaim("email")
                     ?? GetClaim("unique_name");
@@ -161,11 +142,9 @@ public class UserContextService(
 
     public string GetUserName()
     {
-        // Check AsyncLocal first (background actors)
         if (Context.Value != null)
             return Context.Value.UserName ?? string.Empty;
         
-        // Fall back to HTTP context (HTTP requests)
         return GetClaim(ClaimTypes.Name) ?? "";
     }
 
@@ -258,19 +237,95 @@ public class UserContextService(
         if (Context.Value != null)
             return [];
 
-        return Claims
-            .Where(c => c.Type is "permissions" or "permission")
-            .SelectMany(c => c.Value.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return ExtractPermissionClaims(Claims);
     }
 
     public bool IsAuthenticated
     {
         get
         {
+            if (Context.Value == null && _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated != true)
+                return false;
+
             var userId = GetUserId();
             return !string.IsNullOrEmpty(userId) && userId != "system" && userId != "anonymous";
+        }
+    }
+
+    internal static List<string> ExtractRoleClaims(IEnumerable<Claim> claims) =>
+        claims
+            .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
+            .SelectMany(ParseRoleClaimValue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    internal static List<string> ExtractPermissionClaims(IEnumerable<Claim> claims) =>
+        claims
+            .Where(c => c.Type is "permissions" or "permission")
+            .SelectMany(ParsePermissionClaimValue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static IEnumerable<string> ParseRoleClaimValue(Claim claim)
+    {
+        var trimmed = claim.Value.Trim();
+        if (trimmed.Length == 0)
+            yield break;
+
+        if (TryParseJsonStringArray(trimmed, out var items))
+        {
+            foreach (var item in items)
+                yield return item;
+            yield break;
+        }
+
+        yield return trimmed;
+    }
+
+    private static IEnumerable<string> ParsePermissionClaimValue(Claim claim)
+    {
+        var trimmed = claim.Value.Trim();
+        if (trimmed.Length == 0)
+            yield break;
+
+        if (TryParseJsonStringArray(trimmed, out var items))
+        {
+            foreach (var item in items)
+                yield return item;
+            yield break;
+        }
+
+        foreach (var token in trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            yield return token;
+    }
+
+    private static bool TryParseJsonStringArray(string value, out List<string> items)
+    {
+        items = [];
+        if (value.Length < 2 || value[0] != '[' || value[^1] != ']')
+            return false;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(value);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return false;
+
+            foreach (var element in doc.RootElement.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.String)
+                    return false;
+
+                var text = element.GetString()?.Trim();
+                if (!string.IsNullOrEmpty(text))
+                    items.Add(text);
+            }
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -283,7 +338,6 @@ public class UserContextService(
     public bool IsSystem =>
         HasActor("system") || HasAnyScope("system", "svc", "jobs");
 
-    // Helpful parsed IDs (optional)
     public Guid? UserGuid => Guid.TryParse(GetUserId(), out var g) ? g : null;
     public Guid? TenantGuid => Guid.TryParse(GetTenantId(), out var g) ? g : null;
 
@@ -331,9 +385,6 @@ public class UserContextService(
 
 public static class CurrentUserServiceExtensions
     {
-        // -------------------------
-        // Core helpers
-        // -------------------------
         public static IEnumerable<Claim> Claims(this ICurrentUserService u) =>
             u?.GetClaims() ?? Array.Empty<Claim>();
 
@@ -346,27 +397,16 @@ public static class CurrentUserServiceExtensions
             return !string.IsNullOrEmpty(value);
         }
 
-        // -------------------------
-        // Roles
-        // -------------------------
-
-        // False when the caller runs outside an HTTP request and role claims cannot be
-        // resolved. Gate on this before reading anything into an empty role list.
+        // False outside an HTTP request; check before reading anything into an empty role list.
         public static bool AreRolesKnown(this ICurrentUserService u) =>
             u is not UserContextService concrete || concrete.AreRolesKnown;
 
         public static List<string> GetRoles(this ICurrentUserService u)
         {
-            // Prefer concrete (uses Distinct + ToList)
             if (u is UserContextService concrete)
                 return concrete.GetUserRoles();
 
-            // Fallback compute from claims
-            return u.Claims()
-                .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
-                .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            return UserContextService.ExtractRoleClaims(u.Claims());
         }
 
         public static bool HasRole(this ICurrentUserService u, string role) =>
@@ -386,9 +426,6 @@ public static class CurrentUserServiceExtensions
             return roles.All(r => set.Any(x => x.Equals(r, StringComparison.OrdinalIgnoreCase)));
         }
 
-        // -------------------------
-        // Scopes (OAuth2/OIDC)
-        // -------------------------
         public static List<string> GetScopes(this ICurrentUserService u)
         {
             return u.Claims()
@@ -408,18 +445,12 @@ public static class CurrentUserServiceExtensions
             return scopes.Any(s => set.Any(x => x.Equals(s, StringComparison.OrdinalIgnoreCase)));
         }
 
-        // -------------------------
-        // Audiences
-        // -------------------------
         public static List<string> GetAudiences(this ICurrentUserService u) =>
             u.Claims().Where(c => c.Type == "aud").Select(c => c.Value).ToList();
 
         public static bool AudienceContains(this ICurrentUserService u, string value) =>
             u.GetAudiences().Any(a => a?.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0);
 
-        // -------------------------
-        // Actor flags (computed if not concrete)
-        // -------------------------
         public static bool IsAuthenticated(this ICurrentUserService u)
         {
             if (u is UserContextService concrete) return concrete.IsAuthenticated;
@@ -451,9 +482,6 @@ public static class CurrentUserServiceExtensions
                    || u.HasAnyScope("system", "svc", "jobs");
         }
 
-        // -------------------------
-        // IDs + Identity info
-        // -------------------------
         public static Guid? UserGuid(this ICurrentUserService u)
         {
             var id = u.GetUserId();
@@ -466,9 +494,7 @@ public static class CurrentUserServiceExtensions
             return Guid.TryParse(id, out var g) ? g : null;
         }
 
-        /// <summary>
-        /// Preferred: explicit "candidate_id"/"cid" claim; fallback to UserGuid when IsCandidate.
-        /// </summary>
+        /// <summary>Reads the candidate_id/cid claim, falling back to UserGuid when IsCandidate.</summary>
         public static Guid? CandidateGuid(this ICurrentUserService u)
         {
             var cid = u.GetClaim("candidate_id") ?? u.GetClaim("cid");
@@ -476,9 +502,6 @@ public static class CurrentUserServiceExtensions
             return u.IsCandidate() ? u.UserGuid() : null;
         }
 
-        // -------------------------
-        // Email/Name shortcuts
-        // -------------------------
         public static string? Email(this ICurrentUserService u)
         {
             var e = u.GetUserEmail();

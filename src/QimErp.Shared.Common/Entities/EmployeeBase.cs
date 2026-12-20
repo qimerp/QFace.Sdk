@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities;
 
-/// <summary>
-/// Base class for Employee entities across all modules.
-/// Contains common properties and methods shared by module-specific Employee entities.
-/// </summary>
 public abstract class EmployeeBase : GuidAuditableEntity
 {
     public string Code { get; protected set; } = string.Empty;
@@ -150,6 +146,13 @@ public abstract class EmployeeBase : GuidAuditableEntity
         return this;
     }
 
+    public EmployeeBase WithCode(string? code)
+    {
+        if (!string.IsNullOrWhiteSpace(code))
+            Code = code.Trim();
+        return this;
+    }
+
     public EmployeeBase WithProfilePicture(string? profilePictureUrl)
     {
         ProfilePicture = profilePictureUrl;
@@ -186,7 +189,23 @@ public abstract class EmployeeBase : GuidAuditableEntity
         return this;
     }
 
-    /// <summary>DATA-23: clear identifying fields; keep Id for decided-record integrity.</summary>
+    /// <summary>Frees Code and Email for a new row; a deleted row stays deleted.</summary>
+    public EmployeeBase ReleaseIdentity()
+    {
+        Code = $"{Code}~{Id:N}";
+        return ReleaseEmail();
+    }
+
+    /// <summary>Frees Email only; Code stays, because payslips and statutory exports refer to it.</summary>
+    public EmployeeBase ReleaseEmail()
+    {
+        Email = null;
+        if (DataStatus != DataState.Deleted)
+            Deactivate();
+        return this;
+    }
+
+    /// <summary>Clears identifying fields but keeps Id for decided-record integrity.</summary>
     public EmployeeBase Pseudonymise()
     {
         var label = $"Former employee {Id.ToString()[..8]}";

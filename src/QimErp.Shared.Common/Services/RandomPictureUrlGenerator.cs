@@ -5,11 +5,7 @@ public static class RandomPictureUrlGenerator
     private static readonly Random _random = new();
     private static readonly HashSet<string> _usedUrls = new();
     
-    // pravatar.cc is CORS-compliant (Access-Control-Allow-Origin: *) and provides
-    // 70 realistic portraits per gender category via a simple index URL.
-    // randomuser.me was replaced because it does not send CORS headers, causing
-    // browser <img> loads to be blocked when the app runs on localhost or any
-    // cross-origin host.
+    // randomuser.me sends no CORS headers, so browser <img> loads fail; use CORS-safe hosts only.
     private static readonly string[] PravatarUrls = GeneratePravatarUrls();
 
     private static string[] GeneratePravatarUrls()
@@ -29,7 +25,6 @@ public static class RandomPictureUrlGenerator
     
     private static (string[] Male, string[] Female) GenerateUnsplashUrls()
     {
-        // Male professional headshots from Unsplash - unique URLs only
         var maleBaseUrls = new[]
         {
             "photo-1507003211169-0a1dd7228f2d", "photo-1472099645785-5658abf4ff4e", "photo-1500648767791-00dcc994a43e",
@@ -54,7 +49,6 @@ public static class RandomPictureUrlGenerator
             "photo-1524504388940-b1c1722653e1", "photo-1531746020798-e6953c6e8e04", "photo-1521577352947-9bb58764b69a"
         };
         
-        // Female professional headshots from Unsplash - unique URLs only
         var femaleBaseUrls = new[]
         {
             "photo-1494790108755-2616b612b786", "photo-1438761681033-6461ffad8d80", "photo-1534528741775-53994a69daeb",
@@ -88,14 +82,12 @@ public static class RandomPictureUrlGenerator
     
     public static string GetRandomPictureUrl()
     {
-        // 70% chance for pravatar.cc (CORS-safe), 30% chance for unsplash
         var usePravatar = _random.NextDouble() < 0.7;
         return usePravatar ? GetUniquePravatarUrl() : GetUniqueUnsplashUrl();
     }
 
     public static string GetRandomPictureUrl(string? gender)
     {
-        // 70% chance for pravatar.cc (CORS-safe), 30% chance for unsplash
         var usePravatar = _random.NextDouble() < 0.7;
         return usePravatar ? GetUniquePravatarUrl() : GetUniqueUnsplashUrl(gender);
     }
@@ -113,7 +105,6 @@ public static class RandomPictureUrlGenerator
         
         if (unusedUrls.Length == 0)
         {
-            // If all URLs are used, reset and start over
             _usedUrls.Clear();
             unusedUrls = availableUrls;
         }
@@ -138,7 +129,6 @@ public static class RandomPictureUrlGenerator
         return selectedUrl;
     }
     
-    // Method to reset used URLs (useful for testing or when reseeding)
     public static void ResetUsedUrls()
     {
         _usedUrls.Clear();

@@ -14,7 +14,7 @@ public sealed class CountrySetupProfileResolver(
             return profile;
 
         logger.LogWarning(
-            "[CountrySetup] Country '{Code}' has no supported setup profile; country setup is required.",
+            "Country '{Code}' has no supported setup profile; country setup is required.",
             code);
         throw new InvalidOperationException("Country setup is required before this workspace can be initialized.");
     }

@@ -8,7 +8,7 @@ using Temporalio.Client;
 
 namespace QimErp.Shared.Common.Services.Notifications.Intents;
 
-/// <param name="EmployeeId">Null for a mailbox that is not an employee, such as a vendor contact or the HR general address.</param>
+/// <summary>EmployeeId is null for a mailbox that is not an employee, such as a vendor contact or the HR general address.</summary>
 public sealed record EmailIntentRecipient(Guid? EmployeeId, string? Email, string? FirstName)
 {
     public Guid RecipientId => EmployeeId ?? PeopleEmailIntents.MailboxRecipientId(Email ?? string.Empty);
@@ -16,8 +16,7 @@ public sealed record EmailIntentRecipient(Guid? EmployeeId, string? Email, strin
     public static EmailIntentRecipient Mailbox(string email, string? firstName = null) => new(null, email.Trim(), firstName);
 }
 
-/// <param name="LinkPath">App path without the workspace segment; Platform resolves it against the intent's app URL.</param>
-/// <param name="Fields">Plain text by contract field name; Platform escapes and validates them.</param>
+/// <summary>LinkPath is an app path without the workspace segment; Fields are plain text that Platform escapes and validates.</summary>
 public sealed record EmailIntentMessage(
     string IntentKey,
     int IntentVersion,

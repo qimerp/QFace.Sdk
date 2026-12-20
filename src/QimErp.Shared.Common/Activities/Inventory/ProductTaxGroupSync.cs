@@ -31,7 +31,6 @@ public class ProductTaxGroupSyncRequest
     public long SourceVersion { get; set; }
 }
 
-/// <summary>Started by Inventory on <see cref="ProductTaxGroupSync.WorkflowTaskQueue"/> when a product's tax groups change.</summary>
 [Workflow(ProductTaxGroupSync.WorkflowType)]
 public interface IProductTaxGroupSyncWorkflow
 {
@@ -39,7 +38,6 @@ public interface IProductTaxGroupSyncWorkflow
     Task RunAsync(ProductTaxGroupSyncRequest request);
 }
 
-/// <summary>Hosted by Accounting on <see cref="ProductTaxGroupSync.ActivityTaskQueue"/>.</summary>
 public interface IProductTaxGroupSyncActivity
 {
     [Activity(ProductTaxGroupSync.ActivityName)]

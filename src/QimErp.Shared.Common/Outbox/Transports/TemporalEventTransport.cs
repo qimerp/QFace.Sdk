@@ -11,11 +11,6 @@ using Temporalio.Exceptions;
 
 namespace QimErp.Shared.Common.Outbox.Transports;
 
-/// <summary>
-/// Level-S default bus: starts a Temporal workflow with a deterministic Id
-/// scoped by tenant, entity and persisted event identity. Duplicate starts are treated as success.
-/// Workflow approval triggers use <see cref="IOutboxTemporalHandler"/> when registered.
-/// </summary>
 internal sealed class TemporalEventTransport(
     IServiceScopeFactory scopes,
     IOptions<OutboxOptions> outboxOptions,
@@ -107,9 +102,6 @@ internal sealed class TemporalEventTransport(
     }
 }
 
-/// <summary>
-/// Optional specialized Temporal dispatch (approval workflows, module-specific starters).
-/// </summary>
 public interface IOutboxTemporalHandler
 {
     bool CanHandle(string eventType);
@@ -117,9 +109,6 @@ public interface IOutboxTemporalHandler
     Task SendAsync(EventEnvelope envelope, CancellationToken cancellationToken = default);
 }
 
-/// <summary>
-/// Routes <c>WorkflowApprovalRequired</c> outbox rows through <see cref="IWorkflowTriggerBridge"/>.
-/// </summary>
 internal sealed class WorkflowApprovalOutboxTemporalHandler(
     IServiceScopeFactory scopes,
     ILogger<WorkflowApprovalOutboxTemporalHandler> logger) : IOutboxTemporalHandler

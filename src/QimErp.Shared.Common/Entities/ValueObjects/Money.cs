@@ -1,11 +1,15 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
+/// <summary>An amount that has no currency yet; call <see cref="In"/> to make it <see cref="Money"/>.</summary>
+public readonly record struct AmountWithoutCurrency(decimal Amount)
+{
+    public Money In(string currencyCode) => Money.Of(Amount, currencyCode);
+}
+
 public class Money
 {
-    private const string DefaultCurrency = "GHS";
-    
     public decimal Amount { get; set; }
-    public string CurrencyCode { get; set; } = DefaultCurrency;
+    public string CurrencyCode { get; set; } = string.Empty;
     public decimal ExchangeRate { get; set; } = 1.0m;
     public decimal? BaseCurrencyAmount { get; set; }
 
@@ -13,6 +17,7 @@ public class Money
     public decimal? BuyRate { get; set; }
     public decimal? SellRate { get; set; }
 
+    [Obsolete("Money needs a currency: use Money.Of(amount, currency) or Money.AmountOf(amount).In(currency).", error: true)]
     public Money() { }
 
     private Money(decimal amount, string currencyCode, decimal exchangeRate, decimal? baseCurrencyAmount)
@@ -23,18 +28,15 @@ public class Money
         BaseCurrencyAmount = baseCurrencyAmount;
     }
 
-    /// <summary>
-    /// Creates a Money instance with the specified amount.
-    /// Defaults to GHS currency if no currency is specified.
-    /// </summary>
-    /// <example>
-    /// Money.AmountOf(1000).In("USD").WithExchangeRate(12.5m)
-    /// Money.AmountOf(500) // defaults to GHS
-    /// </example>
-    public static Money AmountOf(decimal amount)
+    public static Money Of(decimal amount, string currencyCode)
     {
-        return new Money(amount, DefaultCurrency, 1.0m, null);
+        if (string.IsNullOrWhiteSpace(currencyCode))
+            throw new ArgumentException("Currency code is required", nameof(currencyCode));
+
+        return new Money(amount, currencyCode, 1.0m, null);
     }
+
+    public static AmountWithoutCurrency AmountOf(decimal amount) => new(amount);
 
     public Money In(string currencyCode)
     {

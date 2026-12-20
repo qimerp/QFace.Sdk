@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
-/// <summary>
-/// Value object representing quarterly budget amounts (Q1, Q2, Q3, Q4).
-/// Provides fluent API for setting quarterly amounts.
-/// </summary>
 public class QuarterlyAmounts
 {
     public Money? Q1 { get; set; }
@@ -11,7 +7,6 @@ public class QuarterlyAmounts
     public Money? Q3 { get; set; }
     public Money? Q4 { get; set; }
 
-    // Constructors
     public QuarterlyAmounts() { }
 
     public QuarterlyAmounts(Money? q1, Money? q2, Money? q3, Money? q4)
@@ -22,14 +17,8 @@ public class QuarterlyAmounts
         Q4 = q4;
     }
 
-    /// <summary>
-    /// Creates a new QuarterlyAmounts instance.
-    /// </summary>
     public static QuarterlyAmounts Create() => new();
 
-    /// <summary>
-    /// Sets the Q1 amount.
-    /// </summary>
     public QuarterlyAmounts InQ1(Money amount)
     {
         if (amount == null)
@@ -41,9 +30,6 @@ public class QuarterlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the Q2 amount.
-    /// </summary>
     public QuarterlyAmounts InQ2(Money amount)
     {
         if (amount == null)
@@ -55,9 +41,6 @@ public class QuarterlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the Q3 amount.
-    /// </summary>
     public QuarterlyAmounts InQ3(Money amount)
     {
         if (amount == null)
@@ -69,9 +52,6 @@ public class QuarterlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Sets the Q4 amount.
-    /// </summary>
     public QuarterlyAmounts InQ4(Money amount)
     {
         if (amount == null)
@@ -83,9 +63,6 @@ public class QuarterlyAmounts
         return this;
     }
 
-    /// <summary>
-    /// Gets the total of all quarterly amounts.
-    /// </summary>
     public Money? GetTotal(string currencyCode)
     {
         var total = (Q1?.Amount ?? 0) + (Q2?.Amount ?? 0) + (Q3?.Amount ?? 0) + (Q4?.Amount ?? 0);

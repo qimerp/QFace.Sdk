@@ -7,14 +7,17 @@ public class ResponseLoggingOptions
     public bool Enabled { get; set; } = true;
     public bool LogResponseBody { get; set; } = false;
     public bool LogResponseHeaders { get; set; } = true;
-    public int MaxBodyLength { get; set; } = 4096; // 4KB limit
+    public int MaxBodyLength { get; set; } = 4096;
     public string[] ExcludedPaths { get; set; } = { "/health", "/metrics", "/favicon.ico" };
-    public int[] ExcludedStatusCodes { get; set; } = { 404, 405 }; // Don't log 404s and 405s
+    public int[] ExcludedStatusCodes { get; set; } = { 404, 405 };
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
 }
 
 public class ResponseLoggingMiddleware
 {
+    // Stays below the 85 KB LOH threshold so large responses/exports never spike memory.
+    public const int MaxCapturedBodyBytes = 64 * 1024;
+
     private readonly RequestDelegate _next;
     private readonly ILogger<ResponseLoggingMiddleware> _logger;
     private readonly ResponseLoggingOptions _options;
@@ -30,38 +33,30 @@ public class ResponseLoggingMiddleware
     {
         try
         {
-            // Check if logging is disabled
-            if (!_options.Enabled)
+            if (!_options.Enabled || ShouldExcludePath(context.Request.Path))
             {
                 await _next(context);
                 return;
             }
 
-            // Check if path should be excluded
-            if (ShouldExcludePath(context.Request.Path))
+            if (!_options.LogResponseBody)
             {
                 await _next(context);
+                LogResponse(context, capturedBytes: null, captureTruncated: false);
                 return;
             }
 
-            // Capture the original response body stream
             var originalBodyStream = context.Response.Body;
-
-            using var memoryStream = new MemoryStream();
-            context.Response.Body = memoryStream;
+            using var captureStream = new BoundedResponseCaptureStream(originalBodyStream, MaxCapturedBodyBytes);
+            context.Response.Body = captureStream;
 
             try
             {
-                // Continue with the request pipeline
                 await _next(context);
-
-                // Log response details
-                await LogResponseAsync(context, memoryStream, originalBodyStream);
+                LogResponse(context, captureStream.GetCapturedBytes(), captureStream.Truncated);
             }
             finally
             {
-                // Restore the original stream even on exception, or exception middleware
-                // upstream will try to write into this (now-disposed) MemoryStream.
                 context.Response.Body = originalBodyStream;
             }
         }
@@ -75,7 +70,7 @@ public class ResponseLoggingMiddleware
 
     private bool ShouldExcludePath(PathString path)
     {
-        return _options.ExcludedPaths.Any(excludedPath => 
+        return _options.ExcludedPaths.Any(excludedPath =>
             path.StartsWithSegments(excludedPath, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -84,22 +79,14 @@ public class ResponseLoggingMiddleware
         return _options.ExcludedStatusCodes.Contains(statusCode);
     }
 
-    private async Task LogResponseAsync(HttpContext context, MemoryStream memoryStream, Stream originalBodyStream)
+    private void LogResponse(HttpContext context, byte[]? capturedBytes, bool captureTruncated)
     {
         var response = context.Response;
         var request = context.Request;
 
-        // Check if status code should be excluded
         if (ShouldExcludeStatusCode(response.StatusCode))
-        {
-            // Still need to copy the response back to the original stream
-            memoryStream.Position = 0;
-            await memoryStream.CopyToAsync(originalBodyStream);
             return;
-        }
 
-        // Escalate log level for error responses so 4xx/5xx stand out in logs and
-        // their bodies are captured even when the default log level is Warning+.
         var isError = response.StatusCode >= 400;
         var statusLogLevel = response.StatusCode switch
         {
@@ -112,12 +99,10 @@ public class ResponseLoggingMiddleware
         {
             _logger.Log(statusLogLevel, "HTTP response {StatusCode} {Method} {Path}",
                 response.StatusCode, request.Method, request.Path.Value ?? "");
-            memoryStream.Position = 0;
-            await memoryStream.CopyToAsync(originalBodyStream);
             return;
         }
 
-        var userService = context.RequestServices.GetService<ICurrentUserService>();
+        var userService = context.RequestServices?.GetService<ICurrentUserService>();
         using (_logger.BeginUserContextScope(userService))
         {
             _logger.Log(
@@ -129,7 +114,6 @@ public class ResponseLoggingMiddleware
                 context.TraceIdentifier);
         }
 
-        // Log response headers
         if (_options.LogResponseHeaders)
         {
             var headers = response.Headers
@@ -141,28 +125,23 @@ public class ResponseLoggingMiddleware
             }
         }
 
-        // Log response body. For error responses we always try to read the body —
-        // ignoring the content-type allowlist — because the whole point is to
-        // surface the failure reason in logs. For 2xx we respect the usual
-        // "only text-like content-types" heuristic.
-        if (_options.LogResponseBody && (isError || ShouldLogResponseBody(response.ContentType)))
+        if (_options.LogResponseBody && capturedBytes is { Length: > 0 } && (isError || ShouldLogResponseBody(response.ContentType)))
         {
-            var body = await GetResponseBodyAsync(memoryStream);
+            var body = FormatResponseBody(capturedBytes, captureTruncated);
             if (!string.IsNullOrEmpty(body))
             {
-                // Truncate body if it's too long
                 if (body.Length > _options.MaxBodyLength)
                 {
                     body = body[.._options.MaxBodyLength] + "... [truncated]";
+                }
+                else if (captureTruncated)
+                {
+                    body += "... [truncated]";
                 }
 
                 _logger.Log(statusLogLevel, "Response Body ({StatusCode}): {Body}", response.StatusCode, body);
             }
         }
-
-        // Copy the response back to the original stream
-        memoryStream.Position = 0;
-        await memoryStream.CopyToAsync(originalBodyStream);
     }
 
     private static bool ShouldLogResponseBody(string? contentType)
@@ -175,28 +154,23 @@ public class ResponseLoggingMiddleware
                contentType.Contains("application/xml", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<string> GetResponseBodyAsync(MemoryStream memoryStream)
+    private string FormatResponseBody(byte[] capturedBytes, bool captureTruncated)
     {
         try
         {
-            memoryStream.Position = 0;
-            using var reader = new StreamReader(memoryStream, Encoding.UTF8, leaveOpen: true);
-            var body = await reader.ReadToEndAsync();
-
-            // Try to format JSON for better readability
-            if (!string.IsNullOrEmpty(body))
+            var body = Encoding.UTF8.GetString(capturedBytes);
+            if (!captureTruncated && !string.IsNullOrEmpty(body))
             {
                 try
                 {
-                    var jsonDocument = JsonDocument.Parse(body);
-                    return JsonSerializer.Serialize(jsonDocument, new JsonSerializerOptions 
-                    { 
-                        WriteIndented = true 
+                    using var jsonDocument = JsonDocument.Parse(body);
+                    return JsonSerializer.Serialize(jsonDocument, new JsonSerializerOptions
+                    {
+                        WriteIndented = true
                     });
                 }
                 catch
                 {
-                    // If JSON parsing fails, return the original body
                     return body;
                 }
             }
@@ -209,16 +183,106 @@ public class ResponseLoggingMiddleware
             return string.Empty;
         }
     }
+
+    /// <summary>Pass-through wrapper that forwards all writes immediately while capping captured bytes.</summary>
+    internal sealed class BoundedResponseCaptureStream(Stream inner, int maxCaptureBytes) : Stream
+    {
+        private readonly MemoryStream _captured = new(Math.Min(maxCaptureBytes, 4096));
+        private int _capturedLength;
+
+        public bool Truncated { get; private set; }
+        public int CapturedLength => _capturedLength;
+
+        public byte[] GetCapturedBytes() => _captured.ToArray();
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position
+        {
+            get => inner.Position;
+            set => inner.Position = value;
+        }
+
+        public override void Flush() => inner.Flush();
+        public override Task FlushAsync(CancellationToken cancellationToken) => inner.FlushAsync(cancellationToken);
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            Capture(buffer.AsSpan(offset, count));
+            inner.Write(buffer, offset, count);
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Capture(buffer);
+            inner.Write(buffer);
+        }
+
+        public override void WriteByte(byte value)
+        {
+            Capture([value]);
+            inner.WriteByte(value);
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            Capture(buffer.AsSpan(offset, count));
+            return inner.WriteAsync(buffer, offset, count, cancellationToken);
+        }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Capture(buffer.Span);
+            return inner.WriteAsync(buffer, cancellationToken);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => inner.SetLength(value);
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _captured.Dispose();
+            base.Dispose(disposing);
+        }
+
+        private void Capture(ReadOnlySpan<byte> data)
+        {
+            if (data.IsEmpty)
+                return;
+
+            var remaining = maxCaptureBytes - _capturedLength;
+            if (remaining <= 0)
+            {
+                Truncated = true;
+                return;
+            }
+
+            if (data.Length > remaining)
+            {
+                _captured.Write(data[..remaining]);
+                _capturedLength += remaining;
+                Truncated = true;
+            }
+            else
+            {
+                _captured.Write(data);
+                _capturedLength += data.Length;
+            }
+        }
+    }
 }
 
-// Extension method for easy registration
 public static class ResponseLoggingMiddlewareExtensions
 {
     public static IApplicationBuilder UseResponseLogging(this IApplicationBuilder builder, Action<ResponseLoggingOptions>? configureOptions = null)
     {
         var options = new ResponseLoggingOptions();
         configureOptions?.Invoke(options);
-        
+
         return builder.UseMiddleware<ResponseLoggingMiddleware>(options);
     }
 
@@ -226,7 +290,7 @@ public static class ResponseLoggingMiddlewareExtensions
     {
         var options = new ResponseLoggingOptions();
         configuration.GetSection("Logging:ResponseLogging").Bind(options);
-        
+
         return builder.UseMiddleware<ResponseLoggingMiddleware>(options);
     }
 
@@ -235,7 +299,7 @@ public static class ResponseLoggingMiddlewareExtensions
         var options = new ResponseLoggingOptions();
         configuration.GetSection("Logging:ResponseLogging").Bind(options);
         configureOptions?.Invoke(options);
-        
+
         return builder.UseMiddleware<ResponseLoggingMiddleware>(options);
     }
-} 
+}

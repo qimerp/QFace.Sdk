@@ -51,7 +51,6 @@ public enum ProjectCostSource
     TimeEntry = 1
 }
 
-/// <summary>Started by Operations on <see cref="ProjectCostGlPosting.WorkflowTaskQueue"/>.</summary>
 [Workflow(ProjectCostGlPosting.WorkflowType)]
 public interface IProjectCostGlPostingWorkflow
 {

@@ -6,28 +6,18 @@ using QFace.Sdk.RedisCache.Services.Providers;
 
 namespace QFace.Sdk.RedisCache.Extensions;
 
-/// <summary>
-/// Extension methods for registering Redis Cache services
-/// </summary>
 public static class RedisCacheExtensions
 {
-    /// <summary>
-    /// Adds Redis Cache services to the service collection
-    /// </summary>
     public static IServiceCollection AddRedisCache(
         this IServiceCollection services, 
         IConfiguration configuration)
     {
-        // Register options
         services.Configure<RedisCacheOptions>(configuration.GetSection("RedisCache"));
         
-        // Register HTTP client factory for Upstash provider
         services.AddHttpClient("UpstashRedis");
         
-        // Register provider based on configuration
         services.AddSingleton<IRedisProvider>(sp => CreateRedisProvider(sp));
         
-        // Register main service
         services.AddScoped<IRedisCacheService, RedisCacheService>();
         services.AddScoped<IGlobalRedisCacheService, GlobalRedisCacheService>();
         

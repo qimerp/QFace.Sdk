@@ -7,6 +7,5 @@ public enum WorkflowApprovalGateState
 
     Off = 1,
 
-    /// <summary>Apply the tenant's workflow configuration for the entity.</summary>
     On = 2,
 }

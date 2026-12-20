@@ -4,9 +4,6 @@ using Microsoft.ML.Transforms.TimeSeries;
 
 namespace QFace.Sdk.AI.Algorithms;
 
-/// <summary>
-/// ML.NET-based forecasting algorithm using time series analysis
-/// </summary>
 public class MLForecastAlgorithm : IForecastAlgorithm
 {
     private readonly ILogger<MLForecastAlgorithm> _logger;
@@ -21,7 +18,6 @@ public class MLForecastAlgorithm : IForecastAlgorithm
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public Task<ForecastResult> CalculateForecastAsync(ForecastRequest request, ForecastMethod method, CancellationToken cancellationToken = default)
     {
         if (!_options.EnableMLForecasting)

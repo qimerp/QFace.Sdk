@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Entity-agnostic evaluation of workflow trigger conditions via reflection.
-/// </summary>
 public static class WorkflowTriggerConditionEvaluator
 {
     public static bool EvaluateAll(IWorkflowEnabled entity, IEnumerable<WorkflowTriggerCondition> conditions)

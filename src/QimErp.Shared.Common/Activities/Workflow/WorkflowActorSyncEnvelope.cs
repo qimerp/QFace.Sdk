@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Activities.Workflow;
 
-/// <summary>
-/// Ids-only actor sync envelope (DATA-11). Platform hydrates display fields via
-/// People sync-projection; do not put names/emails on this contract.
-/// </summary>
+/// <summary>Ids-only: never put names or emails on this contract; Platform hydrates them from the People sync projection.</summary>
 public sealed class WorkflowActorSyncEnvelope
 {
     public WorkflowActorSourceType SourceType { get; set; }

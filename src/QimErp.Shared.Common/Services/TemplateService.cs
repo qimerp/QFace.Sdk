@@ -12,9 +12,6 @@ public interface ITemplateService
     Task InvalidateCacheAsync(string templateName);
 }
 
-/// <summary>
-/// Template service that loads templates from S3 with Redis caching.
-/// </summary>
 public class TemplateService(
     IFileUploadService storage,
     IOptions<BlobStorageOptions> options,
@@ -27,12 +24,6 @@ public class TemplateService(
 
     private static bool _redisDisabledWarningLogged;
 
-    /// <summary>
-    /// Renders an email template by loading it from S3 (with Redis caching) and replacing tokens with provided values.
-    /// </summary>
-    /// <param name="templateName"></param>
-    /// <param name="replacements"></param>
-    /// <returns></returns>
     public async Task<string> RenderEmailTemplateAsync(string templateName, Dictionary<string, string> replacements)
     {
         try
@@ -48,9 +39,6 @@ public class TemplateService(
         }
     }
 
-    /// <summary>
-    /// Loads a template from S3 with Redis caching.
-    /// </summary>
     public async Task<string> LoadTemplateAsync(string templatePath)
     {
         var templateName = Path.GetFileNameWithoutExtension(Path.GetFileName(templatePath));
@@ -86,9 +74,6 @@ public class TemplateService(
         return content;
     }
 
-    /// <summary>
-    /// Invalidates the cache for the specified template.
-    /// </summary>
     public async Task InvalidateCacheAsync(string templateName)
     {
         var key = GetCacheKey(templateName);

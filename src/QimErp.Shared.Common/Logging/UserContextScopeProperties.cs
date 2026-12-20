@@ -1,12 +1,6 @@
 namespace QimErp.Shared.Common.Logging;
 
-// Deliberately does NOT put UserEmail/UserName into the log scope: BeginScope values are
-// carried on every log line emitted for the lifetime of the scope (a full HTTP request or
-// consumer action), so raw PII placed here leaks into every downstream log sink. TenantId
-// and UserId (an opaque identifier, not an email) are the only identity fields safe to
-// carry ambiently. Call sites that need email/name for their own logic (audit context,
-// notifications) still receive them as regular parameters — only the logging scope is
-// restricted here.
+// Never add UserEmail/UserName here: scope values ride on every log line, leaking PII.
 internal static class UserContextScopeProperties
 {
     public static List<KeyValuePair<string, object>> From(

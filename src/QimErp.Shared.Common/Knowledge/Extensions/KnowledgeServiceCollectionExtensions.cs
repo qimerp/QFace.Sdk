@@ -7,11 +7,7 @@ namespace QimErp.Shared.Common.Knowledge.Extensions;
 
 public static class KnowledgeServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the Knowledge/RAG stack (repository, ingestion, RAG service) against the
-    /// host's own DbContext — TDbContext must already have a KnowledgeChunks DbSet and
-    /// apply KnowledgeChunkConfiguration in OnModelCreating.
-    /// </summary>
+    /// <summary>TDbContext must already expose a KnowledgeChunks DbSet and apply KnowledgeChunkConfiguration.</summary>
     public static IServiceCollection AddKnowledgeServices<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {

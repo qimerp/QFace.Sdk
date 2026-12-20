@@ -18,8 +18,7 @@ public sealed class CachedAIOptionsProvider(
     private static readonly TimeSpan FreshWindow = TimeSpan.FromMinutes(5);
     private const string GlobalCacheKey = "__global__";
 
-    // Keyed by tenant id (or GlobalCacheKey for the platform-wide fallback) — a single shared
-    // slot would let one tenant's resolved options leak to another for up to FreshWindow.
+    // Keyed per tenant: a single shared slot would leak one tenant's options to another.
     private readonly ConcurrentDictionary<string, (AIOptions Options, DateTimeOffset CachedAt)> _cache = new();
 
     public async Task<AIOptions> GetOptionsAsync(CancellationToken cancellationToken = default)

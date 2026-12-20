@@ -4,16 +4,9 @@ using Microsoft.Extensions.Options;
 
 namespace QimErp.Shared.Common.Diagnostics.IntegrityChecks;
 
-/// <summary>
-/// Opt-in DI wiring for DATA-06 integrity checks. Neither helper is called by
-/// <c>AddDbContextWithOutbox</c> — a module must call both explicitly to get checks running.
-/// </summary>
+/// <summary>Opt-in: AddDbContextWithOutbox calls neither helper; a module must call both to run checks.</summary>
 public static class IntegrityCheckServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers <typeparamref name="TCheck"/> as an <see cref="IIntegrityCheck"/>. Call once per
-    /// check; <see cref="IntegrityCheckRunnerBackgroundService"/> picks up every registration.
-    /// </summary>
     public static IServiceCollection AddIntegrityCheck<TCheck>(this IServiceCollection services)
         where TCheck : class, IIntegrityCheck
     {
@@ -21,11 +14,6 @@ public static class IntegrityCheckServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers the <see cref="IntegrityCheckRunnerBackgroundService"/> hosted service that runs
-    /// every <see cref="IIntegrityCheck"/> registered via <see cref="AddIntegrityCheck{TCheck}"/>.
-    /// </summary>
-    /// <param name="configuration">Optional. When provided, options bind from the "IntegrityCheckRunner" section; when null, default values are used.</param>
     public static IServiceCollection AddIntegrityCheckRunner(
         this IServiceCollection services, IConfiguration? configuration = null)
     {

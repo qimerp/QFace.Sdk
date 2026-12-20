@@ -10,7 +10,6 @@ namespace QimErp.Shared.Common.Features.EntityCodes;
 public sealed class EntityCodeConfigResponse
 {
     public string EntityType { get; set; } = string.Empty;
-    /// <summary>Module that conceptually owns this entity type's numbering (e.g. "Payroll", "Inventory").</summary>
     public string Module { get; set; } = string.Empty;
     public string Prefix { get; set; } = string.Empty;
     public string Separator { get; set; } = string.Empty;
@@ -34,15 +33,6 @@ public sealed class UpdateEntityCodeConfigRequest
     public string ResetPeriod { get; set; } = nameof(CodeResetPeriod.Never);
 }
 
-/// <summary>
-/// Tenant-facing settings surface over <see cref="IEntityCodeService"/> — lets an admin see and
-/// edit the numbering rule (prefix/padding/reset behavior) for every entity type a module's own
-/// <see cref="IEntityCodeService"/> registration knows about.
-///
-/// Discovered automatically by Carter's assembly scan in every consuming module (no manual
-/// registration needed). Each module resolves its own concrete <see cref="IEntityCodeService"/>
-/// from DI, so the same route on two different module APIs returns two different entity lists.
-/// </summary>
 public sealed class EntityCodeSettingsEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)

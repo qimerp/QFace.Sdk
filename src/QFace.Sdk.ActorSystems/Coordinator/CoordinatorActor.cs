@@ -2,9 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace QFace.Sdk.ActorSystems.Coordinator;
 
-/// <summary>
-/// Base coordinator actor that provides a framework for coordination patterns
-/// </summary>
 public abstract class CoordinatorActor : BaseActor
 {
     protected readonly ILogger _logger;
@@ -27,7 +24,7 @@ public abstract class CoordinatorActor : BaseActor
 
     protected virtual void OnInitialize(CoordinationMessages.Initialize message)
     {
-        _logger.LogInformation("[{CoordinatorName}] Initializing coordinator", GetType().Name);
+        _logger.LogInformation("Initializing coordinator {CoordinatorName}", GetType().Name);
             
         CreateWorkerActors();
             
@@ -50,11 +47,10 @@ public abstract class CoordinatorActor : BaseActor
     {
         if (_workerActors.Count == 0)
         {
-            _logger.LogWarning("[{CoordinatorName}] No worker actors available to process work", GetType().Name);
+            _logger.LogWarning("No worker actors available to process work for {CoordinatorName}", GetType().Name);
             return;
         }
 
-        // Default to round-robin distribution
         _nextWorkerIndex = _nextWorkerIndex % _workerActors.Count;
         var workerKey = _workerActors.Keys.ElementAt(_nextWorkerIndex);
         var worker = _workerActors[workerKey];
@@ -72,7 +68,7 @@ public abstract class CoordinatorActor : BaseActor
             
         worker.Tell(message.WorkItem, Self);
             
-        _logger.LogDebug("[{CoordinatorName}] Distributed work {WorkId} to {WorkerKey}", 
+        _logger.LogDebug("Coordinator {CoordinatorName} distributed work {WorkId} to {WorkerKey}",
             GetType().Name, workId, workerKey);
             
         _nextWorkerIndex++;
@@ -80,22 +76,18 @@ public abstract class CoordinatorActor : BaseActor
 
     protected virtual void StoreWorkContext(Guid workId, WorkContext context)
     {
-        // In a real implementation, this would store the context
-        // Override this in implementations that need to track work
     }
 
     protected virtual void OnWorkCompleted(CoordinationMessages.WorkCompleted message)
     {
-        _logger.LogInformation("[{CoordinatorName}] Work {WorkId} completed", 
+        _logger.LogInformation("Coordinator {CoordinatorName} completed work {WorkId}",
             GetType().Name, message.WorkId);
             
-        // In a base implementation, we might just forward the result
-        // Implementations can override this for more complex behavior
     }
 
     protected virtual void OnCheckHealth(CoordinationMessages.CheckHealth message)
     {
-        _logger.LogDebug("[{CoordinatorName}] Performing health check on worker actors", GetType().Name);
+        _logger.LogDebug("Coordinator {CoordinatorName} performing health check on worker actors", GetType().Name);
             
         foreach (var worker in _workerActors.Values)
         {

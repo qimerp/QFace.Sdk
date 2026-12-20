@@ -23,7 +23,7 @@ internal sealed class ApprovalWorkflowQueryClient(
         if (result.WorkflowGone)
         {
             logger.LogDebug(
-                "[ApprovalWorkflowQueryClient] Workflow not running. WorkflowId={WorkflowId}",
+                "Workflow not running. WorkflowId={WorkflowId}",
                 workflowId);
 
             return new ApprovalWorkflowStateResult
@@ -37,7 +37,7 @@ internal sealed class ApprovalWorkflowQueryClient(
         if (!result.Success)
         {
             logger.LogWarning(
-                "[ApprovalWorkflowQueryClient] Query failed. WorkflowId={WorkflowId}, Error={Error}",
+                "Query failed. WorkflowId={WorkflowId}, Error={Error}",
                 workflowId, result.ErrorMessage);
 
             return new ApprovalWorkflowStateResult

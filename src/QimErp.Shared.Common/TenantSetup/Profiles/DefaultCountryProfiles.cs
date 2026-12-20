@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.TenantSetup.Profiles;
 
-/// <summary>
-/// Nigeria country setup profile — FIRS PAYE 2024, PenCom/NSITF pension,
-/// Labour Act 1990 leave entitlements, and statutory public holidays.
-/// </summary>
 public sealed class NigeriaCountryProfile : GhanaCountryProfile
 {
     public override bool SupportsOperationalSetup => true;
@@ -37,7 +33,6 @@ public sealed class NigeriaCountryProfile : GhanaCountryProfile
 
     public override IReadOnlyList<DeductionDefinition> GetDeductions() =>
     [
-        // PAYE is excluded — seeded separately via TaxConfiguration.
         new("DED-NSITF",  "NSITF Contribution",    "Percentage", 1m,    true,  false, "National Social Insurance Trust Fund — 1% of basic.",
             "2100-NSITF-PAY",     "NSITF Contribution Payable",
             "shield-check", "rgb(204, 251, 241)",    "var(--qim-teal)"),
@@ -83,7 +78,6 @@ public sealed class NigeriaCountryProfile : GhanaCountryProfile
         new("GRD-08", "Executive",        8,15_000_000m, 30_000_000m, "Executive level: VP and above with company-wide accountability."),
     ];
 
-    // Nigerian banks to be seeded in a future iteration.
     public override IReadOnlyList<BankSeedDefinition> GetBanks() => [];
 
     public override string GetPensionLedgerCode(int tier) => tier switch
@@ -129,8 +123,7 @@ public sealed class NigeriaCountryProfile : GhanaCountryProfile
 
     public override IReadOnlyList<TaxBracketDefinition> GetIncomeTaxBrackets() =>
     [
-        // Nigeria FIRS PAYE bands — chargeable income slab widths per year (NGN), 2024.
-        // SlabWidth=0 on the last band means "remainder / unlimited".
+        // FIRS PAYE 2024: annual slab widths (NGN); 0 on the last band means unlimited.
         new(300_000m,   7m),
         new(300_000m,  11m),
         new(500_000m,  15m),
@@ -287,10 +280,6 @@ public sealed class NigeriaCountryProfile : GhanaCountryProfile
     ];
 }
 
-/// <summary>
-/// Kenya country setup profile — KRA PAYE 2024, NSSF pension,
-/// Employment Act 2007 leave entitlements, and statutory public holidays.
-/// </summary>
 public sealed class KenyaCountryProfile : GhanaCountryProfile
 {
     public override bool SupportsOperationalSetup => true;
@@ -324,7 +313,6 @@ public sealed class KenyaCountryProfile : GhanaCountryProfile
 
     public override IReadOnlyList<DeductionDefinition> GetDeductions() =>
     [
-        // PAYE is excluded — seeded separately via TaxConfiguration.
         new("DED-NSSF",   "NSSF Contribution",     "Fixed",      200m,  true,  false, "National Social Security Fund — flat KES 200/month.",
             "2100-NSSF-PAY",      "NSSF Employee Payable",
             "shield-check", "rgb(204, 251, 241)",    "var(--qim-teal)"),
@@ -362,7 +350,6 @@ public sealed class KenyaCountryProfile : GhanaCountryProfile
         new("GRD-08", "Executive",        8, 450_000m, 800_000m, "Executive level: VP and above with company-wide accountability."),
     ];
 
-    // Kenyan banks to be seeded in a future iteration.
     public override IReadOnlyList<BankSeedDefinition> GetBanks() => [];
 
     public override string GetPensionLedgerCode(int tier) => tier switch
@@ -392,9 +379,7 @@ public sealed class KenyaCountryProfile : GhanaCountryProfile
     ];
 
     public override StatutoryPensionConfig GetPensionConfig() => new(
-        // NSSF Act 2013: flat KES 200/month employee + KES 200/month employer.
-        // Rates stored as 0 because the deduction is flat (not percentage).
-        // Flat amounts are seeded separately via GetDeductions (DED-NSSF).
+        // NSSF is a flat KES 200/month each side, seeded via DED-NSSF; rates here stay 0.
         PensionAuthorityName:      "NSSF",
         EmployeeRateTier1:         0m,
         EmployerRateTier1:         0m,
@@ -411,8 +396,7 @@ public sealed class KenyaCountryProfile : GhanaCountryProfile
 
     public override IReadOnlyList<TaxBracketDefinition> GetIncomeTaxBrackets() =>
     [
-        // Kenya KRA PAYE bands — chargeable income slab widths per month (KES), 2024.
-        // SlabWidth=0 on the last band means "remainder / unlimited".
+        // KRA PAYE 2024: monthly slab widths (KES); 0 on the last band means unlimited.
         new(24_000m,  10m),
         new(8_333m,   25m),
         new(0m,       30m),
@@ -570,11 +554,7 @@ public sealed class KenyaCountryProfile : GhanaCountryProfile
     ];
 }
 
-/// <summary>
-/// Tanzania stub — inherits Ghana statutory defaults.
-/// TODO: Override GetPensionConfig (NSSF/PPF rates), GetIncomeTaxBrackets (TRA PAYE bands),
-///       GetLeaveTypes (Employment and Labour Relations Act 2004), and GetPublicHolidays when properly implemented.
-/// </summary>
+/// <summary>Stub: inherits Ghana pension, PAYE, leave and holiday defaults.</summary>
 public sealed class TanzaniaCountryProfile : GhanaCountryProfile
 {
     public override bool SupportsOperationalSetup => false;
@@ -608,7 +588,6 @@ public sealed class TanzaniaCountryProfile : GhanaCountryProfile
 
     public override IReadOnlyList<DeductionDefinition> GetDeductions() =>
     [
-        // PAYE is excluded — seeded separately via TaxConfiguration.
         new("DED-NSSF",   "NSSF Contribution",     "Percentage", 10m,   true,  false, "National Social Security Fund — 10% of basic salary.",
             "2100-NSSF-PAY",      "NSSF Employee Payable",
             "shield-check", "rgb(204, 251, 241)",    "var(--qim-teal)"),
@@ -646,7 +625,6 @@ public sealed class TanzaniaCountryProfile : GhanaCountryProfile
         new("GRD-08", "Executive",        8, 4_500_000m, 8_000_000m, "Executive level: VP and above with company-wide accountability."),
     ];
 
-    // Tanzanian banks to be seeded in a future iteration.
     public override IReadOnlyList<BankSeedDefinition> GetBanks() => [];
 
     public override string GetPensionLedgerCode(int tier) => tier switch

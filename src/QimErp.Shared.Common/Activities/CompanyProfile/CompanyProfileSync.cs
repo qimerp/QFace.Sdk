@@ -13,11 +13,7 @@ public static class CompanyProfileSync
         $"company-profile-sync-{tenantId}-{companyId:N}-{sourceVersion}";
 }
 
-/// <summary>
-/// Platform → Accounting snapshot of one company's document header (legal name, tax ids, address, contact, logo).
-/// Accounting drops a snapshot whose <see cref="SourceVersion"/> is not newer than the one it holds.
-/// The top-level <see cref="CompanyId"/> makes the Temporal interceptor run the consuming activity company-scoped.
-/// </summary>
+/// <summary>Accounting drops a snapshot whose <see cref="SourceVersion"/> is not newer than the one it holds; the top-level <see cref="CompanyId"/> makes the consuming activity company-scoped.</summary>
 public class CompanyProfileChanged
 {
     public string TenantId { get; set; } = string.Empty;
@@ -55,7 +51,6 @@ public class CompanyProfileChanged
     public long SourceVersion { get; set; }
 }
 
-/// <summary>Started by Platform on <see cref="CompanyProfileSync.TaskQueue"/>, once per company version, only for tenants with Core Accounting.</summary>
 [Workflow(CompanyProfileSync.WorkflowType)]
 public interface ICompanyProfileSyncWorkflow
 {
@@ -63,7 +58,6 @@ public interface ICompanyProfileSyncWorkflow
     Task RunAsync(CompanyProfileChanged change);
 }
 
-/// <summary>Hosted by Accounting on <see cref="CompanyProfileSync.TaskQueue"/>.</summary>
 public interface ICompanyProfileSyncActivity
 {
     [Activity(CompanyProfileSync.ActivityName)]

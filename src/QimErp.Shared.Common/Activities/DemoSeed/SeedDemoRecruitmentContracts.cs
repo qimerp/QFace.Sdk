@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Recruitment-side child workflow that seeds demo job postings, candidates,
-/// pipeline stages, interviews, and offers for the seeded tenant.
-/// Owned by qimerp-hroperations-recruitment-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoRecruitmentWorkflow")]
 public interface ISeedDemoRecruitmentWorkflow
 {

@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Security;
 
-/// <summary>DATA-25 column classification. PII and Sensitive require encryption at rest plus blind-index lookup.</summary>
+/// <summary>Column classification: PII and Sensitive require encryption at rest plus blind-index lookup.</summary>
 public enum DataClassification
 {
     Public = 0,

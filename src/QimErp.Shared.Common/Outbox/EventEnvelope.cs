@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>Transport-facing view of a claimed outbox row.</summary>
 public sealed class EventEnvelope
 {
     public Guid OutboxId { get; init; }

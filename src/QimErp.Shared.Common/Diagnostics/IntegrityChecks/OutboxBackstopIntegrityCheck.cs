@@ -2,12 +2,6 @@ using QimErp.Shared.Common.Outbox;
 
 namespace QimErp.Shared.Common.Diagnostics.IntegrityChecks;
 
-/// <summary>
-/// DATA-06 sample check: counts <see cref="OutboxMessage"/> rows of this service's origin left
-/// unprocessed past <see cref="_staleAfter"/>, i.e. the backstop for the relay itself having stalled
-/// (crashed, deadlocked, or never started). Stuck rows of other origins are reported in
-/// <see cref="IntegrityCheckResult.NotOwnedCounts"/>, not in the count.
-/// </summary>
 public sealed class OutboxBackstopIntegrityCheck<TContext> : IIntegrityCheck
     where TContext : DbContext
 {

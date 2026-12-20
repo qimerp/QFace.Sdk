@@ -3,12 +3,7 @@ using Newtonsoft.Json.Serialization;
 
 namespace QFace.Sdk.RedisCache.Services.Providers;
 
-/// <summary>
-/// Newtonsoft settings for cache round-trips. Domain entities use private setters and
-/// non-public constructors; with default settings those properties silently deserialize
-/// to their defaults ("" / 0 / false) on every cache hit while collections survive
-/// (populated in place through their getters). These settings make the round-trip faithful.
-/// </summary>
+/// <summary>Required for faithful round-trips: with default settings, private setters silently deserialize to default values.</summary>
 internal static class RedisJsonSettings
 {
     public static readonly JsonSerializerSettings Settings = new()

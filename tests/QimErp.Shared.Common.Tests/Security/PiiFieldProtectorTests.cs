@@ -39,4 +39,35 @@ public class PiiFieldProtectorTests
         var act = () => protector.Unprotect(Convert.ToBase64String(new byte[8]));
         act.Should().Throw<CryptographicException>();
     }
+
+    [Fact]
+    public void Protect_and_Unprotect_round_trip_with_string_and_byte_aad()
+    {
+        var key = SHA256.HashData(Encoding.UTF8.GetBytes("qimerp-dev-pii-field-key"));
+        var protector = new PiiFieldProtector(key);
+        const string aad = "tenant-1:employee-42:bank-account";
+
+        var cipher = protector.Protect("0123456789", aad);
+        protector.Unprotect(cipher, aad).Should().Be("0123456789");
+        protector.Unprotect(cipher, Encoding.UTF8.GetBytes(aad).AsSpan()).Should().Be("0123456789");
+    }
+
+    [Fact]
+    public void Unprotect_rejects_mismatched_or_missing_aad()
+    {
+        var key = SHA256.HashData(Encoding.UTF8.GetBytes("qimerp-dev-pii-field-key"));
+        var protector = new PiiFieldProtector(key);
+
+        var cipherWithAad = protector.Protect("secret-iban", "tenant-1:record-1");
+
+        var wrongAad = () => protector.Unprotect(cipherWithAad, "tenant-2:record-1");
+        var missingAad = () => protector.Unprotect(cipherWithAad);
+
+        wrongAad.Should().Throw<CryptographicException>();
+        missingAad.Should().Throw<CryptographicException>();
+
+        var cipherWithoutAad = protector.Protect("legacy-iban");
+        var unexpectedAad = () => protector.Unprotect(cipherWithoutAad, "tenant-1:record-1");
+        unexpectedAad.Should().Throw<CryptographicException>();
+    }
 }

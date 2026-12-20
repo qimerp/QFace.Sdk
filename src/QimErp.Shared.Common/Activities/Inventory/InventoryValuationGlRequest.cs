@@ -28,7 +28,7 @@ public class InventoryValuationGlRequest
     public Guid ProductId { get; set; }
     public string ProductCode { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
-    public long WarehouseId { get; set; }
+    public Guid WarehouseId { get; set; }
     public string MovementType { get; set; } = string.Empty;
     public InventoryValuationDirection Direction { get; set; }
     public InventoryValuationOffset OffsetRole { get; set; }

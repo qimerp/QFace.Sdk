@@ -5,11 +5,7 @@ using QimErp.Shared.Common.Options;
 
 namespace QimErp.Shared.Common.Filters;
 
-/// <summary>
-/// Endpoint filter that validates X-Internal-Api-Key on every endpoint it is attached to.
-/// Fails closed: an unset <see cref="InternalApiOptions.ExpectedApiKey"/> rejects all requests.
-/// Use with MapGroup("/internal").AddEndpointFilter&lt;InternalApiAuthFilter&gt;().
-/// </summary>
+/// <summary>Validates X-Internal-Api-Key; fails closed when <see cref="InternalApiOptions.ExpectedApiKey"/> is unset.</summary>
 public class InternalApiAuthFilter(IOptions<InternalApiOptions> options) : IEndpointFilter
 {
     private const string HeaderName = "X-Internal-Api-Key";

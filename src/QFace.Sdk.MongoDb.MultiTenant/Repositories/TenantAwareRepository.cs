@@ -1,9 +1,6 @@
 namespace QFace.Sdk.MongoDb.MultiTenant.Repositories;
 
-/// <summary>
-/// Decorator for repository that automatically applies tenant ID from the tenant accessor
-/// </summary>
-/// <typeparam name="TDocument">The document type</typeparam>
+/// <summary>Decorator that scopes every operation to the current tenant from ITenantAccessor.</summary>
 public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument> 
     where TDocument : TenantBaseDocument
 {
@@ -11,17 +8,8 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
     private readonly ITenantAccessor _tenantAccessor;
     private readonly ILogger<TenantAwareRepository<TDocument>> _logger;
         
-    /// <summary>
-    /// Gets the name of the collection
-    /// </summary>
     public string CollectionName => _innerRepository.CollectionName;
         
-    /// <summary>
-    /// Creates a new tenant-aware repository
-    /// </summary>
-    /// <param name="innerRepository">The inner repository to decorate</param>
-    /// <param name="tenantAccessor">The tenant accessor</param>
-    /// <param name="logger">The logger</param>
     public TenantAwareRepository(
         IMongoRepository<TDocument> innerRepository,
         ITenantAccessor tenantAccessor,
@@ -32,9 +20,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
         
-    /// <summary>
-    /// Gets all documents in the collection with tenant filtering
-    /// </summary>
     public async Task<IEnumerable<TDocument>> GetAllAsync(
         bool includeInactive = false,
         CancellationToken cancellationToken = default)
@@ -47,16 +32,12 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return new List<TDocument>();
         }
             
-        // Use custom filter to include tenant ID constraint
         return await _innerRepository.FindAsync(
             doc => doc.TenantId == tenantId,
             includeInactive,
             cancellationToken);
     }
         
-    /// <summary>
-    /// Gets a document by its ID with tenant validation
-    /// </summary>
     public async Task<TDocument> GetByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -69,16 +50,12 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return null;
         }
             
-        // Use custom filter to include tenant ID constraint
         return await _innerRepository.FindOneAsync(
             doc => doc.Id == id && doc.TenantId == tenantId,
-            true, // includeInactive = true to make sure we find it regardless of IsActive
+            true, // includeInactive
             cancellationToken);
     }
         
-    /// <summary>
-    /// Finds a single document matching the filter expression with tenant filtering
-    /// </summary>
     public async Task<TDocument> FindOneAsync(
         Expression<Func<TDocument, bool>> filterExpression,
         bool includeInactive = false,
@@ -92,7 +69,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return null;
         }
             
-        // Combine the filter expression with tenant ID constraint
         var tenantFilter = BuildTenantFilter(filterExpression, tenantId);
             
         return await _innerRepository.FindOneAsync(
@@ -101,9 +77,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Finds all documents matching the filter expression with tenant filtering
-    /// </summary>
     public async Task<IEnumerable<TDocument>> FindAsync(
         Expression<Func<TDocument, bool>> filterExpression,
         bool includeInactive = false,
@@ -117,7 +90,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return new List<TDocument>();
         }
             
-        // Combine the filter expression with tenant ID constraint
         var tenantFilter = BuildTenantFilter(filterExpression, tenantId);
             
         return await _innerRepository.FindAsync(
@@ -126,9 +98,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Inserts a document with tenant ID
-    /// </summary>
     public async Task InsertOneAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
@@ -141,7 +110,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             throw new InvalidOperationException("Cannot insert document: No tenant context available");
         }
             
-        // Set tenant ID on the document
         document.TenantId = tenantId;
             
         await _innerRepository.InsertOneAsync(
@@ -149,9 +117,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Inserts multiple documents with tenant ID
-    /// </summary>
     public async Task InsertManyAsync(
         IEnumerable<TDocument> documents,
         CancellationToken cancellationToken = default)
@@ -164,7 +129,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             throw new InvalidOperationException("Cannot insert documents: No tenant context available");
         }
             
-        // Set tenant ID on all documents
         foreach (var document in documents)
         {
             document.TenantId = tenantId;
@@ -175,9 +139,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Updates a document with tenant validation
-    /// </summary>
     public async Task<bool> UpdateAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
@@ -190,7 +151,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // First check if document belongs to current tenant
         var existingDoc = await GetByIdAsync(document.Id, cancellationToken);
         if (existingDoc == null)
         {
@@ -198,7 +158,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // Ensure tenant ID is preserved on update
         document.TenantId = tenantId;
             
         return await _innerRepository.UpdateAsync(
@@ -206,9 +165,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Replaces a document with tenant validation
-    /// </summary>
     public async Task<bool> ReplaceOneAsync(
         TDocument document,
         CancellationToken cancellationToken = default)
@@ -221,7 +177,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // First check if document belongs to current tenant
         var existingDoc = await GetByIdAsync(document.Id, cancellationToken);
         if (existingDoc == null && !string.IsNullOrEmpty(document.Id))
         {
@@ -229,7 +184,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // Ensure tenant ID is set on new/replacement document
         document.TenantId = tenantId;
             
         return await _innerRepository.ReplaceOneAsync(
@@ -237,9 +191,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Deletes a document by ID with tenant validation
-    /// </summary>
     public async Task<bool> DeleteByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -252,7 +203,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // First check if document belongs to current tenant
         var existingDoc = await GetByIdAsync(id, cancellationToken);
         if (existingDoc == null)
         {
@@ -260,8 +210,7 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // For deletion, we need a custom filter with tenant constraint
-        // We can't just use the inner repository's DeleteByIdAsync because it doesn't filter by tenant
+        // The inner repository's DeleteByIdAsync does not filter by tenant.
         var filter = Builders<TDocument>.Filter.And(
             Builders<TDocument>.Filter.Eq(doc => doc.Id, id),
             Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -278,9 +227,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
         return success;
     }
         
-    /// <summary>
-    /// Soft deletes a document by ID with tenant validation
-    /// </summary>
     public async Task<bool> SoftDeleteByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -293,7 +239,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // First check if document belongs to current tenant
         var existingDoc = await GetByIdAsync(id, cancellationToken);
         if (existingDoc == null)
         {
@@ -301,7 +246,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // For soft deletion, we need a custom filter with tenant constraint
         var filter = Builders<TDocument>.Filter.And(
             Builders<TDocument>.Filter.Eq(doc => doc.Id, id),
             Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -322,9 +266,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
         return success;
     }
         
-    /// <summary>
-    /// Restores a soft-deleted document with tenant validation
-    /// </summary>
     public async Task<bool> RestoreByIdAsync(
         string id,
         CancellationToken cancellationToken = default)
@@ -337,7 +278,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // First check if document belongs to current tenant
         var existingDoc = await GetByIdAsync(id, cancellationToken);
         if (existingDoc == null)
         {
@@ -345,7 +285,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return false;
         }
             
-        // For restoration, we need a custom filter with tenant constraint
         var filter = Builders<TDocument>.Filter.And(
             Builders<TDocument>.Filter.Eq(doc => doc.Id, id),
             Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -366,15 +305,10 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
         return success;
     }
         
-    /// <summary>
-    /// Creates indexes for the collection
-    /// </summary>
     public async Task CreateIndexesAsync(CancellationToken cancellationToken = default)
     {
-        // Create standard indexes
         await _innerRepository.CreateIndexesAsync(cancellationToken);
             
-        // Also create tenant index for better performance
         var collection = GetCollection();
         var indexModel = new CreateIndexModel<TDocument>(
             Builders<TDocument>.IndexKeys.Ascending(x => x.TenantId),
@@ -384,9 +318,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
         await collection.Indexes.CreateOneAsync(indexModel, cancellationToken: cancellationToken);
     }
         
-    /// <summary>
-    /// Counts documents with tenant filtering
-    /// </summary>
     public async Task<long> CountAsync(
         Expression<Func<TDocument, bool>> filterExpression = null,
         bool includeInactive = false,
@@ -400,7 +331,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return 0;
         }
             
-        // Combine the filter expression with tenant ID constraint
         var tenantFilter = filterExpression != null 
             ? BuildTenantFilter(filterExpression, tenantId)
             : doc => doc.TenantId == tenantId;
@@ -411,9 +341,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Executes a bulk write operation with tenant validation
-    /// </summary>
     public async Task<BulkWriteResult<TDocument>> BulkWriteAsync(
         IEnumerable<WriteModel<TDocument>> writeModels,
         CancellationToken cancellationToken = default)
@@ -426,14 +353,12 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             throw new InvalidOperationException("Cannot execute bulk write: No tenant context available");
         }
             
-        // Need to modify write models to include tenant constraints
         var tenantWriteModels = new List<WriteModel<TDocument>>();
             
         foreach (var writeModel in writeModels)
         {
             if (writeModel is InsertOneModel<TDocument> insertModel)
             {
-                // Set tenant ID on document
                 var document = insertModel.Document;
                 document.TenantId = tenantId;
                     
@@ -441,7 +366,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else if (writeModel is UpdateOneModel<TDocument> updateModel)
             {
-                // Add tenant filter to update filter
                 var tenantFilter = Builders<TDocument>.Filter.And(
                     updateModel.Filter,
                     Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -454,7 +378,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else if (writeModel is UpdateManyModel<TDocument> updateManyModel)
             {
-                // Add tenant filter to update filter
                 var tenantFilter = Builders<TDocument>.Filter.And(
                     updateManyModel.Filter,
                     Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -467,12 +390,10 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else if (writeModel is ReplaceOneModel<TDocument> replaceModel)
             {
-                // Add tenant filter to replace filter
                 var tenantFilter = Builders<TDocument>.Filter.And(
                     replaceModel.Filter,
                     Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
                     
-                // Set tenant ID on replacement document
                 var replacement = replaceModel.Replacement;
                 replacement.TenantId = tenantId;
                     
@@ -483,7 +404,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else if (writeModel is DeleteOneModel<TDocument> deleteModel)
             {
-                // Add tenant filter to delete filter
                 var tenantFilter = Builders<TDocument>.Filter.And(
                     deleteModel.Filter,
                     Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -492,7 +412,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else if (writeModel is DeleteManyModel<TDocument> deleteManyModel)
             {
-                // Add tenant filter to delete filter
                 var tenantFilter = Builders<TDocument>.Filter.And(
                     deleteManyModel.Filter,
                     Builders<TDocument>.Filter.Eq(doc => doc.TenantId, tenantId));
@@ -501,20 +420,15 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             }
             else
             {
-                // Unknown write model type, add as-is (shouldn't happen with standard MongoDB operations)
                 tenantWriteModels.Add(writeModel);
                 _logger.LogWarning("Unknown write model type: {WriteModelType}", writeModel.GetType().Name);
             }
         }
             
-        // Use collection directly for bulk write with tenant-scoped write models
         var collection = GetCollection();
         return await collection.BulkWriteAsync(tenantWriteModels, null, cancellationToken);
     }
         
-    /// <summary>
-    /// Finds documents with paging, sorting, and tenant filtering
-    /// </summary>
     public async Task<(IEnumerable<TDocument> Items, long TotalCount)> FindWithPagingAsync(
         Expression<Func<TDocument, bool>> filterExpression,
         Expression<Func<TDocument, object>> sortExpression,
@@ -532,7 +446,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             return (new List<TDocument>(), 0);
         }
             
-        // Combine the filter expression with tenant ID constraint
         var tenantFilter = BuildTenantFilter(filterExpression, tenantId);
             
         return await _innerRepository.FindWithPagingAsync(
@@ -545,37 +458,25 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
             cancellationToken);
     }
         
-    /// <summary>
-    /// Builds a combined filter expression that includes tenant ID constraint
-    /// </summary>
     private Expression<Func<TDocument, bool>> BuildTenantFilter(
         Expression<Func<TDocument, bool>> filterExpression, 
         string tenantId)
     {
-        // If we have a filter, combine it with tenant filter using expression trees
         var parameter = Expression.Parameter(typeof(TDocument), "doc");
             
-        // Original filter body with parameter replaced
         var originalBody = ParameterReplacer.Replace(filterExpression.Body, filterExpression.Parameters[0], parameter);
             
-        // Tenant filter: doc.TenantId == tenantId
         var tenantProperty = Expression.Property(parameter, nameof(TenantBaseDocument.TenantId));
         var tenantValue = Expression.Constant(tenantId);
         var tenantEquality = Expression.Equal(tenantProperty, tenantValue);
             
-        // Combine filters: originalFilter && tenantFilter
         var combinedBody = Expression.AndAlso(originalBody, tenantEquality);
             
-        // Create new lambda expression with combined body
         return Expression.Lambda<Func<TDocument, bool>>(combinedBody, parameter);
     }
         
-    /// <summary>
-    /// Gets the underlying MongoDB collection
-    /// </summary>
     private IMongoCollection<TDocument> GetCollection()
     {
-        // Use reflection to get the collection field from the inner repository
         var fieldInfo = _innerRepository.GetType()
             .GetField("_collection", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 
@@ -595,9 +496,6 @@ public class TenantAwareRepository<TDocument> : IMongoRepository<TDocument>
     }
 }
     
-/// <summary>
-/// Helper class for replacing parameters in expression trees
-/// </summary>
 internal class ParameterReplacer : ExpressionVisitor
 {
     private readonly ParameterExpression _oldParameter;

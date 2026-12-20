@@ -26,10 +26,6 @@ public sealed class BankingIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the Cal Bank Limited 49-station catalogue verbatim — full
-        // names, addresses, codes, descriptions, phones, emails, station types per the
-        // calbank-stations.xlsx reference. Other tiers fall back to the procedural city-
-        // pool builder so smaller banks land with a reasonable shape.
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _calbankStations[0];
@@ -55,8 +51,6 @@ public sealed class BankingIndustryProfile : IIndustryProfile
             CapacityMin: 100,
             CapacityMax: tier == CompanyTier.Corporate ? 3500 : 500);
 
-        // Branch counts by tier match the real world: GCB/Absa run 100-250 branches,
-        // rural banks/microfinance 5-30, startups 1-3.
         var branchCount = tier switch
         {
             CompanyTier.Startup   => Math.Max(1, targetEmployees / 200),
@@ -83,7 +77,6 @@ public sealed class BankingIndustryProfile : IIndustryProfile
                 CapacityMax: 80));
         }
 
-        // ATM lobbies — zero headcount, exist only to dress the org chart.
         var satelliteCount = branchCount / 3;
         var satellites = new List<StationSpec>(satelliteCount);
         for (var i = 0; i < satelliteCount; i++)
@@ -173,12 +166,6 @@ public sealed class BankingIndustryProfile : IIndustryProfile
             ["HR"]        = 0.10
         };
 
-    // Corporate-tier baseline OrgUnits — each carries rich Description / Budget /
-    // CostCenter / Purpose / Phone / Email-local-part sourced from the Cal Bank
-    // calbank-org-v2.xlsx reference data. The {Company} placeholder gets substituted
-    // with the actual tenant's company name at row-emit time so the same catalogue
-    // reads naturally for any banking tenant. Phone numbers and budget ranges are
-    // representative for a tier-1 commercial bank in Ghana (BOG-licensed, GSE-listed).
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC",       "Executive",            null,   OrgUnitKind.Executive, ExecJobs,
@@ -278,11 +265,6 @@ public sealed class BankingIndustryProfile : IIndustryProfile
         };
 
     
-    // Auto-generated from calbank-job-titles-fresh.xlsx — static role catalogue.
-    // Names, codes, descriptions, responsibilities, KPIs are IDENTICAL across every
-    // company seeded with this profile. {Company} placeholder is substituted with the
-    // actual company name at row-emit time so the same description reads naturally for
-    // any tenant (e.g. "Chairs the Acme Bank Board of Directors" / "Chairs the Cal Bank Board").
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
         new("BC-001", "Board Chairman", 5, 50000m, 85000m, "EXEC", null, true, "Master's Degree", 20, "Corporate Governance, Strategic Leadership, Risk Oversight, Stakeholder Management", "Chairs the {Company} Board of Directors and provides governance leadership", "EX-0", "Chair board and committee meetings; oversee MD performance; represent {Company} shareholders; set governance tone", "Board effectiveness rating, Shareholder returns, Governance compliance score, Regulatory relationship quality", 30),
@@ -367,9 +349,7 @@ public sealed class BankingIndustryProfile : IIndustryProfile
         new("INT-001", "Banking Intern / Apprentice", 1, 700m, 1200m, "HR", null, false, "Current University Student", 0, "Eagerness to Learn, Communication, MS Office, Numeracy, Professionalism, Teamwork", "Short-term placement for university students gaining practical {Company} banking experience", "T0", "Support assigned team with tasks; shadow senior {Company} staff; complete internship assessment; prepare departmental report; attend structured learning sessions", "Supervisor Assessment Score, Task Completion Rate, Attendance, Internship Report Quality, Learning Log Submission", 21),
     ];
     
-    // Auto-generated from calbank-stations.xlsx — static station catalogue.
-    // Phone numbers + addresses kept verbatim from the reference data; emails store ONLY
-    // the local part (before @) so the row factory appends the actual company TLD at runtime.
+    // Emails hold only the local part; the row factory appends the tenant domain.
     private static readonly StationSpec[] _calbankStations =
     [
         new("HO-001", "Head Office - Accra (Independence Avenue)", "Head Office", "Greater Accra", "Accra", "23 Independence Avenue, Ridge", 50, 100, "{Company} main corporate headquarters housing executive, divisional, and support functions", "+233 30 222 3100", "headoffice"),

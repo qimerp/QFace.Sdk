@@ -4,11 +4,6 @@ using QimErp.Shared.Common.Services.Cache;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Read-only cache service for workflow configurations.
-/// Retrieves configuration data from Redis distributed cache only.
-/// Uses an in-process L1 dictionary keyed by tenant+module+entity.
-/// </summary>
 public class WorkflowConfigCacheService : IWorkflowConfigCacheService
 {
     private readonly ISharedDistributedCacheService _cache;

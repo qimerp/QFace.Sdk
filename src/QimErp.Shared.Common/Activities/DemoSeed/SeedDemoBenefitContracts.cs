@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Benefit-side child workflow that seeds demo benefit plans, enrollments,
-/// and dependents for the seeded tenant.
-/// Owned by qimerp-hroperations-benefit-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoBenefitWorkflow")]
 public interface ISeedDemoBenefitWorkflow
 {

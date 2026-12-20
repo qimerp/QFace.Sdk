@@ -2,12 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Payroll-side child workflow that seeds realistic payroll configuration and
-/// per-employee salary structures, provident funds, loans, and advances for
-/// the employees already synced to Payroll from CoreHr.
-/// Owned by qimerp-payroll-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoPayrollWorkflow")]
 public interface ISeedDemoPayrollWorkflow
 {

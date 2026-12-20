@@ -1,10 +1,5 @@
 namespace QimErp.Shared.Common.Activities.TenantOnboarding;
 
-/// <summary>
-/// Shared request type for starting the TenantOnboardingWorkflow on Platform Orchestration.
-/// Used both by the IAM module (to dispatch the workflow via Temporal) and by the
-/// Platform Orchestration workflow internally.
-/// </summary>
 public class TenantOnboardingStartRequest
 {
     public Guid TenantId { get; set; }
@@ -31,7 +26,6 @@ public class TenantOnboardingStartRequest
     public string? PersonalEmail { get; set; }
     public string EmployeeCount { get; set; } = string.Empty;
     public decimal? TotalCost { get; set; }
-    /// <summary>Display name of the selected plan (e.g. "Starter", "Pro").</summary>
     public string Plan { get; set; } = string.Empty;
     public string? TriggeredBy { get; set; }
 }
