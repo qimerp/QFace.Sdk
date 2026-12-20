@@ -1,5 +1,6 @@
 using FluentAssertions;
 using QimErp.Shared.Common.Activities.Inventory;
+using QimErp.Shared.Common.Activities.Procurement;
 using QimErp.Shared.Common.Sync;
 using QimErp.Shared.Common.TenantSetup;
 using Xunit;
@@ -183,7 +184,7 @@ public class ModuleSyncRegistryTests
     public void FilterByInstalled_PersonErasure_includes_all_external_employee_mirror_modules_and_CoreHr()
     {
         var runtime = ModuleSyncRegistry.GetRuntimeSubscribers(SyncType.PersonErasure);
-        runtime.Should().HaveCount(11);
+        runtime.Should().HaveCount(12);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreHR);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreAccounting);
         runtime.Should().NotContain(s => s.ModuleKey == ModuleKeys.CashManagement);
@@ -194,6 +195,7 @@ public class ModuleSyncRegistryTests
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Performance);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Project);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Inventory);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Procurement);
         runtime.Should().Contain(s => s.ActivitySuffix == "IAM" && !s.RequiresModuleSelection);
         runtime.Should().Contain(s => s.ActivitySuffix == "TenantBilling" && !s.RequiresModuleSelection);
 
@@ -209,8 +211,9 @@ public class ModuleSyncRegistryTests
                 ModuleKeys.Performance,
                 ModuleKeys.Project,
                 ModuleKeys.Inventory,
+                ModuleKeys.Procurement,
             ]);
-        subscribers.Should().HaveCount(11);
+        subscribers.Should().HaveCount(12);
         subscribers.Should().Contain(s =>
             s.ModuleKey == ModuleKeys.CoreHR
             && s.TaskQueue == ModuleSyncWorkflowQueues.PersonErasureParent
@@ -422,5 +425,34 @@ public class ModuleSyncRegistryTests
 
         ModuleSyncRegistry.FilterByInstalled(SyncType.PosSalesGl, [ModuleKeys.Inventory, ModuleKeys.POS])
             .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Procurement_RegistersPrerequisitesAndFinanceSyncRoutes()
+    {
+        ModuleSyncRegistry.TryResolveItemKey(ModuleKeys.Procurement).Should().Be("procurement");
+        ModuleSyncRegistry.ResolveSetupSteps("procurement").Should().Equal("SetupOperationsProcurementTenant");
+        ModuleSyncRegistry.ResolveSetupStepQueue("SetupOperationsProcurementTenant")
+            .Should().Be("qimerp-operations-procurement-tenant-setup");
+        ModuleSyncRegistry.ResolvePrerequisites("procurement")
+            .Select(p => p.ItemKey)
+            .Should().BeEquivalentTo(["core-accounting", "accounts-payable"]);
+
+        var poSubs = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.PurchaseOrderCommitted,
+            [ModuleKeys.Procurement, ModuleKeys.AccountsPayable]);
+        poSubs.Should().ContainSingle(s =>
+            s.TaskQueue == PurchaseOrderCommittedSync.ActivityTaskQueue
+            && s.ActivitySuffix == "Finance");
+
+        ModuleSyncRegistry.FilterByInstalled(SyncType.PurchaseOrderCommitted, [ModuleKeys.Inventory])
+            .Should().BeEmpty();
+
+        var vendorSubs = ModuleSyncRegistry.FilterByInstalled(
+            SyncType.Vendor,
+            [ModuleKeys.AccountsPayable, ModuleKeys.Procurement]);
+        vendorSubs.Should().ContainSingle(s =>
+            s.ModuleKey == ModuleKeys.Procurement
+            && s.TaskQueue == "qimerp-inventory-vendor-sync");
     }
 }

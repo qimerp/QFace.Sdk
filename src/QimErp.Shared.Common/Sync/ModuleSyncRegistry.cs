@@ -1,5 +1,6 @@
 using QimErp.Shared.Common.Activities.CompanyProfile;
 using QimErp.Shared.Common.Activities.Inventory;
+using QimErp.Shared.Common.Activities.Procurement;
 using QimErp.Shared.Common.TenantSetup;
 
 namespace QimErp.Shared.Common.Sync;
@@ -91,6 +92,12 @@ public static class ModuleSyncRegistry
             ["SetupOperationsProjectTenant"],
             EmployeeBackfillStep: "EnsureEmployeeInProject",
             AdminDataBackfillStep: "EnsureAdminDataInProject"),
+        new("procurement", ModuleKeys.Procurement,
+            ["SetupOperationsProcurementTenant"],
+            RequiresItemKey: "accounts-payable",
+            PrerequisiteItemKeys: ["core-accounting", "accounts-payable"],
+            EmployeeBackfillStep: "EnsureEmployeeInProcurement",
+            AdminDataBackfillStep: "EnsureAdminDataInProcurement"),
 
         new("attendance", ModuleKeys.Attendance, ["SetupAttendanceTenant"]),
         new("qim-ai", ModuleKeys.QimAI, []),
@@ -183,6 +190,7 @@ public static class ModuleSyncRegistry
         new("SetupOperationsInventoryTenant", "qimerp-operations-inventory-tenant-setup"),
         new("SetupPosTenant", "qimerp-operations-pos-tenant-setup"),
         new("SetupOperationsProjectTenant", "qimerp-operations-project-tenant-setup"),
+        new("SetupOperationsProcurementTenant", "qimerp-operations-procurement-tenant-setup"),
         new("SetupAttendanceTenant", "qimerp-corehr-employee-tenant-setup"),
         new("EnsureEmployeeInPayroll", "qimerp-payroll-tenant-setup"),
         new("EnsureEmployeeInLearning", "qimerp-learning-tenant-setup"),
@@ -196,6 +204,7 @@ public static class ModuleSyncRegistry
         new("EnsureEmployeeInSurveys", "qimerp-surveys-tenant-setup"),
         new("EnsureEmployeeInProject", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInInventory", "qimerp-operations-project-employee-sync"),
+        new("EnsureEmployeeInProcurement", "qimerp-operations-project-employee-sync"),
         new("EnsureEmployeeInCashManagement", "qimerp-finance-cash-management-employee-sync"),
         new("EnsureEmployeeInWorkflow", "qimerp-platform-workflow-actor-sync"),
 
@@ -248,6 +257,7 @@ public static class ModuleSyncRegistry
         new(SyncType.Employee, null, "qimerp-platform-employee-sync", "IAM", RequiresModuleSelection: false),
         new(SyncType.Employee, ModuleKeys.Project, "qimerp-operations-project-employee-sync", "Project"),
         new(SyncType.Employee, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
+        new(SyncType.Employee, ModuleKeys.Procurement, "qimerp-operations-project-employee-sync", "Procurement"),
         new(SyncType.Employee, ModuleKeys.CoreAccounting, "qimerp-finance-cash-management-employee-sync", "CashManagement"),
         new(SyncType.Employee, null, "qimerp-platform-tenantbilling-employee-sync", "TenantBilling", RequiresModuleSelection: false),
         new(SyncType.Employee, ModuleKeys.Workflow, "qimerp-platform-workflow-actor-sync", "Workflow"),
@@ -263,11 +273,13 @@ public static class ModuleSyncRegistry
         new(SyncType.AdminData, ModuleKeys.Performance, "qimerp-performance-admin-sync", "Performance"),
         new(SyncType.AdminData, ModuleKeys.Project, "qimerp-operations-project-admin-sync", "Project"),
         new(SyncType.AdminData, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
+        new(SyncType.AdminData, ModuleKeys.Procurement, "qimerp-operations-project-employee-sync", "Procurement"),
 
         new(SyncType.GlReference, ModuleKeys.Project, "qimerp-operations-project-gl-sync", "Project"),
         new(SyncType.GlReference, ModuleKeys.BudgetPlanning, "qimerp-finance-budget-planning-gl-sync", "BudgetPlanning"),
         new(SyncType.GlReference, ModuleKeys.CashManagement, "qimerp-finance-cash-management-gl-sync", "CashManagement"),
         new(SyncType.GlReference, ModuleKeys.Inventory, "qimerp-operations-inventory-gl-sync", "Inventory"),
+        new(SyncType.GlReference, ModuleKeys.Procurement, "qimerp-operations-inventory-gl-sync", "Procurement"),
 
         new(SyncType.AssignmentChanged, ModuleKeys.Payroll, "qimerp-payroll-employee-sync", "Payroll"),
 
@@ -284,6 +296,10 @@ public static class ModuleSyncRegistry
         new(SyncType.Customer, ModuleKeys.Inventory, "qimerp-inventory-customer-sync", "Inventory"),
         new(SyncType.Customer, ModuleKeys.Project, "qimerp-inventory-customer-sync", "Project"),
         new(SyncType.Vendor, ModuleKeys.Inventory, "qimerp-inventory-vendor-sync", "Inventory"),
+        new(SyncType.Vendor, ModuleKeys.Procurement, "qimerp-inventory-vendor-sync", "Procurement"),
+
+        new(SyncType.PurchaseOrderCommitted, ModuleKeys.AccountsPayable, PurchaseOrderCommittedSync.ActivityTaskQueue, "Finance"),
+        new(SyncType.SupplierQualified, ModuleKeys.AccountsPayable, SupplierQualifiedSync.ActivityTaskQueue, "Finance"),
 
         new(SyncType.InventoryValuationGl, ModuleKeys.CoreAccounting, ModuleSyncWorkflowQueues.InventoryValuationGlParent, "Gl"),
         new(SyncType.PosSalesGl, ModuleKeys.CoreAccounting, PosSalesGlPosting.ActivityTaskQueue, "Gl"),
@@ -300,6 +316,7 @@ public static class ModuleSyncRegistry
         new(SyncType.PersonErasure, ModuleKeys.Performance, "qimerp-performance-employee-sync", "Performance"),
         new(SyncType.PersonErasure, ModuleKeys.Project, "qimerp-operations-project-employee-sync", "Project"),
         new(SyncType.PersonErasure, ModuleKeys.Inventory, "qimerp-operations-project-employee-sync", "Inventory"),
+        new(SyncType.PersonErasure, ModuleKeys.Procurement, "qimerp-operations-project-employee-sync", "Procurement"),
         new(SyncType.PersonErasure, null, "qimerp-platform-employee-sync", "IAM", RequiresModuleSelection: false),
         new(SyncType.PersonErasure, null, "qimerp-platform-tenantbilling-employee-sync", "TenantBilling", RequiresModuleSelection: false),
     ];
