@@ -19,4 +19,6 @@ public enum SyncType
     InventoryVendorReturn,
     InventoryLandedCostGl,
     ProductCatalog,
+    PurchaseOrderCommitted,
+    SupplierQualified,
 }
