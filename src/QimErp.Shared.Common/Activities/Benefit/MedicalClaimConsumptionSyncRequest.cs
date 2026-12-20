@@ -1,11 +1,10 @@
 namespace QimErp.Shared.Common.Activities.Benefit;
 
-// Pushed by the module that owns the claim when it is approved or reversed. Benefit measures
-// medical headroom against these snapshots rather than reading the owning module's tables.
 public class MedicalClaimConsumptionSyncRequest
 {
     public string Action { get; set; } = string.Empty;
     public string TenantId { get; set; } = string.Empty;
+    public string? CompanyId { get; set; }
     public string? TriggeredBy { get; set; }
 
     public Guid EmployeeId { get; set; }

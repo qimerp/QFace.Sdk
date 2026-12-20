@@ -3,10 +3,7 @@ using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Behaviours;
 
-/// <summary>
-/// Creates an OpenTelemetry <see cref="Activity"/> for each MediatR request. Register after <see cref="LoggingBehaviour{TRequest,TResponse}"/>.
-/// Add <c>AddSource("QimErp.MediatR")</c> (or your host application name) when configuring tracing.
-/// </summary>
+/// <summary>Register after <see cref="LoggingBehaviour{TRequest,TResponse}"/>; tracing must <c>AddSource("QimErp.MediatR")</c>.</summary>
 public sealed class TracingBehaviour<TRequest, TResponse>(
     ILogger<TracingBehaviour<TRequest, TResponse>> logger,
     AnonymousRequestContext? anonymousRequest = null)

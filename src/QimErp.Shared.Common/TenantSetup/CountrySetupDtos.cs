@@ -9,11 +9,7 @@ public sealed record StatutoryPensionConfig(
     string Tier1TrusteeName, string Tier2TrusteeName,
     decimal? AnnualContributionCeiling);
 
-/// <summary>
-/// Defines a single PAYE tax band as a slab width + rate pair,
-/// matching the TaxBracket entity model used by the payroll engine.
-/// The last band typically has <see cref="SlabWidth"/> = 0 to indicate "remainder / unlimited".
-/// </summary>
+/// <summary><see cref="SlabWidth"/> = 0 on the last band means remainder / unlimited.</summary>
 public sealed record TaxBracketDefinition(
     decimal SlabWidth,
     decimal Rate);
@@ -36,11 +32,7 @@ public sealed record PublicHolidayDefinition(
     string Name, int Month, int Day, bool IsFixed,
     string? Note = null);
 
-/// <summary>
-/// Defines a default allowance type to seed when a tenant is set up.
-/// <see cref="CalculationType"/> is a string ("Fixed", "Percentage", "PerUnit") to avoid
-/// cross-project enum coupling between the SDK and individual payroll modules.
-/// </summary>
+/// <summary><see cref="CalculationType"/> is "Fixed", "Percentage" or "PerUnit".</summary>
 public sealed record AllowanceDefinition(
     string Code,
     string Name,
@@ -54,11 +46,7 @@ public sealed record AllowanceDefinition(
     string? IconBackground,
     string? IconForeground);
 
-/// <summary>
-/// Defines a default deduction type to seed when a tenant is set up.
-/// PAYE/income-tax deductions should NOT be included here — they are seeded
-/// separately through <see cref="ICountrySetupProfile.GetIncomeTaxBrackets"/>.
-/// </summary>
+/// <summary>Never include PAYE: it is seeded via <see cref="ICountrySetupProfile.GetIncomeTaxBrackets"/>.</summary>
 public sealed record DeductionDefinition(
     string Code,
     string Name,
@@ -73,9 +61,6 @@ public sealed record DeductionDefinition(
     string? IconBackground,
     string? IconForeground);
 
-/// <summary>
-/// Defines a pay grade with a salary band in the country's local currency.
-/// </summary>
 public sealed record GradeDefinition(
     string Code,
     string Name,
@@ -84,9 +69,6 @@ public sealed record GradeDefinition(
     decimal MaxSalary,
     string? Description);
 
-/// <summary>
-/// Defines a bank record to seed when a tenant is set up for a given country.
-/// </summary>
 public sealed record BankSeedDefinition(
     string Code,
     string Name,
@@ -98,10 +80,6 @@ public sealed record BankSeedDefinition(
     string HeadOfficeAddress,
     int DisplayOrder);
 
-/// <summary>
-/// Defines a country-specific employee identity document type to seed on tenant setup.
-/// Passport is expected to appear in every country list.
-/// </summary>
 public sealed record DocumentTypeDefinition(
     string Code,
     string Name,

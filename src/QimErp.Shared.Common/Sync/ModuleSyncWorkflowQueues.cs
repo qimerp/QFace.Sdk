@@ -1,6 +1,5 @@
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>Parent Temporal task queue bases for module-scoped sync workflows.</summary>
 public static class ModuleSyncWorkflowQueues
 {
     public const string EmployeeSyncParent = "qimerp-corehr-employee-sync";

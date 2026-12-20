@@ -16,7 +16,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (string.IsNullOrWhiteSpace(tenantId))
         {
             logger.LogDebug(
-                "[WorkflowModuleApprovalGate] Empty tenant — approval workflows disabled");
+                "Empty tenant — approval workflows disabled");
             return false;
         }
 
@@ -29,12 +29,12 @@ public sealed class WorkflowModuleApprovalGate(
                 return true;
             case ModuleAccess.NotInstalled:
                 logger.LogDebug(
-                    "[WorkflowModuleApprovalGate] Module {ModuleKey} not installed for tenant {TenantId} — skipping approval workflow",
+                    "Module {ModuleKey} not installed for tenant {TenantId} — skipping approval workflow",
                     ModuleKeys.Workflow, tenantId);
                 return false;
             default:
                 logger.LogWarning(
-                    "[WorkflowModuleApprovalGate] Module state unknown for tenant {TenantId} — treating {ModuleKey} as installed",
+                    "Module state unknown for tenant {TenantId} — treating {ModuleKey} as installed",
                     tenantId, ModuleKeys.Workflow);
                 WorkflowApprovalGateMetrics.RecordModuleStateUnknown(
                     WorkflowApprovalGateMetrics.AssumedEnabled, null, null);
@@ -69,7 +69,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (string.IsNullOrWhiteSpace(tenantId))
         {
             logger.LogError(
-                "[WorkflowModuleApprovalGate] No tenant resolved for a workflow-enabled {EntityType} {Operation} — refusing the write",
+                "No tenant resolved for a workflow-enabled {EntityType} {Operation} — refusing the write",
                 entityType, operation);
             WorkflowApprovalGateMetrics.RecordStateUnreadable(
                 WorkflowApprovalGateMetrics.TenantMissingSource, module, entityType, operation);
@@ -82,7 +82,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (access == ModuleAccess.NotInstalled)
         {
             logger.LogDebug(
-                "[WorkflowModuleApprovalGate] Module {ModuleKey} not installed for tenant {TenantId} — skipping approval workflow for {EntityType}",
+                "Module {ModuleKey} not installed for tenant {TenantId} — skipping approval workflow for {EntityType}",
                 ModuleKeys.Workflow, tenantId, entityType);
             return WorkflowApprovalGateState.Off;
         }
@@ -92,7 +92,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (string.IsNullOrWhiteSpace(module))
         {
             logger.LogError(
-                "[WorkflowModuleApprovalGate] No Workflow:Module is configured for {EntityType} {Operation} (tenant {TenantId}, module state {ModuleAccess}) — refusing the write",
+                "No Workflow:Module is configured for {EntityType} {Operation} (tenant {TenantId}, module state {ModuleAccess}) — refusing the write",
                 entityType, operation, tenantId, access);
             if (moduleUnknown)
                 WorkflowApprovalGateMetrics.RecordModuleStateUnknown(WorkflowApprovalGateMetrics.ModuleUnresolved, module, entityType);
@@ -111,7 +111,7 @@ public sealed class WorkflowModuleApprovalGate(
                 && !string.Equals(workflowCode, lookup.Config.CreateWorkflowCode, StringComparison.OrdinalIgnoreCase))
             {
                 logger.LogError(
-                    "[WorkflowModuleApprovalGate] {EntityType} create carries WorkflowCode {PresetCode} but tenant {TenantId} requires {ConfiguredCode} — refusing the write",
+                    "{EntityType} create carries WorkflowCode {PresetCode} but tenant {TenantId} requires {ConfiguredCode} — refusing the write",
                     entityType, workflowCode, tenantId, lookup.Config.CreateWorkflowCode);
                 WorkflowApprovalGateMetrics.RecordPresetCodeMismatch(module, entityType, operation);
                 throw new WorkflowPresetCodeMismatchException(
@@ -142,7 +142,7 @@ public sealed class WorkflowModuleApprovalGate(
                 return;
 
             logger.LogWarning(
-                "[WorkflowModuleApprovalGate] Module state unknown for tenant {TenantId}, {Module}/{EntityType} {Operation}: {Outcome} → {State}",
+                "Module state unknown for tenant {TenantId}, {Module}/{EntityType} {Operation}: {Outcome} → {State}",
                 tenantId, module, entityType, operation, decisionOutcome, decided);
             WorkflowApprovalGateMetrics.RecordModuleStateUnknown(decisionOutcome, module, entityType);
         }
@@ -163,7 +163,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (bound.Status == WorkflowDefinitionLookupStatus.Unknown)
         {
             logger.LogWarning(
-                "[WorkflowModuleApprovalGate] No workflow configuration and the published definition is unreadable for tenant {TenantId}, {Module}/{EntityType} {Operation} — refusing the write",
+                "No workflow configuration and the published definition is unreadable for tenant {TenantId}, {Module}/{EntityType} {Operation} — refusing the write",
                 tenantId, module, entityType, operation);
             WorkflowApprovalGateMetrics.RecordStateUnreadable(
                 WorkflowApprovalGateMetrics.DefinitionSource, module, entityType, operation);
@@ -178,7 +178,7 @@ public sealed class WorkflowModuleApprovalGate(
             && !string.Equals(bound.Definition!.WorkflowCode, workflowCode, StringComparison.OrdinalIgnoreCase))
         {
             logger.LogError(
-                "[WorkflowModuleApprovalGate] {EntityType} requests workflow {WorkflowCode}, which is not published, while {ActiveWorkflowCode} is active for tenant {TenantId} — refusing the write",
+                "{EntityType} requests workflow {WorkflowCode}, which is not published, while {ActiveWorkflowCode} is active for tenant {TenantId} — refusing the write",
                 entityType, workflowCode, bound.Definition.WorkflowCode, tenantId);
             WorkflowApprovalGateMetrics.RecordStateUnreadable(
                 WorkflowApprovalGateMetrics.PresetCodeUnpublished, module, entityType, operation);
@@ -189,7 +189,7 @@ public sealed class WorkflowModuleApprovalGate(
             return (WorkflowApprovalGateState.On, WorkflowApprovalGateMetrics.DefinitionFound);
 
         logger.LogError(
-            "[WorkflowModuleApprovalGate] Workflow configuration is missing for tenant {TenantId}, {Module}/{EntityType} but an active workflow definition is published — refusing {Operation} until Platform rewrites the configuration",
+            "Workflow configuration is missing for tenant {TenantId}, {Module}/{EntityType} but an active workflow definition is published — refusing {Operation} until Platform rewrites the configuration",
             tenantId, module, entityType, operation);
         WorkflowApprovalGateMetrics.RecordStateUnreadable(
             WorkflowApprovalGateMetrics.ConfigMissingSource, module, entityType, operation);
@@ -239,7 +239,7 @@ public sealed class WorkflowModuleApprovalGate(
         if (warm == WorkflowCacheWarmStatus.BoundAtWarm)
         {
             logger.LogError(
-                "[WorkflowModuleApprovalGate] {Module}/{EntityType} was bound when tenant {TenantId} was warmed but its configuration and definition keys are missing — refusing {Operation}",
+                "{Module}/{EntityType} was bound when tenant {TenantId} was warmed but its configuration and definition keys are missing — refusing {Operation}",
                 module, entityType, tenantId, operation);
             WorkflowApprovalGateMetrics.RecordStateUnreadable(
                 WorkflowApprovalGateMetrics.BoundKeyMissing, module, entityType, operation);
@@ -247,7 +247,7 @@ public sealed class WorkflowModuleApprovalGate(
         }
 
         logger.LogWarning(
-            "[WorkflowModuleApprovalGate] Nothing is bound for tenant {TenantId}, {Module}/{EntityType} {Operation}, but the workflow warm marker is {WarmStatus} — refusing the write",
+            "Nothing is bound for tenant {TenantId}, {Module}/{EntityType} {Operation}, but the workflow warm marker is {WarmStatus} — refusing the write",
             tenantId, module, entityType, operation, warm);
         WorkflowApprovalGateMetrics.RecordStateUnreadable(
             WorkflowApprovalGateMetrics.MarkerMissing, module, entityType, operation);

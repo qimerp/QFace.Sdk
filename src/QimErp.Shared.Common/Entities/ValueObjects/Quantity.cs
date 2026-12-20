@@ -1,15 +1,10 @@
 namespace QimErp.Shared.Common.Entities.ValueObjects;
 
-/// <summary>
-/// Value object representing a quantity with unit of measure.
-/// Used for inventory, materials, and other measurable items.
-/// </summary>
 public class Quantity
 {
     public decimal Amount { get; set; }
     public string? UnitOfMeasure { get; set; }
 
-    // Constructors
     public Quantity() { }
 
     public Quantity(decimal amount, string? unitOfMeasure = null)
@@ -21,13 +16,6 @@ public class Quantity
         UnitOfMeasure = unitOfMeasure;
     }
 
-    /// <summary>
-    /// Creates a Quantity instance with the specified amount.
-    /// </summary>
-    /// <example>
-    /// Quantity.Of(100).In("kg")
-    /// Quantity.Of(50) // no unit
-    /// </example>
     public static Quantity Of(decimal amount)
     {
         if (amount < 0)
@@ -36,9 +24,6 @@ public class Quantity
         return new Quantity(amount, null);
     }
 
-    /// <summary>
-    /// Sets the unit of measure for this Quantity instance.
-    /// </summary>
     public Quantity In(string? unitOfMeasure)
     {
         UnitOfMeasure = unitOfMeasure;

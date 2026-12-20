@@ -1,26 +1,16 @@
 namespace QFace.Sdk.AI.Algorithms;
 
-/// <summary>
-/// Simple trend analysis algorithm using linear trend calculation
-/// </summary>
 public class TrendAnalysisAlgorithm : IForecastAlgorithm
 {
     private readonly ILogger<TrendAnalysisAlgorithm> _logger;
 
-    /// <summary>
-    /// Algorithm name
-    /// </summary>
     public string AlgorithmName => "Trend";
 
-    /// <summary>
-    /// Initializes a new instance of TrendAnalysisAlgorithm
-    /// </summary>
     public TrendAnalysisAlgorithm(ILogger<TrendAnalysisAlgorithm> logger)
     {
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public Task<ForecastResult> CalculateForecastAsync(ForecastRequest request, ForecastMethod method, CancellationToken cancellationToken = default)
     {
         if (request.HistoricalData == null || request.HistoricalData.Count < 2)
@@ -31,7 +21,6 @@ public class TrendAnalysisAlgorithm : IForecastAlgorithm
         var sortedData = request.HistoricalData.OrderBy(d => d.Date).ToList();
         var dataCount = sortedData.Count;
 
-        // Calculate average growth rate
         var totalGrowth = 0.0m;
         var growthCount = 0;
 
@@ -57,7 +46,6 @@ public class TrendAnalysisAlgorithm : IForecastAlgorithm
 
         var forecastedValue = lastDataPoint.Value + (averageGrowthRate * (decimal)daysToTarget);
 
-        // Calculate confidence bounds (simple approach)
         var confidenceLevel = request.ConfidenceLevel ?? 80;
         var variance = CalculateVariance(sortedData);
         var standardDeviation = (decimal)Math.Sqrt((double)variance);
@@ -105,13 +93,12 @@ public class TrendAnalysisAlgorithm : IForecastAlgorithm
 
     private decimal GetZScore(int confidenceLevel)
     {
-        // Approximate Z-scores for common confidence levels
         return confidenceLevel switch
         {
             90 => 1.645m,
             95 => 1.96m,
             99 => 2.576m,
-            _ => 1.28m // Default for 80%
+            _ => 1.28m
         };
     }
 }

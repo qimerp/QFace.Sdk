@@ -1,18 +1,15 @@
-using System.Reflection;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QFace.Sdk.Temporal.Interceptors;
 using QimErp.Shared.Common.Services.MultiTenancy;
+using Temporalio.Activities;
 using Temporalio.Worker.Interceptors;
 using Xunit;
 
 namespace QimErp.Shared.Common.Tests.Temporal;
 
-/// <summary>
-/// Company-scope seeding in <see cref="TenantContextActivityInterceptor"/>.
-/// </summary>
 public sealed class CompanyScopeActivityInterceptorTests
 {
     private const string TenantA = "tenant-aaa-111";
@@ -33,7 +30,7 @@ public sealed class CompanyScopeActivityInterceptorTests
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         var sp = services.BuildServiceProvider();
 
-        var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+        var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
 
         CompanyScope? observed = null;
         var terminal = new TerminalInterceptor(() => observed = companyContext.Current);
@@ -92,7 +89,7 @@ public sealed class CompanyScopeActivityInterceptorTests
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         var sp = services.BuildServiceProvider();
 
-        var interceptor = new TenantContextActivityInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
+        var interceptor = new TenantHeaderWorkerInterceptor(sp.GetRequiredService<IServiceScopeFactory>());
         var wrapped = interceptor.InterceptActivity(new TerminalInterceptor(() => { }));
         await wrapped.ExecuteActivityAsync(MakeInput(new InputWithCompany(TenantA, CompanyA)));
 
@@ -101,29 +98,13 @@ public sealed class CompanyScopeActivityInterceptorTests
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static ExecuteActivityInput MakeInput(object payload)
+    private static ExecuteActivityInput MakeInput(object payload, string? tenantHeader = TenantA)
     {
-        var ctor = typeof(ExecuteActivityInput)
-            .GetConstructors(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
-            .FirstOrDefault()
-            ?? throw new InvalidOperationException("No ExecuteActivityInput constructor found.");
-
-        var ps = ctor.GetParameters();
-        var args = new object?[ps.Length];
-        for (var i = 0; i < ps.Length; i++)
-        {
-            var p = ps[i];
-            if (p.ParameterType == typeof(object[]))
-                args[i] = new[] { payload };
-            else if (p.HasDefaultValue)
-                args[i] = p.DefaultValue;
-            else if (p.ParameterType.IsValueType)
-                args[i] = Activator.CreateInstance(p.ParameterType);
-            else
-                args[i] = null;
-        }
-
-        return (ExecuteActivityInput)ctor.Invoke(args);
+        var activity = ActivityDefinition.Create("TestActivity", typeof(object), [payload.GetType()], 1, _ => null);
+        var headers = tenantHeader is null
+            ? new Dictionary<string, Temporalio.Api.Common.V1.Payload>()
+            : new Dictionary<string, Temporalio.Api.Common.V1.Payload> { [TenantHeaders.Name] = TenantHeaders.Encode(tenantHeader) };
+        return new ExecuteActivityInput(activity, [payload], headers);
     }
 
     private sealed class TerminalInterceptor(Action onExecute) : ActivityInboundInterceptor(null!)

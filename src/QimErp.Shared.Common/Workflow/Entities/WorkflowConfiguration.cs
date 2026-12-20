@@ -2,16 +2,10 @@ namespace QimErp.Shared.Common.Workflow.Entities;
 
 public class WorkflowConfiguration: GuidAuditableEntity
 {
-    /// <summary>
-    /// Module/Microservice identifier (e.g., "HR", "Recruitment", "Payroll")
-    /// Required to prevent EntityType conflicts across different modules
-    /// </summary>
+    /// <summary>Required: EntityType alone collides across modules.</summary>
     public string Module { get; set; } = "";
     
-    /// <summary>
-    /// Entity type this configuration applies to (e.g., "Employee", "JobRequisition", "PurchaseOrder")
-    /// </summary>
-    public string EntityType { get; set; } = ""; // Employee, PurchaseOrder, etc.
+    public string EntityType { get; set; } = "";
     public EntityWorkflowConfig Configuration { get; set; } = new();
     public int DefinitionVersion { get; set; } = 1;
     public string? Description { get; set; }

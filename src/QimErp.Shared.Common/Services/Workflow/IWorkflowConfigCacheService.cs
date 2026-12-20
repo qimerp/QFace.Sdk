@@ -1,10 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Read-only cache service for workflow configurations.
-/// Used by interceptors to check workflow rules without direct database access.
-/// All configuration data is read from Redis distributed cache.
-/// </summary>
 public interface IWorkflowConfigCacheService
 {
     [Obsolete(WorkflowConfigCacheObsolete.Message)]
@@ -23,7 +18,7 @@ public interface IWorkflowConfigCacheService
         string operation,
         string? tenantId = null);
 
-    /// <remarks>The default implementation cannot report <see cref="WorkflowConfigLookupStatus.Unknown"/>; override it.</remarks>
+    /// <summary>Override this: the default implementation cannot report <see cref="WorkflowConfigLookupStatus.Unknown"/>.</summary>
     async Task<WorkflowConfigLookup> LookupEntityConfigAsync(string module, string entityType, string? tenantId = null)
     {
 #pragma warning disable CS0618
@@ -32,10 +27,7 @@ public interface IWorkflowConfigCacheService
         return config is null ? WorkflowConfigLookup.Absent : WorkflowConfigLookup.Found(config);
     }
 
-    /// <remarks>
-    /// Without the marker a missing configuration key is not proof that nothing is bound. The default
-    /// implementation reports <see cref="WorkflowCacheWarmStatus.Unknown"/>, which refuses such writes; override it.
-    /// </remarks>
+    /// <summary>Override this: the default reports Unknown, which refuses writes, because a missing key without the warm marker is not proof nothing is bound.</summary>
     Task<WorkflowCacheWarmStatus> GetTenantWarmStatusAsync(string module, string entityType, string? tenantId = null) =>
         Task.FromResult(WorkflowCacheWarmStatus.Unknown);
 }

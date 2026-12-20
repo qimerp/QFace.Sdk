@@ -28,32 +28,57 @@ public abstract class WebhookBasedNotificationProvider(
         if (string.IsNullOrWhiteSpace(webhookUrl))
         {
             logger.LogInformation(
-                "[{Provider}] Stub send (no webhook URL configured): {Title}",
+                "Stub send for {Provider} (no webhook URL configured): {Title}",
                 ProviderId, payload.Title);
             return SendResult.Succeeded(ProviderId, $"stub-{Guid.CreateVersion7():N}");
+        }
+
+        if (!OutboundWebhookUrlValidator.TryValidateForProvider(
+                ProviderId,
+                webhookUrl,
+                out var validatedUri,
+                out var validationError))
+        {
+            logger.LogWarning(
+                "Blocked webhook send for {Provider}: {Reason}",
+                ProviderId, validationError);
+            return SendResult.Failed(ProviderId, validationError ?? "Invalid webhook URL.");
         }
 
         try
         {
             var client = httpClientFactory.CreateClient(nameof(WebhookBasedNotificationProvider));
             var body = BuildWebhookBody(payload);
-            using var response = await client.PostAsJsonAsync(webhookUrl, body, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, validatedUri)
+            {
+                Content = JsonContent.Create(body),
+            };
+            using var response = await client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = await response.Content.ReadAsStringAsync(cancellationToken);
+                var error = await OutboundWebhookUrlValidator.ReadSanitizedErrorBodyAsync(
+                    response.Content,
+                    cancellationToken);
                 logger.LogWarning(
-                    "[{Provider}] Webhook returned {Status}: {Error}",
+                    "Webhook for {Provider} returned {Status}: {Error}",
                     ProviderId, response.StatusCode, error);
-                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}: {error}");
+                return SendResult.Failed(ProviderId, $"HTTP {(int)response.StatusCode}");
             }
 
             return SendResult.Succeeded(ProviderId, $"webhook-{Guid.CreateVersion7():N}");
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[{Provider}] Webhook send failed", ProviderId);
-            return SendResult.Failed(ProviderId, ex.Message);
+            logger.LogError(ex, "Webhook send failed for {Provider}", ProviderId);
+            return SendResult.Failed(ProviderId, "The webhook call failed.");
         }
     }
 

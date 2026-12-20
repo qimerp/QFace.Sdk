@@ -31,10 +31,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
 
     public StationLayout BuildStations(CompanyTier tier, int targetEmployees, int randomSeed)
     {
-        // Corporate tier uses the curated tertiary-hospital station catalogue verbatim:
-        // a flagship Main Hospital plus regional / district hospitals, polyclinics, health
-        // centres and CHPS compounds spread across all 16 Ghana regions. Other tiers fall
-        // back to procedural generation so smaller providers land with a reasonable shape.
         if (tier == CompanyTier.Corporate)
         {
             var hqRow = _healthcareStations[0];
@@ -173,11 +169,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         ["ADMIN"]    = 0.15
     };
 
-    // Corporate-tier baseline OrgUnits — tertiary teaching-hospital archetype with
-    // separate medical/nursing/clinical-support/allied-health divisions plus
-    // outpatient/inpatient streams, emergency, operations, quality, finance, HR and IT.
-    // Description / Budget / CostCenter / Purpose / Phone / Email mirror Banking's pattern.
-    // The {Company} placeholder is substituted with the actual tenant name at row-emit time.
     private static readonly IReadOnlyList<OrgHierarchyBuilder.BaselineUnit> CorporateUnits =
     [
         new("EXEC",             "Executive Office",         null,   OrgUnitKind.Executive, ExecJobs,
@@ -293,14 +284,8 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         ["ADMIN"]    = 0.05
     };
 
-    // Curated job-title catalogue — ~55 roles covering executive, medical, nursing, clinical
-    // support, allied health, allied admin, operations, finance, HR and IT functions in a
-    // tertiary Ghana hospital. Codes are role-specific (no Cal Bank / "CB-" traces); pay
-    // grades use MED-1..MED-10 for clinical and ADM-1..ADM-7 for non-clinical / admin
-    // tracks. {Company} placeholder is substituted at row-emit time.
     private static readonly IReadOnlyList<JobTitleSpec> _jobTitles =
     [
-        // ── Executive (Rank 5) ───────────────────────────────────────────────────
         new("CEO-001", "Chief Executive Officer", 5, 35_000m, 65_000m, "EXEC", null, true, "Master's Degree (MBA / MPH preferred)", 18,
             "Hospital Strategy, Healthcare Governance, Stakeholder Management, P&L Leadership, MoH Relations",
             "Chief executive accountable for the overall strategy, performance, regulatory standing, and stakeholder relationships of {Company}",
@@ -344,7 +329,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             "Roster fill rate, Medication-error rate, Nursing CPD compliance, Ward audit score",
             30),
 
-        // ── Heads of Department (Rank 4) ─────────────────────────────────────────
         new("HOD-SURG-001", "Head of Surgery", 4, 22_000m, 28_000m, "MEDICAL", "MED-DIR-001", true, "MD + Surgical Fellowship (FWACS / FGCS)", 12,
             "General Surgery, Sub-Specialty Coordination, Theatre Management, Surgical Audit, Trainee Supervision",
             "Consultant surgeon leading the Department of Surgery and all surgical sub-specialties at {Company}",
@@ -430,7 +414,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             "Treatment session volume, Patient functional outcome score, OPD waiting time, Discharge readiness rate",
             27),
 
-        // ── Senior Clinical (Rank 4) ─────────────────────────────────────────────
         new("CONS-SURG-001", "Consultant Surgeon", 4, 18_000m, 26_000m, "MEDICAL", "HOD-SURG-001", true, "MD + Surgical Fellowship", 8,
             "General Surgery, Sub-Specialty Procedures, Operating Theatre, Trainee Teaching",
             "Specialist surgeon performing complex surgical procedures and supervising trainees at {Company}",
@@ -524,7 +507,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             "Budget variance, NHIS realisation rate, Audit findings, Report timeliness",
             27),
 
-        // ── Mid-level Clinical (Rank 3) ──────────────────────────────────────────
         new("SMO-001", "Senior Medical Officer", 3, 12_000m, 15_000m, "MEDICAL", "MED-DIR-001", false, "MD + 5 yrs experience", 5,
             "General Medicine, Outpatient Care, Inpatient Coverage, Trainee Supervision",
             "Senior non-specialist physician supporting consultants across departments at {Company}",
@@ -778,7 +760,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             "Equipment uptime, PPM compliance, Calibration coverage, MTTR",
             24),
 
-        // ── Junior Clinical & Support (Rank 2) ───────────────────────────────────
         new("HO-001", "House Officer", 2, 3_500m, 5_500m, "MEDICAL", "MO-001", false, "MD (in housemanship)", 0,
             "Clerking, Procedures, Documentation, Resuscitation",
             "Newly-qualified medical doctor undertaking the mandatory housemanship rotation at {Company}",
@@ -885,7 +866,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             "Documentation accuracy, Refrigeration uptime, Family-feedback score, Release turnaround",
             21),
 
-        // ── Entry-level (Rank 1) ─────────────────────────────────────────────────
         new("CLEANER-001", "Cleaner / Sanitation Attendant", 1, 1_300m, 2_200m, "OPERATIONS", "FAC-MGR-001", false, "JHS", 0,
             "Cleaning, Waste Segregation, Disinfection, Confidentiality",
             "Cleaner maintaining hygiene across wards, theatres, and public areas at {Company}",
@@ -930,16 +910,11 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
             21)
     ];
 
-    // Curated corporate-tier station catalogue — flagship Main Hospital plus regional and
-    // district hospitals, polyclinics, health centres, and CHPS compounds spread across all
-    // 16 Ghana regions. Phones use the Ghana national format; emails store ONLY the local
-    // part (before @) so the row factory appends the actual company TLD at runtime.
+    // Emails hold only the local part; the row factory appends the tenant domain.
     private static readonly StationSpec[] _healthcareStations =
     [
-        // ── Main Hospital (HQ) ───────────────────────────────────────────────────
         new("HQ-001", "Main Hospital - Accra", "Main Hospital", "Greater Accra", "Accra", "23 Liberation Road, Ridge", 800, 2500, "{Company} flagship tertiary hospital housing executive offices, all clinical specialties, theatres, ICU and teaching facilities", "+233 30 222 4100", "headoffice"),
 
-        // ── Regional Hospitals ───────────────────────────────────────────────────
         new("RH-ASH-001", "Ashanti Regional Hospital - Kumasi", "Regional Hospital", "Ashanti", "Kumasi", "Bantama High Street, Kumasi", 250, 600, "{Company} regional referral hospital serving the Ashanti Region with full specialty services", "+233 32 202 4100", "ashanti.regional"),
         new("RH-WES-001", "Western Regional Hospital - Takoradi", "Regional Hospital", "Western", "Takoradi", "Effia Nkwanta Road, Takoradi", 220, 550, "{Company} regional referral facility supporting Western and Western North Regions with surgical, medical and maternity care", "+233 31 202 4100", "western.regional"),
         new("RH-NOR-001", "Northern Regional Hospital - Tamale", "Regional Hospital", "Northern", "Tamale", "Hospital Road, Central Tamale", 200, 500, "{Company} regional facility for the Northern, North East and Savannah Regions providing tertiary-level care", "+233 37 202 4100", "northern.regional"),
@@ -947,7 +922,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         new("RH-CEN-001", "Central Regional Hospital - Cape Coast", "Regional Hospital", "Central", "Cape Coast", "Cape Coast - Elmina Road, Cape Coast", 200, 520, "{Company} regional referral hospital serving Central Region with surgical, paediatric and maternal services", "+233 33 202 4100", "central.regional"),
         new("RH-EAS-001", "Eastern Regional Hospital - Koforidua", "Regional Hospital", "Eastern", "Koforidua", "Hospital Road, Koforidua", 180, 480, "{Company} regional referral hospital for Eastern Region providing emergency, surgical and obstetric services", "+233 34 202 4100", "eastern.regional"),
 
-        // ── District Hospitals ───────────────────────────────────────────────────
         new("DH-TEM-001", "Tema District Hospital", "District Hospital", "Greater Accra", "Tema", "Hospital Road, Community 9, Tema", 150, 350, "{Company} district hospital serving Tema metropolis with surgical, medical, paediatric and emergency services", "+233 30 322 4100", "tema.district"),
         new("DH-KAS-001", "Kasoa District Hospital", "District Hospital", "Central", "Kasoa", "Kasoa - Winneba Road, Kasoa", 120, 280, "{Company} district hospital meeting the demand of the rapidly-growing Kasoa community", "+233 33 202 4101", "kasoa.district"),
         new("DH-OBU-001", "Obuasi District Hospital", "District Hospital", "Ashanti", "Obuasi", "AngloGold Mine Road, Obuasi", 120, 280, "{Company} district hospital serving Obuasi mining community and surrounding villages", "+233 32 209 4100", "obuasi.district"),
@@ -959,7 +933,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         new("DH-BOL-001", "Bolgatanga District Hospital", "District Hospital", "Upper East", "Bolgatanga", "Zuarungu Road, Bolgatanga", 90, 220, "{Company} district hospital for the Upper East Region capital, supported by satellite health centres", "+233 37 202 4101", "bolgatanga.district"),
         new("DH-HOH-001", "Hohoe District Hospital", "District Hospital", "Volta", "Hohoe", "Hohoe Market Road, Hohoe", 100, 220, "{Company} district hospital serving the Hohoe traditional area in the Volta Region", "+233 36 202 4101", "hohoe.district"),
 
-        // ── Polyclinics ──────────────────────────────────────────────────────────
         new("PC-MAD-001", "Madina Polyclinic", "Polyclinic", "Greater Accra", "Accra", "Madina Market Road, Madina", 60, 140, "{Company} polyclinic serving Madina and surrounding peri-urban communities with OPD and maternity", "+233 30 222 4501", "madina.polyclinic"),
         new("PC-DAN-001", "Dansoman Polyclinic", "Polyclinic", "Greater Accra", "Accra", "Dansoman Last Stop, Dansoman", 60, 140, "{Company} polyclinic for the Dansoman residential corridor providing OPD, child welfare and minor procedures", "+233 30 222 4502", "dansoman.polyclinic"),
         new("PC-LAP-001", "Lapaz Polyclinic", "Polyclinic", "Greater Accra", "Accra", "Lapaz Main Road, Lapaz", 50, 130, "{Company} polyclinic at Lapaz serving the dense northern Accra commercial belt", "+233 30 222 4503", "lapaz.polyclinic"),
@@ -971,7 +944,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         new("PC-BER-001", "Berekum Polyclinic", "Polyclinic", "Bono", "Berekum", "Senase Road, Berekum", 50, 130, "{Company} polyclinic for Berekum providing OPD, maternal and child health services", "+233 35 202 4501", "berekum.polyclinic"),
         new("PC-WIN-001", "Winneba Polyclinic", "Polyclinic", "Central", "Winneba", "Winneba Junction Road, Winneba", 50, 120, "{Company} polyclinic in Winneba serving university students and surrounding communities", "+233 33 202 4502", "winneba.polyclinic"),
 
-        // ── Health Centres ───────────────────────────────────────────────────────
         new("HC-AMA-001", "Amasaman Health Centre", "Health Centre", "Greater Accra", "Amasaman", "Nsawam-Accra Road, Amasaman", 25, 60, "{Company} health centre serving Amasaman and the Ga West district with OPD and maternal services", "+233 30 222 4801", "amasaman.hc"),
         new("HC-DOM-001", "Dome Health Centre", "Health Centre", "Greater Accra", "Accra", "Dome Faase Road, Dome", 20, 50, "{Company} health centre providing primary care to Dome and surrounding communities", "+233 30 222 4802", "dome.hc"),
         new("HC-EJI-001", "Ejisu Health Centre", "Health Centre", "Ashanti", "Ejisu", "Kumasi-Accra Road, Ejisu", 25, 60, "{Company} health centre serving Ejisu municipality with primary care and immunisation services", "+233 32 202 4801", "ejisu.hc"),
@@ -981,7 +953,6 @@ public sealed class HealthcareIndustryProfile : IIndustryProfile
         new("HC-GOA-001", "Goaso Health Centre", "Health Centre", "Ahafo", "Goaso", "Goaso Town Road, Goaso", 20, 50, "{Company} health centre for Goaso, the Ahafo Regional capital, providing OPD and maternity", "+233 35 202 4801", "goaso.hc"),
         new("HC-DAM-001", "Damongo Health Centre", "Health Centre", "Savannah", "Damongo", "Damongo Town Road, Damongo", 20, 50, "{Company} health centre in Damongo, the Savannah Region capital, supporting rural primary care", "+233 37 202 4802", "damongo.hc"),
 
-        // ── CHPS Compounds ───────────────────────────────────────────────────────
         new("CHPS-NAN-001", "Nandom CHPS Compound", "CHPS Compound", "Upper West", "Nandom", "Nandom Town, Lawra District", 5, 12, "{Company} CHPS compound providing community-based primary care to the Nandom traditional area", "+233 39 209 4901", "nandom.chps"),
         new("CHPS-WUL-001", "Wulensi CHPS Compound", "CHPS Compound", "North East", "Wulensi", "Wulensi Town, Nanumba South", 5, 10, "{Company} CHPS compound serving Wulensi rural community with antenatal and child welfare services", "+233 37 209 4901", "wulensi.chps"),
         new("CHPS-NKR-001", "Nkoranza CHPS Compound", "CHPS Compound", "Bono East", "Nkoranza", "Nkoranza Town Road, Nkoranza", 5, 12, "{Company} CHPS compound supporting the Nkoranza farming community with primary-care outreach", "+233 35 219 4901", "nkoranza.chps"),

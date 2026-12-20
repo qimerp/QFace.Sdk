@@ -5,11 +5,6 @@ using QimErp.Shared.Common.Services.Auth;
 
 namespace QimErp.Shared.Common.Diagnostics.IntegrityChecks;
 
-/// <summary>
-/// Runs every registered <see cref="IIntegrityCheck"/> on a timer and logs findings as the
-/// DATA-06 "data_integrity_found" signal. Mirrors the poll / scope / process / sleep shape of
-/// <see cref="Outbox.OutboxProcessorBackgroundService{TContext}"/>.
-/// </summary>
 public sealed class IntegrityCheckRunnerBackgroundService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -58,10 +53,6 @@ public sealed class IntegrityCheckRunnerBackgroundService : BackgroundService
         _logger.LogInformation("Integrity check runner stopped");
     }
 
-    /// <summary>
-    /// Runs every registered <see cref="IIntegrityCheck"/> once. Public so tests can drive a sweep
-    /// deterministically without running the hosted-service loop.
-    /// </summary>
     public async Task<IReadOnlyList<IntegrityCheckResult>> RunAllChecksAsync(CancellationToken cancellationToken)
     {
         int checkCount;

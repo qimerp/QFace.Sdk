@@ -2,16 +2,8 @@ using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Extensions;
 
-/// <summary>
-/// Extension methods for setting audit context in consumers
-/// Use with ConsumerUserContextService to enable AuditEntitySaveChangesInterceptor
-/// </summary>
 public static class ConsumerAuditExtensions
 {
-    /// <summary>
-    /// Executes an action with audit context automatically set and cleared.
-    /// Pass <paramref name="logger"/> to attach TenantId/UserEmail/UserName to log scope for the action.
-    /// </summary>
     public static async Task WithAuditContextAsync(
         this ConsumerUserContextService contextService,
         string tenantId,
@@ -43,9 +35,6 @@ public static class ConsumerAuditExtensions
         }
     }
 
-    /// <summary>
-    /// Executes an action with audit context from a domain event
-    /// </summary>
     public static Task WithAuditContextAsync(
         this ConsumerUserContextService contextService,
         DomainEvent @event,
@@ -61,9 +50,6 @@ public static class ConsumerAuditExtensions
             logger);
     }
 
-    /// <summary>
-    /// Executes a function with audit context and returns a result
-    /// </summary>
     public static async Task<T> WithAuditContextAsync<T>(
         this ConsumerUserContextService contextService,
         string tenantId,

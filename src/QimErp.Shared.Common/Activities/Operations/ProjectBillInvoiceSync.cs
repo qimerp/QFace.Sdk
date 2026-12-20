@@ -14,7 +14,6 @@ public static class ProjectBillInvoiceSync
         $"project-bill-invoice-sync-{tenantId}-{billId:N}-{updatedAt.Ticks}";
 }
 
-/// <summary>Finance AR → Operations: the state of the AR invoice raised from a project bill.</summary>
 public class ProjectBillInvoiceSyncRequest
 {
     public string TenantId { get; set; } = string.Empty;
@@ -43,7 +42,6 @@ public enum ProjectBillInvoiceStatus
     Void = 4
 }
 
-/// <summary>Started by Finance on <see cref="ProjectBillInvoiceSync.WorkflowTaskQueue"/> when an invoice with SourceType ProjectBill is created, posted, paid or voided.</summary>
 [Workflow(ProjectBillInvoiceSync.WorkflowType)]
 public interface IProjectBillInvoiceSyncWorkflow
 {

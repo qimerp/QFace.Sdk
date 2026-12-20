@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Workflow.Definitions;
 
-/// <summary>
-/// Two-step employee OU transfer approval: current manager, then HR finalize.
-/// </summary>
 public static class EmployeeTransferApprovalWorkflowDefinition
 {
     public const string WorkflowCode = "EMPLOYEE_TRANSFER_APPROVAL";

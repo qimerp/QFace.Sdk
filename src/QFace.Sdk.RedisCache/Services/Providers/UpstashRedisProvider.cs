@@ -5,9 +5,6 @@ using QFace.Sdk.RedisCache.Models;
 
 namespace QFace.Sdk.RedisCache.Services.Providers;
 
-/// <summary>
-/// Upstash Redis provider implementation using HTTP/REST API
-/// </summary>
 public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
 {
     private readonly UpstashOptions _options;
@@ -47,24 +44,30 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
 
     async Task<(bool Found, T Value)> IRedisValueProbe.TryGetAsync<T>(string key)
     {
+        var (outcome, value) = await ((IRedisValueProbe)this).ProbeAsync<T>(key);
+        return outcome == RedisReadOutcome.Found ? (true, value) : (false, default!);
+    }
+
+    async Task<(RedisReadOutcome Outcome, T Value)> IRedisValueProbe.ProbeAsync<T>(string key)
+    {
         var result = await ExecuteCommandAsync<string>("GET", new[] { key });
         if (result == null)
-            return (false, default!);
+            return (RedisReadOutcome.Missing, default!);
 
         if (result.Length == 0)
-            return (true, default!);
+            return (RedisReadOutcome.Found, default!);
 
         if (typeof(T) == typeof(string))
-            return (true, (T)(object)result);
+            return (RedisReadOutcome.Found, (T)(object)result);
 
         try
         {
-            return (true, JsonConvert.DeserializeObject<T>(result, RedisJsonSettings.Settings)!);
+            return (RedisReadOutcome.Found, JsonConvert.DeserializeObject<T>(result, RedisJsonSettings.Settings)!);
         }
         catch (Exception ex)
         {
             _logger.LogWarning("Failed to deserialize cached value for key {Key} as {Type} ({ExceptionType})", key, typeof(T).Name, ex.GetType().Name);
-            return (false, default!);
+            return (RedisReadOutcome.Unreadable, default!);
         }
     }
 
@@ -118,7 +121,6 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
         if (items == null || items.Count == 0)
             return;
 
-        // Use pipeline for better performance
         var tasks = items.Select(item => SetAsync(item.Key, item.Value, expiration));
         await Task.WhenAll(tasks);
     }
@@ -184,7 +186,7 @@ public class UpstashRedisProvider : IRedisProvider, IRedisValueProbe
     {
         var result = await ExecuteCommandAsync<long>("TTL", new[] { key });
         if (result < 0)
-            return null; // Key doesn't exist or has no expiration
+            return null;
 
         return TimeSpan.FromSeconds(result);
     }

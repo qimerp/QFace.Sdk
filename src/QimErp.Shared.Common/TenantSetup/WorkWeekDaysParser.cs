@@ -20,7 +20,6 @@ public static class WorkWeekDaysParser
         ["Sunday"] = DayOfWeek.Sunday,
     };
 
-    /// <summary>The accepted day tokens, for error messages and UI hints.</summary>
     public static IReadOnlyCollection<string> AcceptedTokens { get; } = DayTokens.Keys.ToArray();
 
     public static IReadOnlyCollection<DayOfWeek> DefaultWorkWeek { get; } =
@@ -28,10 +27,7 @@ public static class WorkWeekDaysParser
         DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday
     ];
 
-    /// <summary>
-    /// Read path. Unrecognised segments are skipped and a pattern that yields no day falls back to Mon-Fri,
-    /// so a consumer never ends up with a zero-day work week. Use <see cref="TryParse"/> at a write boundary.
-    /// </summary>
+    /// <summary>Read path: skips unknown segments and falls back to Mon-Fri; use <see cref="TryParse"/> at a write boundary.</summary>
     public static HashSet<DayOfWeek> Parse(string? pattern)
     {
         if (string.IsNullOrWhiteSpace(pattern))
@@ -42,10 +38,7 @@ public static class WorkWeekDaysParser
         return result.Count > 0 ? result : [.. DefaultWorkWeek];
     }
 
-    /// <summary>
-    /// Write path. Returns false for null, empty, or any pattern with a segment this vocabulary
-    /// does not recognise — a typo must be rejected, not silently dropped by <see cref="Parse"/>.
-    /// </summary>
+    /// <summary>Write path: false for null, empty or any unrecognised segment.</summary>
     public static bool TryParse(string? pattern, out HashSet<DayOfWeek> days)
     {
         days = [];

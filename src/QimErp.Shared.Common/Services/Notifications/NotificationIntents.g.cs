@@ -4,7 +4,7 @@ namespace QimErp.Shared.Common.Services.Notifications;
 
 public static class NotificationIntents
 {
-    public const string ContractRevision = "f8b95deb65430976d216145ded69fcae6655c7c2972730fdb1ce4d0c61b9a274";
+    public const string ContractRevision = "654da6b4fd520dfb22ba8b29213d5dd9337d2131d45c963612ab990a39286dc5";
 
     public static class AppStore
     {
@@ -38,6 +38,12 @@ public static class NotificationIntents
         public static class AccountActivationRequested
         {
             public const string Key = "auth.account.activation_requested";
+            public const int V1 = 1;
+        }
+
+        public static class AccountUnlockRequested
+        {
+            public const string Key = "auth.account.unlock_requested";
             public const int V1 = 1;
         }
         public static class MfaSetupReminder

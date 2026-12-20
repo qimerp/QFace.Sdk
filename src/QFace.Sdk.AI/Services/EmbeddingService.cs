@@ -1,8 +1,5 @@
 namespace QFace.Sdk.AI.Services;
 
-/// <summary>
-/// Service for generating text embeddings via configured providers
-/// </summary>
 public class EmbeddingService : IEmbeddingService
 {
     private readonly EmbeddingProviderFactory _providerFactory;

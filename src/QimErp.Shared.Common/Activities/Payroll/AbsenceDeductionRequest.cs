@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Activities.Payroll;
 
-/// <summary>
-/// Request payload for the Payroll absence-deduction Temporal worker.
-/// Leave approves the absence first, then starts this workflow to create the deduction line.
-/// </summary>
 public class AbsenceDeductionRequest
 {
     public string TenantId { get; set; } = "";

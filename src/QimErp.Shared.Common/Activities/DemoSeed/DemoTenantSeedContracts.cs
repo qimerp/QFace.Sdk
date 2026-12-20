@@ -2,28 +2,15 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Parent workflow that orchestrates the end-to-end demo-tenant seed:
-///   Phase 1  CreateAndActivateDemoTenantActivity (IAM)        — calls existing TenantRegistrationService + AccountActivationService
-///   Phase 2  WaitForTenantOnboardingActivity (Platform)        — awaits tenant-onboarding-{tenantId} via Temporal handle
-///   Phase 3  SeedDemoEmployeesWorkflow (CoreHr) child          — scaffolds org + bulk-inserts employees + assigns supervisors
-///   Phase 4  SeedDemoLeaveWorkflow (Leave) child               — fills leave history
-///   Phase 5  EmployeeBulkSyncWorkflow (CoreHr)                 — fans out new employees to other modules
-///   Phase 6  FinalizeDemoSeedActivity (Platform)               — terminal state, notifications
-///
-/// Hosted on qimerp-platform-demo-seed task queue.
-/// </summary>
 [Workflow("DemoTenantSeedWorkflow")]
 public interface IDemoTenantSeedWorkflow
 {
     [WorkflowRun]
     Task<DemoTenantSeedResult> RunAsync(DemoTenantSeedRequest request);
 
-    /// <summary>Aggregate state for the polling endpoint and progress UI.</summary>
     [WorkflowQuery]
     DemoSeedState GetState();
 
-    /// <summary>Fired by child workflows on each batch boundary.</summary>
     [WorkflowSignal]
     Task OnEmployeeBatchCompletedAsync(BatchProgress batch);
 
@@ -52,7 +39,6 @@ public sealed class DemoTenantSeedRequest
     public int? RandomSeed { get; set; }
     public bool AllowInProduction { get; set; }
 
-    /// <summary>Job id surfaced to the UI for polling — synthesised by the IAM endpoint.</summary>
     public required string JobId { get; set; }
     public required string TriggeredByEmail { get; set; }
 }

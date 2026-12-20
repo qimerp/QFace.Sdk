@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Resolved subject context carried through workflow trigger and Temporal input.
-/// </summary>
 public sealed record WorkflowSubjectContext(string? ContextType, string? ContextId)
 {
     public static readonly WorkflowSubjectContext Empty = new(null, null);
@@ -25,9 +22,6 @@ public sealed record WorkflowSubjectContext(string? ContextType, string? Context
     public static WorkflowSubjectContext FromInput(Temporal.ApprovalWorkflowInput input) =>
         new(input.SubjectContextType, input.SubjectContextId);
 
-    /// <summary>
-    /// Id used for approver resolution (direct_manager, department, etc.).
-    /// </summary>
     public string? ResolveApproverSubjectId(string entityId, string entityType) =>
         !string.IsNullOrWhiteSpace(ContextId) ? ContextId : entityId;
 

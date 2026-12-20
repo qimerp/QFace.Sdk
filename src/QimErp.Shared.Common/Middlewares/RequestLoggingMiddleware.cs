@@ -1,16 +1,30 @@
+using QimErp.Shared.Common.Filters;
 using QimErp.Shared.Common.Logging;
 
 namespace QimErp.Shared.Common.Middlewares;
 
 public class RequestLoggingOptions
 {
+    public static readonly string[] DefaultSensitiveHeaders =
+    {
+        "Authorization",
+        "Cookie",
+        "X-API-Key",
+        "X-Auth-Token",
+        "X-Internal-Api-Key",
+        InternalServiceSignature.SignatureHeader,
+        InternalServiceSignature.StatutorySignatureHeader,
+        "X-Session-Token",
+        "Proxy-Authorization"
+    };
+
     public bool Enabled { get; set; } = true;
     public bool LogRequestBody { get; set; } = false;
     public bool LogRequestHeaders { get; set; } = true;
     public bool LogQueryString { get; set; } = false;
-    public int MaxBodyLength { get; set; } = 4096; // 4KB limit
+    public int MaxBodyLength { get; set; } = 4096;
     public string[] ExcludedPaths { get; set; } = { "/health", "/metrics", "/favicon.ico" };
-    public string[] SensitiveHeaders { get; set; } = { "Authorization", "Cookie", "X-API-Key", "X-Auth-Token", "X-Internal-Api-Key", "X-Session-Token", "Proxy-Authorization" };
+    public string[] SensitiveHeaders { get; set; } = [.. DefaultSensitiveHeaders];
     public string[] QueryValueAllowList { get; set; } = { "page", "pageNumber", "pageSize", "sortBy", "sortOrder", "orderBy", "sortDirection" };
     public LogLevel LogLevel { get; set; } = LogLevel.Information;
 }
@@ -20,36 +34,49 @@ public class RequestLoggingMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<RequestLoggingMiddleware> _logger;
     private readonly RequestLoggingOptions _options;
+    private readonly HashSet<string> _sensitiveHeaders;
 
     public RequestLoggingMiddleware(RequestDelegate next, ILogger<RequestLoggingMiddleware> logger, RequestLoggingOptions? options = null)
     {
         _next = next;
         _logger = logger;
         _options = options ?? new RequestLoggingOptions();
+        _sensitiveHeaders = MergeSensitiveHeaders(_options.SensitiveHeaders);
+    }
+
+    internal static HashSet<string> MergeSensitiveHeaders(IEnumerable<string>? configured)
+    {
+        var merged = new HashSet<string>(RequestLoggingOptions.DefaultSensitiveHeaders, StringComparer.OrdinalIgnoreCase);
+        if (configured is null)
+            return merged;
+
+        foreach (var header in configured)
+        {
+            if (!string.IsNullOrWhiteSpace(header))
+                merged.Add(header.Trim());
+        }
+
+        return merged;
     }
 
     public async Task InvokeAsync(HttpContext context)
     {
         try
         {
-            // Check if logging is disabled
             if (!_options.Enabled)
             {
                 await _next(context);
                 return;
             }
 
-            // Check if path should be excluded
             if (ShouldExcludePath(context.Request.Path))
             {
                 await _next(context);
                 return;
             }
 
-            // Log request details
             await LogRequestAsync(context);
             
-            // Continue with the request pipeline
             await _next(context);
         }
         catch (Exception ex)
@@ -91,7 +118,6 @@ public class RequestLoggingMiddleware
             context.TraceIdentifier,
             context.Connection.Id);
 
-        // Log headers (excluding sensitive ones)
         if (_options.LogRequestHeaders)
         {
             var headers = request.Headers
@@ -104,13 +130,11 @@ public class RequestLoggingMiddleware
             }
         }
 
-        // Log request body for POST, PUT, PATCH requests
         if (_options.LogRequestBody && ShouldLogRequestBody(request.Method))
         {
             var body = await GetRequestBodyAsync(request);
             if (!string.IsNullOrEmpty(body))
             {
-                // Truncate body if it's too long
                 if (body.Length > _options.MaxBodyLength)
                 {
                     body = body[.._options.MaxBodyLength] + "... [truncated]";
@@ -128,16 +152,12 @@ public class RequestLoggingMiddleware
                method.Equals("PATCH", StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool IsSensitiveHeader(string headerName)
-    {
-        return _options.SensitiveHeaders.Any(h => headerName.Equals(h, StringComparison.OrdinalIgnoreCase));
-    }
+    private bool IsSensitiveHeader(string headerName) => _sensitiveHeaders.Contains(headerName);
 
     private async Task<string> GetRequestBodyAsync(HttpRequest request)
     {
         try
         {
-            // Enable buffering so we can read the body multiple times
             request.EnableBuffering();
 
             using var reader = new StreamReader(
@@ -148,10 +168,8 @@ public class RequestLoggingMiddleware
 
             var body = await reader.ReadToEndAsync();
             
-            // Reset the request body position so it can be read again by the actual handler
             request.Body.Position = 0;
 
-            // Try to format JSON for better readability
             if (IsJsonContent(request.ContentType) && !string.IsNullOrEmpty(body))
             {
                 try
@@ -164,7 +182,6 @@ public class RequestLoggingMiddleware
                 }
                 catch
                 {
-                    // If JSON parsing fails, return the original body
                     return body;
                 }
             }
@@ -185,29 +202,37 @@ public class RequestLoggingMiddleware
     }
 }
 
-// Extension method for easy registration
 public static class RequestLoggingMiddlewareExtensions
 {
     public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder builder, Action<RequestLoggingOptions>? configureOptions = null)
     {
         var options = new RequestLoggingOptions();
         configureOptions?.Invoke(options);
-        
+        options.SensitiveHeaders = [.. RequestLoggingMiddleware.MergeSensitiveHeaders(options.SensitiveHeaders)];
+
         return builder.UseMiddleware<RequestLoggingMiddleware>(options);
     }
 
     public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder builder, IConfiguration configuration)
     {
-        var options = new RequestLoggingOptions();
-        configuration.GetSection("Logging:RequestLogging").Bind(options);
+        var options = BindRequestLoggingOptions(configuration);
         return builder.UseMiddleware<RequestLoggingMiddleware>(options);
     }
 
     public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder builder, IConfiguration configuration, Action<RequestLoggingOptions>? configureOptions = null)
     {
-        var options = new RequestLoggingOptions();
-        configuration.GetSection("Logging:RequestLogging").Bind(options);
+        var options = BindRequestLoggingOptions(configuration);
         configureOptions?.Invoke(options);
+        options.SensitiveHeaders = [.. RequestLoggingMiddleware.MergeSensitiveHeaders(options.SensitiveHeaders)];
         return builder.UseMiddleware<RequestLoggingMiddleware>(options);
     }
-} 
+
+    internal static RequestLoggingOptions BindRequestLoggingOptions(IConfiguration configuration)
+    {
+        var options = new RequestLoggingOptions();
+        configuration.GetSection("Logging:RequestLogging").Bind(options);
+        // ConfigurationBinder replaces array properties instead of merging; union with defaults so built-in secret headers cannot be dropped.
+        options.SensitiveHeaders = [.. RequestLoggingMiddleware.MergeSensitiveHeaders(options.SensitiveHeaders)];
+        return options;
+    }
+}

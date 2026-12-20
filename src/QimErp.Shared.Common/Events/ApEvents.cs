@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Published when AP posts a vendor bill to GL. Project modules consume via
-/// <see cref="Activities.Operations.IProjectExpenditureSyncWorkflow"/> for project-cost capture.
-/// </summary>
 public class ApBillPostedEvent : DomainEvent
 {
     public Guid BillId { get; set; }
@@ -82,10 +78,6 @@ public class ApBillPostedLineData
     public Guid? ExpenseAccountId { get; set; }
 }
 
-/// <summary>
-/// Published when AP creates, updates, or deletes a vendor. Inventory consumes via
-/// <see cref="Activities.Inventory.IVendorSyncWorkflow"/>.
-/// </summary>
 public class VendorChangedEvent : DomainEvent
 {
     public Guid VendorId { get; set; }
@@ -106,7 +98,6 @@ public class VendorChangedEvent : DomainEvent
     public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
 
-    /// <summary>Tenant installed modules — set by VendorSyncWorkflow before fan-out.</summary>
     public List<string>? SyncSelectedModules { get; set; }
 
     public VendorChangedEvent()

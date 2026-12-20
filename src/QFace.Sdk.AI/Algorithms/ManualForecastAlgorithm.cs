@@ -1,26 +1,16 @@
 namespace QFace.Sdk.AI.Algorithms;
 
-/// <summary>
-/// Manual forecast algorithm that uses assumptions from the request
-/// </summary>
 public class ManualForecastAlgorithm : IForecastAlgorithm
 {
     private readonly ILogger<ManualForecastAlgorithm> _logger;
 
-    /// <summary>
-    /// Algorithm name
-    /// </summary>
     public string AlgorithmName => "Manual";
 
-    /// <summary>
-    /// Initializes a new instance of ManualForecastAlgorithm
-    /// </summary>
     public ManualForecastAlgorithm(ILogger<ManualForecastAlgorithm> logger)
     {
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public Task<ForecastResult> CalculateForecastAsync(ForecastRequest request, ForecastMethod method, CancellationToken cancellationToken = default)
     {
         if (request.Assumptions == null || !request.Assumptions.ContainsKey("value"))
@@ -29,7 +19,7 @@ public class ManualForecastAlgorithm : IForecastAlgorithm
         }
 
         var forecastedValue = Convert.ToDecimal(request.Assumptions["value"]);
-        var confidenceLevel = request.ConfidenceLevel ?? 100; // Manual forecasts typically have high confidence
+        var confidenceLevel = request.ConfidenceLevel ?? 100;
 
         var result = new ForecastResult
         {
@@ -44,7 +34,6 @@ public class ManualForecastAlgorithm : IForecastAlgorithm
             }
         };
 
-        // If bounds are provided in assumptions, use them
         if (request.Assumptions.ContainsKey("lowerBound"))
         {
             result.LowerBound = Convert.ToDecimal(request.Assumptions["lowerBound"]);

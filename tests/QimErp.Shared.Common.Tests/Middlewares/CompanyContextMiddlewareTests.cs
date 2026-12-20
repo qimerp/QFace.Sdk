@@ -194,6 +194,22 @@ public sealed class CompanyContextMiddlewareTests
         result.Observed.RealCompanyIds.Should().BeEmpty();
     }
 
+    [Theory(DisplayName = "Unrecognized companyScope claim value fails closed to empty company scope")]
+    [InlineData("unknown")]
+    [InlineData("*")]
+    [InlineData("restricted")]
+    public async Task Unrecognized_company_scope_claim_fails_closed(string unrecognizedScope)
+    {
+        var result = await RunAsync(
+            [("companyScope", unrecognizedScope), ("companyIds", CompanyA), ("defaultCompanyId", CompanyA)]);
+
+        result.Observed!.FilterActive.Should().BeTrue("unrecognized scope must never disable the company filter");
+        result.Observed.MultiCompanyEnabled.Should().BeTrue();
+        result.Observed.ActiveCompanyId.Should().BeNull();
+        result.Observed.AllowedCompanyIds.Should().Equal(string.Empty);
+        result.Observed.RealCompanyIds.Should().BeEmpty();
+    }
+
     // ── Kill switch + unwind ──────────────────────────────────────────────────
 
     [Fact(DisplayName = "SystemOptions.Company.ForceInactive overrides claims and headers")]

@@ -1,4 +1,3 @@
-// Global using directives
 
 global using System;
 global using Amazon.S3;

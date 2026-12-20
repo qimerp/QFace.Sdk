@@ -33,7 +33,7 @@ public sealed class CreateAppSettingHandler<TResponse>(
         CreateAppSettingCommand request,
         CancellationToken cancellationToken)
     {
-        logger.LogDebug("Processing CreateAppSetting: {Request}", JsonSerializer.Serialize(request));
+        logger.LogDebug("Processing CreateAppSetting for {SettingKey}", request.SettingKey);
 
         var authFailure = options.AuthorizeWrite?.Invoke(serviceProvider);
         if (authFailure is not null)
@@ -77,12 +77,6 @@ public sealed class CreateAppSettingHandler<TResponse>(
         {
             logger.LogDebug("CreateAppSetting rejected: {Message}", ex.Message);
             return Result.WithFailure<AppSettingResponse>(new Error("CreateAppSetting.ScopeViolation", ex.Message));
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Error processing CreateAppSetting: {Request}", JsonSerializer.Serialize(request));
-            return Result.WithFailure<AppSettingResponse>(
-                new Error("CreateAppSetting.Error", "An error occurred."));
         }
     }
 }

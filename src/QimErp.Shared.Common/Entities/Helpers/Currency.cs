@@ -23,6 +23,8 @@ public class Currency
         return currency;
     }
 
+    public int GetDecimalPlaces() => string.Equals(Code, "RWF", StringComparison.OrdinalIgnoreCase) ? 0 : 2;
+
     public Currency WithRateOf(decimal sellingRate, decimal buyRate)
     {
         SellingRate = sellingRate;
@@ -49,6 +51,38 @@ public class Currency
                 Name = "US Dollar",
                 Major = "US Dollar",
                 Minor = "Cent"
+            },
+            new()
+            {
+                Code = "ZAR",
+                Symbol = "R",
+                Name = "South African Rand",
+                Major = "South African Rand",
+                Minor = "Cent"
+            },
+            new()
+            {
+                Code = "NGN",
+                Symbol = "₦",
+                Name = "Nigerian Naira",
+                Major = "Nigerian Naira",
+                Minor = "Kobo"
+            },
+            new()
+            {
+                Code = "KES",
+                Symbol = "KSh",
+                Name = "Kenyan Shilling",
+                Major = "Kenyan Shillings",
+                Minor = "Cent"
+            },
+            new()
+            {
+                Code = "RWF",
+                Symbol = "RF",
+                Name = "Rwandan Franc",
+                Major = "Rwandan Francs",
+                Minor = ""
             }
         };
     }

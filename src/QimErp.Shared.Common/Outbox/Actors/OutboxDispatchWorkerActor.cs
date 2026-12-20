@@ -5,9 +5,6 @@ using Microsoft.Extensions.Options;
 
 namespace QimErp.Shared.Common.Outbox.Actors;
 
-/// <summary>
-/// Delivers one claimed outbox row through its transport, then marks processed or schedules retry.
-/// </summary>
 internal sealed class OutboxDispatchWorkerActor : ReceiveActor
 {
     private readonly IServiceScopeFactory _scopes;

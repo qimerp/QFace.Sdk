@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Domain event fired when a job title's basic information is updated
-/// </summary>
 public class JobTitleUpdatedEvent : DomainEvent
 {
     public Guid JobTitleId { get; set; }
@@ -41,9 +38,6 @@ public class JobTitleUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a job title is deleted
-/// </summary>
 public class JobTitleDeletedEvent : DomainEvent
 {
     public Guid JobTitleId { get; set; }
@@ -82,9 +76,6 @@ public class JobTitleDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a station's basic information is updated
-/// </summary>
 public class StationUpdatedEvent : DomainEvent
 {
     public Guid StationId { get; set; }
@@ -123,9 +114,6 @@ public class StationUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when a station is deleted
-/// </summary>
 public class StationDeletedEvent : DomainEvent
 {
     public Guid StationId { get; set; }
@@ -164,10 +152,6 @@ public class StationDeletedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when an organizational unit's information is updated
-/// Note: Type and BudgetPeriod are stored as int to avoid cross-module enum dependencies
-/// </summary>
 public class OrganizationalUnitUpdatedEvent : DomainEvent
 {
     public Guid OrganizationalUnitId { get; set; }
@@ -303,9 +287,6 @@ public class OrganizationalUnitUpdatedEvent : DomainEvent
     }
 }
 
-/// <summary>
-/// Domain event fired when an organizational unit is deleted
-/// </summary>
 public class OrganizationalUnitDeletedEvent : DomainEvent
 {
     public Guid OrganizationalUnitId { get; set; }

@@ -4,10 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace QimErp.Shared.Common.Database.Conventions;
 
-/// <summary>
-/// Stores CLR enums as strings unless a property already has an explicit conversion
-/// (e.g. Import.Status → int via ImportConfiguration).
-/// </summary>
+/// <summary>Stores CLR enums as strings unless a property already has an explicit conversion.</summary>
 public sealed class EnumToStringConvention : IModelFinalizingConvention
 {
     public void ProcessModelFinalizing(
@@ -23,15 +20,6 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                 if (!enumType.IsEnum)
                     continue;
 
-                // Import.Status must stay int (DATA-16 exception) even if a broader
-                // Properties<Enum>() string default ran later in the pipeline.
-                if (entityType.ClrType == typeof(Import)
-                    && property.Name == nameof(Import.Status))
-                {
-                    property.SetValueConverter(new EnumToNumberConverter<ImportStatus, int>());
-                    continue;
-                }
-
                 var conventionProperty = (IConventionProperty)property;
                 if (conventionProperty.GetValueConverterConfigurationSource()
                     is ConfigurationSource.Explicit)
@@ -39,11 +27,7 @@ public sealed class EnumToStringConvention : IModelFinalizingConvention
                     continue;
                 }
 
-                var existing = property.GetValueConverter();
-                if (existing is not null && existing.ProviderClrType == typeof(string))
-                    continue;
-
-                if (existing is not null && existing.ProviderClrType != typeof(string))
+                if (property.GetValueConverter() is not null)
                     continue;
 
                 var converterType = typeof(EnumToStringConverter<>).MakeGenericType(enumType);

@@ -1,8 +1,6 @@
 namespace QimErp.Shared.Common.TenantSetup;
 
-/// <summary>
-/// Canonical App Store catalog item keys for plugins. Must match <c>AppStoreCatalogSeeder</c>.
-/// </summary>
+/// <summary>Must match <c>AppStoreCatalogSeeder</c>.</summary>
 public static class PluginKeys
 {
     public const string SsnitFiling = "ssnit-filing";

@@ -21,15 +21,15 @@ public class AppSettingValidationRules
 {
     public int? MinLength { get; set; }
     public int? MaxLength { get; set; }
-    public string? Pattern { get; set; } // Regex pattern
+    public string? Pattern { get; set; }
     public bool? Required { get; set; }
     public string[]? AllowedValues { get; set; }
     public decimal? MinValue { get; set; }
     public decimal? MaxValue { get; set; }
-    public int? MinItems { get; set; } // For arrays
-    public int? MaxItems { get; set; } // For arrays
-    public string? CustomValidation { get; set; } // Custom validation logic
-    public Dictionary<string, string>? AdditionalRules { get; set; } // For extensibility
+    public int? MinItems { get; set; }
+    public int? MaxItems { get; set; }
+    public string? CustomValidation { get; set; }
+    public Dictionary<string, string>? AdditionalRules { get; set; }
 
     public static AppSettingValidationRules Create()
     {
@@ -147,18 +147,15 @@ public class AppSettingValidationRules
 
         var stringValue = value.ToString();
 
-        // Check required
         if (Required == true && stringValue.IsEmpty())
             return false;
 
-        // Check min/max length
         if (MinLength.HasValue && stringValue?.Length < MinLength.Value)
             return false;
 
         if (MaxLength.HasValue && stringValue?.Length > MaxLength.Value)
             return false;
 
-        // Check pattern
         if (!Pattern.IsEmpty() && !stringValue.IsEmpty())
         {
             try
@@ -169,19 +166,16 @@ public class AppSettingValidationRules
             }
             catch
             {
-                // Invalid regex pattern
                 return false;
             }
         }
 
-        // Check allowed values
         if (AllowedValues != null && AllowedValues.Length > 0)
         {
             if (!AllowedValues.Contains(stringValue))
                 return false;
         }
 
-        // Check numeric ranges
         if (MinValue.HasValue || MaxValue.HasValue)
         {
             if (decimal.TryParse(stringValue, out var numericValue))
@@ -193,11 +187,10 @@ public class AppSettingValidationRules
             }
             else
             {
-                return false; // Not a valid number
+                return false;
             }
         }
 
-        // Check array constraints
         if (MinItems.HasValue || MaxItems.HasValue)
         {
             if (value is Array array)

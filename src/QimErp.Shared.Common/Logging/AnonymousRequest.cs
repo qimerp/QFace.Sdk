@@ -3,10 +3,7 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace QimErp.Shared.Common.Logging;
 
-/// <summary>
-/// A MediatR request whose SDK logs carry no caller identity (user id, email, IP, connection, correlation id).
-/// Also mark its endpoint with <see cref="AnonymousRequestEndpointExtensions.AsAnonymousRequest{TBuilder}"/>: the request-start log is written before MediatR runs.
-/// </summary>
+/// <summary>Also mark the endpoint with <see cref="AnonymousRequestEndpointExtensions.AsAnonymousRequest{TBuilder}"/>: the request-start log is written before MediatR runs.</summary>
 public interface IAnonymousRequest
 {
 }
@@ -46,7 +43,7 @@ internal static class AnonymousRequests
     public static bool IsAnonymous(HttpContext? context) =>
         context is not null && (IsAnonymousEndpoint(context) || ContextOf(context)?.IsAnonymous == true);
 
-    /// <summary>Exception messages can carry identity (constraint details, input), so an anonymous request logs only the type chain and the stack trace.</summary>
+    /// <summary>Drops exception messages (they can carry identity), keeping only the type chain and stack trace.</summary>
     public static Exception TypeOnly(Exception exception)
     {
         var types = new List<string>();

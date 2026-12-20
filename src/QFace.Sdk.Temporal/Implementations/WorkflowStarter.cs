@@ -16,15 +16,22 @@ internal sealed class WorkflowStarter(
 {
     private readonly TemporalOptions _opts = options.Value;
 
+    public Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
+        string workflowId,
+        string taskQueue,
+        Expression<Func<TWorkflow, Task>> startExpression,
+        CancellationToken cancellationToken = default) =>
+        StartOrIgnoreAsync(workflowId, taskQueue, startExpression, new WorkflowStartLimits(), cancellationToken);
+
     public async Task<WorkflowStartResult> StartOrIgnoreAsync<TWorkflow>(
         string workflowId,
         string taskQueue,
         Expression<Func<TWorkflow, Task>> startExpression,
+        WorkflowStartLimits limits,
         CancellationToken cancellationToken = default)
     {
-        // DATA-10: deterministic workflow Id + UseExisting — safe to start twice.
-        // Callers pass the BASE queue name; the SDK appends Temporal:TaskQueueSuffix
-        // so each environment routes to its own workers without coordination.
+        ArgumentNullException.ThrowIfNull(limits);
+
         var resolvedTaskQueue = _opts.WithTaskQueueSuffix(taskQueue);
 
         try
@@ -33,11 +40,13 @@ internal sealed class WorkflowStarter(
                 startExpression,
                 new WorkflowOptions(workflowId, resolvedTaskQueue)
                 {
-                    IdConflictPolicy = WorkflowIdConflictPolicy.UseExisting
+                    IdConflictPolicy = WorkflowIdConflictPolicy.Fail,
+                    ExecutionTimeout = limits.ExecutionTimeout,
+                    RunTimeout = limits.RunTimeout
                 });
 
             logger.LogDebug(
-                "[WorkflowStarter] Started or reused workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
+                "Started workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
                 workflowId, handle.ResultRunId, resolvedTaskQueue);
 
             return new WorkflowStartResult
@@ -50,7 +59,7 @@ internal sealed class WorkflowStarter(
         catch (WorkflowAlreadyStartedException ex)
         {
             logger.LogInformation(
-                "[WorkflowStarter] Workflow already running — skipped. WorkflowId={WorkflowId}",
+                "Workflow already running — skipped. WorkflowId={WorkflowId}",
                 workflowId);
 
             return new WorkflowStartResult
@@ -63,7 +72,7 @@ internal sealed class WorkflowStarter(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowStarter] Failed to start workflow. WorkflowId={WorkflowId}", workflowId);
+                "Failed to start workflow. WorkflowId={WorkflowId}", workflowId);
             throw;
         }
     }
@@ -86,7 +95,7 @@ internal sealed class WorkflowStarter(
                 });
 
             logger.LogDebug(
-                "[WorkflowStarter] Started workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
+                "Started workflow. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
                 workflowId, handle.ResultRunId, resolvedTaskQueue);
 
             return new WorkflowStartResult
@@ -99,7 +108,7 @@ internal sealed class WorkflowStarter(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowStarter] Failed to start workflow. WorkflowId={WorkflowId}", workflowId);
+                "Failed to start workflow. WorkflowId={WorkflowId}", workflowId);
             throw;
         }
     }
@@ -125,7 +134,7 @@ internal sealed class WorkflowStarter(
             var handle = await client.StartWorkflowAsync(startExpression, workflowOptions);
 
             logger.LogDebug(
-                "[WorkflowStarter] Signalled workflow with start. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
+                "Signalled workflow with start. WorkflowId={WorkflowId}, RunId={RunId}, TaskQueue={TaskQueue}",
                 workflowId, handle.ResultRunId, resolvedTaskQueue);
 
             return new WorkflowStartResult
@@ -138,7 +147,7 @@ internal sealed class WorkflowStarter(
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "[WorkflowStarter] Failed to signal workflow with start. WorkflowId={WorkflowId}", workflowId);
+                "Failed to signal workflow with start. WorkflowId={WorkflowId}", workflowId);
             throw;
         }
     }

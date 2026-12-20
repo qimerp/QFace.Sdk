@@ -2,11 +2,7 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.People;
 
-/// <summary>
-/// Versioned contract for Leave to update the People-owned, read-only
-/// "who is out" projection. It contains only the values required by that
-/// projection and never carries caller credentials or employee PII.
-/// </summary>
+/// <summary>Never carries caller credentials or employee PII.</summary>
 public sealed class LeaveDashboardProjectionSyncRequest
 {
     public Guid EventId { get; init; }

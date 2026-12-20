@@ -2,17 +2,14 @@ namespace QimErp.Shared.Common.Services.TenantSetup;
 
 public interface ITenantModuleAccessService
 {
-    /// <summary>
-    /// HTTP module gating only. An unknown module state reports false, which fails OPEN for approvals;
-    /// approval decisions must use <c>IWorkflowModuleApprovalGate.GetApprovalStateAsync</c>.
-    /// </summary>
+    /// <summary>HTTP gating only: an unknown state reports false, which fails open for approvals; approvals must use <c>IWorkflowModuleApprovalGate.GetApprovalStateAsync</c>.</summary>
     Task<bool> IsModuleEnabledAsync(string? tenantId, string moduleKey, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<string>?> GetInstalledModuleKeysAsync(
         string? tenantId,
         CancellationToken cancellationToken = default);
 
-    /// <remarks>The default implementation cannot report <see cref="ModuleAccess.Unknown"/>; override it.</remarks>
+    /// <summary>Override this: the default implementation cannot report <see cref="ModuleAccess.Unknown"/>.</summary>
     async Task<ModuleAccess> GetModuleAccessAsync(
         string? tenantId,
         string moduleKey,

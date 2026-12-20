@@ -4,11 +4,7 @@ using QimErp.Shared.Common.Services.Notifications;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>
-/// Implements the workflow return-for-edit processor. Mirrors <see cref="WorkflowRejectionProcessor"/>
-/// but sets <see cref="Enums.WorkflowStatus.Returned"/> instead of Rejected — the requester can
-/// resubmit, which starts a fresh Temporal workflow instance rather than resuming this one.
-/// </summary>
+/// <summary>Sets Returned rather than Rejected; resubmission starts a fresh Temporal workflow instance.</summary>
 public class WorkflowReturnProcessor(
     INotificationWorkflowStarter notificationStarter,
     IOptions<FrontendSettings> frontendSettings,
@@ -26,68 +22,13 @@ public class WorkflowReturnProcessor(
         CancellationToken cancellationToken = default)
         where TContext : DbContext
     {
-        logger.LogInformation("[WorkflowReturnProcessor] Processing return request for WorkflowId={WorkflowId}, EntityType={EntityType}, EntityId={EntityId}",
+        logger.LogInformation("Processing return for WorkflowId={WorkflowId}, EntityType={EntityType}, EntityId={EntityId}",
             @event.WorkflowId, @event.EntityType, @event.EntityId);
 
-        if (string.IsNullOrWhiteSpace(@event.EntityId) || !Guid.TryParse(@event.EntityId, out var entityId))
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] Missing or invalid EntityId for event. Ignoring message.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(@event.EntityType))
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] Missing EntityType for event. Ignoring message.");
-            return;
-        }
-
-        var entity = await GetEntityByTypeAsync(context, @event.EntityType, entityId, cancellationToken);
-
-        if (entity == null)
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] Entity not found with Id={EntityId}, EntityType={EntityType}",
-                entityId, @event.EntityType);
-            return;
-        }
-
-        var workflowCode = @event.WorkflowCode;
-        if (string.IsNullOrWhiteSpace(workflowCode))
-        {
-            workflowCode = entity.WorkflowCode;
-        }
-
-        if (string.IsNullOrWhiteSpace(workflowCode))
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] WorkflowCode is not available for EntityType={EntityType}, EntityId={EntityId}",
-                @event.EntityType, entityId);
-            return;
-        }
-
-        var workflowDefinition = (await GetEntityWorkflowStepAsync(context, workflowCode, @event.EntityType, cancellationToken))?.WorkflowDefinition;
-
-        if (workflowDefinition == null && !string.IsNullOrWhiteSpace(@event.TenantId))
-        {
-            var published = await definitionProvider.GetPublishedDefinitionAsync(
-                @event.TenantId, workflowCode, @event.EntityType, cancellationToken);
-            workflowDefinition = published?.Definition;
-        }
-
-        if (workflowDefinition == null)
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] No workflow definition found for WorkflowCode={WorkflowCode}, EntityType={EntityType}",
-                workflowCode, @event.EntityType);
-            return;
-        }
-
-        var currentState = @event.CurrentState;
-        var currentStep = GetCurrentWorkflowStep(workflowDefinition, currentState);
-
-        if (currentStep == null)
-        {
-            logger.LogWarning("[WorkflowReturnProcessor] No workflow step found for current state. WorkflowCode={WorkflowCode}, CurrentState={CurrentState}",
-                workflowCode, currentState);
-            return;
-        }
+        var target = await WorkflowDecisionTargetResolver.ResolveAsync(
+            context, definitionProvider, @event.EntityId, @event.EntityType, @event.WorkflowCode, @event.TenantId, cancellationToken);
+        var entity = target.Entity;
+        var currentStep = WorkflowDecisionTargetResolver.RequireStep(target.Definition, target.WorkflowCode, @event.CurrentState);
 
         entity.ReturnWorkflow(
             @event.ReturnComment,
@@ -100,201 +41,19 @@ public class WorkflowReturnProcessor(
             workflowEnabledEntity.OnWorkflowReturned(@event.ReturnComment);
         }
 
-        logger.LogInformation("Returning workflow for {EntityType} {EntityId} at step {StepName}",
-            @event.EntityType, entityId, currentStep.Name);
+        logger.LogInformation("Returning workflow for {EntityType} {EntityId} at step {StepCode}",
+            @event.EntityType, target.EntityId, currentStep.StepCode);
 
         await PublishReturnNotificationsAsync(
-            workflowDefinition.Notifications,
+            target.Definition.Notifications,
             currentStep.OnRejection,
             @event,
             currentStep.Name,
             entity);
 
-        var entry = context.Entry(entity);
-        if (entry.State == EntityState.Detached)
-        {
-            context.Update(entity);
-        }
-        else
-        {
-            entry.State = EntityState.Modified;
-        }
+        await WorkflowDecisionTargetResolver.SaveEngineWriteAsync(context, entity, cancellationToken);
 
-        // Engine status write: the save-changes interceptor must not treat this as a
-        // user UPDATE (it would re-initiate a workflow and clobber the status we just set).
-        using (WorkflowEngineScope.Enter())
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-
-        logger.LogInformation("[WorkflowReturnProcessor] Successfully processed return request for WorkflowId={WorkflowId}, Status=Returned",
-            @event.WorkflowId);
-    }
-
-    private async Task<IWorkflowEnabled?> GetEntityByTypeAsync<TContext>(
-        TContext context,
-        string entityTypeName,
-        Guid entityId,
-        CancellationToken cancellationToken)
-        where TContext : DbContext
-    {
-        try
-        {
-            var contextType = context.GetType();
-            var dbSetProperties = contextType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(p => p.PropertyType.IsGenericType &&
-                           p.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
-                .ToList();
-
-            Type? entityType = null;
-            PropertyInfo? dbSetProperty = null;
-
-            foreach (var prop in dbSetProperties)
-            {
-                var genericArg = prop.PropertyType.GetGenericArguments()[0];
-                if (string.Equals(genericArg.Name, entityTypeName, StringComparison.OrdinalIgnoreCase))
-                {
-                    entityType = genericArg;
-                    dbSetProperty = prop;
-                    break;
-                }
-            }
-
-            if (entityType == null || dbSetProperty == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] No DbSet found for EntityType={EntityType} in DbContext {ContextType}",
-                    entityTypeName, contextType.Name);
-                return null;
-            }
-
-            if (!typeof(IWorkflowEnabled).IsAssignableFrom(entityType))
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] EntityType={EntityType} does not implement IWorkflowEnabled",
-                    entityTypeName);
-                return null;
-            }
-
-            var setMethod = typeof(DbContext).GetMethod("Set", Type.EmptyTypes);
-            if (setMethod == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] Could not find Set method on DbContext");
-                return null;
-            }
-
-            var setGenericMethod = setMethod.MakeGenericMethod(entityType);
-            var dbSet = setGenericMethod.Invoke(context, null);
-            if (dbSet == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] Could not get DbSet for EntityType={EntityType}",
-                    entityTypeName);
-                return null;
-            }
-
-            var idProperty = entityType.GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
-            if (idProperty == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] EntityType={EntityType} does not have an Id property",
-                    entityTypeName);
-                return null;
-            }
-
-            var parameter = Expression.Parameter(entityType, "e");
-            var idPropertyAccess = Expression.Property(parameter, idProperty);
-            var idConstant = Expression.Constant(entityId, entityId.GetType());
-            var equals = Expression.Equal(idPropertyAccess, idConstant);
-            var lambdaType = typeof(Func<,>).MakeGenericType(entityType, typeof(bool));
-            var lambda = Expression.Lambda(lambdaType, equals, parameter);
-
-            var whereMethod = typeof(Queryable).GetMethods()
-                .FirstOrDefault(m => m.Name == "Where" && m.GetParameters().Length == 2);
-            if (whereMethod == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] Could not find Where method");
-                return null;
-            }
-
-            var whereGenericMethod = whereMethod.MakeGenericMethod(entityType);
-            var queryable = dbSet as IQueryable;
-            if (queryable == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] DbSet is not IQueryable");
-                return null;
-            }
-
-            var filteredQuery = whereGenericMethod.Invoke(null, new object[] { queryable, lambda });
-            if (filteredQuery == null)
-            {
-                return null;
-            }
-
-            var firstOrDefaultAsyncMethod = typeof(EntityFrameworkQueryableExtensions)
-                .GetMethods()
-                .FirstOrDefault(m => m.Name == "FirstOrDefaultAsync" &&
-                                    m.GetParameters().Length == 2 &&
-                                    m.GetParameters()[1].ParameterType == typeof(CancellationToken));
-
-            if (firstOrDefaultAsyncMethod == null)
-            {
-                logger.LogWarning("[WorkflowReturnProcessor] Could not find FirstOrDefaultAsync method");
-                return null;
-            }
-
-            var firstOrDefaultGenericMethod = firstOrDefaultAsyncMethod.MakeGenericMethod(entityType);
-            var task = firstOrDefaultGenericMethod.Invoke(null, new object[] { filteredQuery, cancellationToken });
-
-            if (task == null)
-            {
-                return null;
-            }
-
-            await ((Task)task).ConfigureAwait(false);
-            var resultProperty = task.GetType().GetProperty("Result");
-            var result = resultProperty?.GetValue(task);
-
-            return result as IWorkflowEnabled;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "[WorkflowReturnProcessor] Error retrieving entity by type. EntityType={EntityType}, EntityId={EntityId}",
-                entityTypeName, entityId);
-            return null;
-        }
-    }
-
-    private async Task<EntityWorkflowStep?> GetEntityWorkflowStepAsync<TContext>(
-        TContext context,
-        string workflowCode,
-        string entityType,
-        CancellationToken cancellationToken)
-        where TContext : DbContext
-    {
-        try
-        {
-            var query = context.Set<EntityWorkflowStep>()
-                .AsNoTracking()
-                .Where(e => e.WorkflowCode == workflowCode &&
-                           e.EntityType == entityType &&
-                           e.IsActive &&
-                           e.DataStatus == DataState.Active);
-
-            return await query.FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "[WorkflowReturnProcessor] Error querying EntityWorkflowSteps from DbContext. EntityWorkflowSteps table may not exist in this context.");
-            return null;
-        }
-    }
-
-    private WorkflowStep? GetCurrentWorkflowStep(WorkflowDefinition workflowDefinition, string? currentState)
-    {
-        if (string.IsNullOrWhiteSpace(currentState))
-        {
-            return workflowDefinition.Steps.MinBy(s => s.Order);
-        }
-
-        return workflowDefinition.Steps.FirstOrDefault(s => s.StepCode == currentState)
-               ?? workflowDefinition.Steps.MinBy(s => s.Order);
+        logger.LogInformation("Processed return for WorkflowId={WorkflowId}, Status=Returned", @event.WorkflowId);
     }
 
     private async Task PublishReturnNotificationsAsync(
@@ -306,13 +65,13 @@ public class WorkflowReturnProcessor(
     {
         if (_systemOptions.TemporalOwnsWorkflowNotifications)
         {
-            logger.LogDebug("[WorkflowReturnProcessor] Skipping legacy publish — Temporal owns workflow notifications.");
+            logger.LogDebug("Skipping legacy return publish; Temporal owns workflow notifications");
             return;
         }
 
         if (notifications == null || !notifications.SendEmailNotifications)
         {
-            logger.LogDebug("[WorkflowReturnProcessor] Email notifications are disabled. Skipping return notification sending.");
+            logger.LogDebug("Email notifications are disabled; skipping return notifications");
             return;
         }
 
@@ -337,12 +96,11 @@ public class WorkflowReturnProcessor(
 
         if (recipients.Count == 0)
         {
-            logger.LogDebug("[WorkflowReturnProcessor] No recipients found for return notifications.");
+            logger.LogDebug("No recipients for return notifications");
             return;
         }
 
-        logger.LogInformation("[WorkflowReturnProcessor] Sending return notifications to {RecipientCount} recipients",
-            recipients.Count);
+        logger.LogInformation("Sending return notifications to {RecipientCount} recipients", recipients.Count);
 
         var entityDisplayName = GetEntityDisplayName(entity);
         var returnedByName = @event.UserName ?? FormatEmailAsName(@event.ReturnedBy) ?? _systemOptions.DefaultUserName;
@@ -390,14 +148,11 @@ public class WorkflowReturnProcessor(
                 };
 
                 await notificationStarter.SendAsync(message);
-
-                logger.LogInformation("[WorkflowReturnProcessor] Successfully sent return notification to {Recipient}",
-                    recipient);
+                logger.LogInformation("Sent return notification {MessageId}", message.MessageId);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "[WorkflowReturnProcessor] Failed to send return notification to {Recipient}",
-                    recipient);
+                logger.LogError(ex, "Failed to send return notification for WorkflowId={WorkflowId}", @event.WorkflowId);
             }
         }
     }

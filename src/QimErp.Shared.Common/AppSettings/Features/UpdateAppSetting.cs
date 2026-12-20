@@ -35,7 +35,7 @@ public sealed class UpdateAppSettingHandler<TResponse>(
         UpdateAppSettingCommand request,
         CancellationToken cancellationToken)
     {
-        logger.LogDebug("Processing UpdateAppSetting: {Request}", JsonSerializer.Serialize(request));
+        logger.LogDebug("Processing UpdateAppSetting for {SettingKey}", request.SettingKey);
 
         var authFailure = options.AuthorizeWrite?.Invoke(serviceProvider);
         if (authFailure is not null)
@@ -82,12 +82,6 @@ public sealed class UpdateAppSettingHandler<TResponse>(
         {
             logger.LogDebug("UpdateAppSetting rejected: {Message}", ex.Message);
             return Result.WithFailure<AppSettingResponse>(new Error("UpdateAppSetting.ScopeViolation", ex.Message));
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Error processing UpdateAppSetting: {Request}", JsonSerializer.Serialize(request));
-            return Result.WithFailure<AppSettingResponse>(
-                new Error("UpdateAppSetting.Error", "An error occurred."));
         }
     }
 }

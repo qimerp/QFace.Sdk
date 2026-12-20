@@ -2,27 +2,17 @@ using MathNet.Numerics.LinearRegression;
 
 namespace QFace.Sdk.AI.Algorithms;
 
-/// <summary>
-/// Regression analysis algorithm using MathNet.Numerics for linear regression
-/// </summary>
 public class RegressionAnalysisAlgorithm : IForecastAlgorithm
 {
     private readonly ILogger<RegressionAnalysisAlgorithm> _logger;
 
-    /// <summary>
-    /// Algorithm name
-    /// </summary>
     public string AlgorithmName => "Regression";
 
-    /// <summary>
-    /// Initializes a new instance of RegressionAnalysisAlgorithm
-    /// </summary>
     public RegressionAnalysisAlgorithm(ILogger<RegressionAnalysisAlgorithm> logger)
     {
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public Task<ForecastResult> CalculateForecastAsync(ForecastRequest request, ForecastMethod method, CancellationToken cancellationToken = default)
     {
         if (request.HistoricalData == null || request.HistoricalData.Count < 2)
@@ -33,23 +23,18 @@ public class RegressionAnalysisAlgorithm : IForecastAlgorithm
         var sortedData = request.HistoricalData.OrderBy(d => d.Date).ToList();
         var dataCount = sortedData.Count;
 
-        // Convert dates to numeric values (days since first date)
         var firstDate = sortedData[0].Date;
         var xValues = sortedData.Select(d => (double)(d.Date - firstDate).TotalDays).ToArray();
         var yValues = sortedData.Select(d => (double)d.Value).ToArray();
 
-        // Perform linear regression
         var (intercept, slope) = SimpleRegression.Fit(xValues, yValues);
 
-        // Calculate forecast
         var daysToTarget = (request.TargetDate - firstDate).TotalDays;
         var forecastedValue = (decimal)(intercept + slope * daysToTarget);
 
-        // Calculate R-squared for confidence assessment
         var rSquared = CalculateRSquared(xValues, yValues, intercept, slope);
         var confidenceLevel = request.ConfidenceLevel ?? CalculateConfidenceFromRSquared(rSquared);
 
-        // Calculate confidence intervals
         var residuals = yValues.Select((y, i) => y - (intercept + slope * xValues[i])).ToArray();
         var residualVariance = residuals.Sum(r => r * r) / (dataCount - 2);
         var standardError = Math.Sqrt(residualVariance);
@@ -110,7 +95,6 @@ public class RegressionAnalysisAlgorithm : IForecastAlgorithm
 
     private int CalculateConfidenceFromRSquared(double rSquared)
     {
-        // Map R-squared to confidence level
         return rSquared switch
         {
             >= 0.9 => 95,
@@ -127,7 +111,7 @@ public class RegressionAnalysisAlgorithm : IForecastAlgorithm
             90 => 1.645m,
             95 => 1.96m,
             99 => 2.576m,
-            _ => 1.28m // Default for 80%
+            _ => 1.28m
         };
     }
 }

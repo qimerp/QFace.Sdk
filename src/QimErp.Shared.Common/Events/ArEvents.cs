@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Published when AR approves/ships an invoice. Inventory consumes via <see cref="Activities.Inventory.IStockIssueSyncWorkflow"/>.
-/// </summary>
 public class InvoiceShippedEvent : DomainEvent
 {
     public Guid InvoiceId { get; set; }
@@ -10,7 +7,7 @@ public class InvoiceShippedEvent : DomainEvent
     public string CustomerId { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public DateTime InvoiceDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<InvoiceShippedLineData> Lines { get; set; } = [];
 
     public InvoiceShippedEvent()
@@ -24,7 +21,7 @@ public class InvoiceShippedEvent : DomainEvent
         string customerName,
         DateTime invoiceDate,
         string tenantId,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -46,7 +43,7 @@ public class InvoiceShippedEvent : DomainEvent
         DateTime invoiceDate,
         string tenantId,
         IEnumerable<InvoiceShippedLineData> lines,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -71,10 +68,6 @@ public class InvoiceShippedLineData
     public string? MeasurementCode { get; set; }
 }
 
-/// <summary>
-/// Published when AR creates/confirms a sale order. Inventory consumes via
-/// <see cref="Activities.Inventory.IStockReservationSyncWorkflow"/>.
-/// </summary>
 public class SaleOrderReservedEvent : DomainEvent
 {
     public Guid SaleOrderId { get; set; }
@@ -82,7 +75,7 @@ public class SaleOrderReservedEvent : DomainEvent
     public string CustomerId { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public DateTime OrderDate { get; set; }
-    public long? WarehouseId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public List<SaleOrderReservedLineData> Lines { get; set; } = [];
 
     public SaleOrderReservedEvent()
@@ -96,7 +89,7 @@ public class SaleOrderReservedEvent : DomainEvent
         string customerName,
         DateTime orderDate,
         string tenantId,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -118,7 +111,7 @@ public class SaleOrderReservedEvent : DomainEvent
         DateTime orderDate,
         string tenantId,
         IEnumerable<SaleOrderReservedLineData> lines,
-        long? warehouseId = null,
+        Guid? warehouseId = null,
         string? userEmail = null,
         string? triggeredBy = null,
         string? userName = null)
@@ -141,10 +134,6 @@ public class SaleOrderReservedLineData
     public string? MeasurementCode { get; set; }
 }
 
-/// <summary>
-/// Published when AR creates, updates, or deletes a customer. Inventory consumes via
-/// <see cref="Activities.Inventory.ICustomerSyncWorkflow"/>.
-/// </summary>
 public class CustomerChangedEvent : DomainEvent
 {
     public Guid CustomerId { get; set; }
@@ -165,7 +154,6 @@ public class CustomerChangedEvent : DomainEvent
     public bool IsActive { get; set; } = true;
     public bool IsDeleted { get; set; }
 
-    /// <summary>Tenant installed modules — set by CustomerSyncWorkflow before fan-out.</summary>
     public List<string>? SyncSelectedModules { get; set; }
 
     public CustomerChangedEvent()

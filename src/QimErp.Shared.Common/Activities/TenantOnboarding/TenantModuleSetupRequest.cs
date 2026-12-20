@@ -16,7 +16,6 @@ public class TenantModuleSetupRequest
     public int? SeatCount { get; set; }
     public decimal? TotalCost { get; set; }
     public string? CallbackUrl { get; set; }
-    // Employee fields (CreateFirstEmployee + SyncEmployee)
     public Guid? EmployeeId { get; set; }
     public string? EmployeeCode { get; set; }
     public string? EmployeeNo { get; set; }

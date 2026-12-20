@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Benefit events for cross-module communication.
-/// These events are consumed by other modules (e.g., Payroll) without direct module references.
-/// </summary>
 public class BenefitEnrollmentCreatedEvent : DomainEvent
 {
     public Guid EnrollmentId { get; set; }

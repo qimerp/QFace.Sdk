@@ -1,9 +1,5 @@
 namespace QimErp.Shared.Common.Logging;
 
-/// <summary>
-/// Pushes TenantId, UserEmail, UserName (and UserId when meaningful) into the logging scope
-/// so Serilog / structured sinks receive them on all child log entries.
-/// </summary>
 public static class LoggerUserContextScopeExtensions
 {
     private sealed class NullScope : IDisposable
@@ -12,15 +8,9 @@ public static class LoggerUserContextScopeExtensions
         public void Dispose() { }
     }
 
-    /// <summary>
-    /// Begins a log scope from HTTP/current user context. No-op when there is nothing to add.
-    /// </summary>
     public static IDisposable BeginUserContextScope(this ILogger logger, ICurrentUserService? user) =>
         logger.BeginUserContextScope(user, null);
 
-    /// <summary>
-    /// Begins a log scope from HTTP/current user context that stops carrying UserId once <paramref name="anonymousRequest"/> is marked.
-    /// </summary>
     public static IDisposable BeginUserContextScope(
         this ILogger logger,
         ICurrentUserService? user,
@@ -32,10 +22,6 @@ public static class LoggerUserContextScopeExtensions
         return state.Count == 0 ? NullScope.Instance : logger.BeginScope(state)!;
     }
 
-    /// <summary>
-    /// Begins a log scope for background workers, Temporal activities, etc.
-    /// Omits empty values; skips UserId when it is the literal "system".
-    /// </summary>
     public static IDisposable BeginUserContextScope(
         this ILogger logger,
         string? tenantId,
@@ -47,9 +33,6 @@ public static class LoggerUserContextScopeExtensions
         return items.Count == 0 ? NullScope.Instance : logger.BeginScope(items)!;
     }
 
-    /// <summary>
-    /// MediatR pipeline scope: <c>CorrelationId</c>, <c>TenantId</c> (domain name when present), <c>UserId</c> (opaque acting-user identifier, not PII), <c>RequestType</c>.
-    /// </summary>
     public static IDisposable BeginMediatrObservabilityScope(
         this ILogger logger,
         ICurrentUserService currentUser,
@@ -70,9 +53,6 @@ public static class LoggerUserContextScopeExtensions
         return items.Count == 0 ? NullScope.Instance : logger.BeginScope(items)!;
     }
 
-    /// <summary>
-    /// MediatR pipeline scope for an anonymous request: <c>TenantId</c> and <c>RequestType</c> only.
-    /// </summary>
     public static IDisposable BeginAnonymousMediatrScope(
         this ILogger logger,
         ICurrentUserService currentUser,

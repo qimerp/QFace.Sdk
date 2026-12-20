@@ -1,9 +1,6 @@
 namespace QimErp.Shared.Common.Contracts;
 
-/// <summary>
-/// Owner read contract for employee sync (DATA-11): returned by People's internal API
-/// so Temporal payloads stay Ids-only. Must not be placed on workflow/event envelopes.
-/// </summary>
+/// <summary>Owner read contract for employee sync; must not be placed on workflow or event envelopes.</summary>
 public sealed class EmployeeSyncProjection
 {
     public Guid EmployeeId { get; init; }
@@ -30,6 +27,7 @@ public sealed class EmployeeSyncProjection
     public string? EmploymentStatus { get; init; }
     public string? WorkWeekDays { get; init; }
     public DateOnly? DateOfEmployment { get; init; }
+    public DateOnly? TerminationDate { get; init; }
 
     public Guid? JobTitleId { get; init; }
     public string? JobTitleName { get; init; }
@@ -56,4 +54,17 @@ public sealed class EmployeeSyncProjection
     public Guid? JobStatusId { get; init; }
     public string? JobStatusName { get; init; }
     public string? JobStatusCode { get; init; }
+
+    /// <summary>PII: never log; only Payroll persists it.</summary>
+    public string? SsnitNumber { get; init; }
+
+    /// <summary>PII: never log; only Payroll persists it.</summary>
+    public string? TaxIdentificationNumber { get; init; }
+
+    public bool SendInvitationOnActivation { get; init; }
+    public IReadOnlyList<string> RequestedSignInRoleIds { get; init; } = [];
+    public string? SignInRolesRequestedBy { get; init; }
+    public string? DataStatus { get; init; }
+    public string? WorkflowStatus { get; init; }
+    public bool CanEnableAccess { get; init; }
 }

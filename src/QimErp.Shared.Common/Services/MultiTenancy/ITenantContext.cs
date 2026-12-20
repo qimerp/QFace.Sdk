@@ -8,12 +8,8 @@ public interface ITenantContext
     void SetTenant(string? tenantId);
 }
 
-/// <summary>
-/// Implements both <see cref="ITenantContext"/> (used by EF global query filters) and
-/// <see cref="ITenantScopeSetter"/> (used by <see cref="TenantContextActivityInterceptor"/>
-/// to seed the ambient tenant for Temporal activity executions).
-/// </summary>
-public class TenantContext : ITenantContext, ITenantScopeSetter
+/// <summary>Ambient tenant read by EF query filters and stamped on outbound Temporal starts; backed by a static AsyncLocal.</summary>
+public class TenantContext : ITenantContext, ITenantScopeSetter, IAmbientTenantAccessor
 {
     private static readonly AsyncLocal<string?> _tenantId = new();
 
@@ -24,7 +20,6 @@ public class TenantContext : ITenantContext, ITenantScopeSetter
         _tenantId.Value = tenantId;
     }
 
-    // ── ITenantScopeSetter ────────────────────────────────────────────────────
     void ITenantScopeSetter.SetTenantScope(string? tenantId) => SetTenant(tenantId);
     void ITenantScopeSetter.ClearTenantScope() => SetTenant(null);
 }

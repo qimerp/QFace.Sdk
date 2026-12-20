@@ -2,16 +2,6 @@ namespace QimErp.Shared.DemoData.Industry;
 
 public sealed record OrgHierarchySpec(IReadOnlyList<OrgUnitNode> Nodes);
 
-/// <summary>
-/// One node in an industry profile's organisational hierarchy. Carries enough
-/// metadata to populate every column an HR admin would see in the UI without
-/// the demo seed leaving "—" placeholders. Description / Budget / CostCenter
-/// / Purpose / Phone / Email default to empty/zero so the OrgHierarchyBuilder's
-/// in-memory subdivisions (which don't have curated copy) still construct.
-/// Curated baseline nodes from the industry profiles SHOULD set them; the
-/// row factory falls back to procedural defaults when they're empty so the
-/// final import row never carries blank cells.
-/// </summary>
 public sealed record OrgUnitNode(
     string Code,
     string Name,
@@ -39,14 +29,6 @@ public enum OrgUnitKind
     Team
 }
 
-/// <summary>
-/// One job title in an industry profile's catalogue. Carries every column the
-/// EmployeeImportProcessorService surfaces to the UI: salary band + level +
-/// responsibilities + KPIs + paygrade + min education / experience + leave
-/// entitlement. New fields default to empty so existing profiles compile while
-/// they're being migrated; the row factory falls back to procedurally-derived
-/// content when they're empty so no UI cell ever shows "—".
-/// </summary>
 public sealed record JobTitleSpec(
     string Code,
     string Name,
@@ -70,12 +52,6 @@ public sealed record StationLayout(
     IReadOnlyList<StationSpec> Branches,
     IReadOnlyList<StationSpec> Satellites);
 
-/// <summary>
-/// One station / office / branch / satellite location. Carries enough metadata
-/// that the UI never shows "—" for City / Country / Type / Address. Description
-/// / Phone / Email default to empty so existing profiles compile while they're
-/// being migrated; the row factory derives them procedurally when blank.
-/// </summary>
 public sealed record StationSpec(
     string Code,
     string Name,

@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Contracts;
 
-/// <summary>
-/// Response model for file upload operations
-/// </summary>
 public record FileUploadResponse
 {
     public string Url { get; init; } = string.Empty;

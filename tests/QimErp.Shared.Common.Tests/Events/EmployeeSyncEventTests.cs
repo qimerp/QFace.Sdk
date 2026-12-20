@@ -4,14 +4,14 @@ using Xunit;
 
 namespace QimErp.Shared.Common.Tests.Events;
 
-public sealed class EmployeeChangedEventV2Tests
+public sealed class EmployeeSyncEventTests
 {
-    [Fact(DisplayName = "V2 Create sets envelope Ids-only fields")]
+    [Fact]
     public void Create_sets_envelope_without_pii()
     {
         var employeeId = Guid.CreateVersion7();
 
-        var @event = EmployeeChangedEventV2.Create(employeeId, "tenant-1", version: 7, correlationId: "c-1");
+        var @event = EmployeeSyncEvent.Create(employeeId, "tenant-1", version: 7, correlationId: "c-1");
 
         @event.EventId.Should().NotBe(Guid.Empty);
         @event.EventType.Should().Be("EmployeeChanged");
@@ -22,9 +22,9 @@ public sealed class EmployeeChangedEventV2Tests
         @event.OccurredAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5));
     }
 
-    [Fact(DisplayName = "Legacy ToV2 drops PII and keeps Ids")]
-#pragma warning disable CS0618 // intentional dual-publish bridge
-    public void ToV2_drops_pii_keeps_ids()
+    [Fact]
+#pragma warning disable CS0618
+    public void ToSyncEvent_drops_pii_keeps_ids()
     {
         var employeeId = Guid.CreateVersion7();
         var supervisorId = Guid.CreateVersion7();
@@ -40,23 +40,22 @@ public sealed class EmployeeChangedEventV2Tests
         legacy.Version = 9;
         legacy.CorrelationId = "corr";
 
-        var v2 = legacy.ToV2();
+        var syncEvent = legacy.ToSyncEvent();
 
-        v2.EmployeeId.Should().Be(employeeId);
-        v2.TenantId.Should().Be("tenant-1");
-        v2.Version.Should().Be(9);
-        v2.CompanyId.Should().Be("co-1");
-        v2.SupervisorId.Should().Be(supervisorId);
-        v2.JobTitleId.Should().Be(legacy.JobTitleId);
-        v2.CorrelationId.Should().Be("corr");
+        syncEvent.EmployeeId.Should().Be(employeeId);
+        syncEvent.TenantId.Should().Be("tenant-1");
+        syncEvent.Version.Should().Be(9);
+        syncEvent.CompanyId.Should().Be("co-1");
+        syncEvent.SupervisorId.Should().Be(supervisorId);
+        syncEvent.JobTitleId.Should().Be(legacy.JobTitleId);
+        syncEvent.CorrelationId.Should().Be("corr");
 
-        // V2 type has no PII properties — compile-time guarantee. Spot-check Ids only.
-        v2.GetType().GetProperty("Email").Should().BeNull();
-        v2.GetType().GetProperty("FirstName").Should().BeNull();
-        v2.GetType().GetProperty("SsnitNumber").Should().BeNull();
+        syncEvent.GetType().GetProperty("Email").Should().BeNull();
+        syncEvent.GetType().GetProperty("FirstName").Should().BeNull();
+        syncEvent.GetType().GetProperty("SsnitNumber").Should().BeNull();
     }
 
-    [Fact(DisplayName = "StripGovernmentIds nulls gov IDs and keeps contact names")]
+    [Fact]
     public void StripGovernmentIds_nulls_gov_ids_keeps_email_and_names()
     {
         var legacy = EmployeeChangedEvent

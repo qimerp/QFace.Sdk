@@ -3,6 +3,8 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
@@ -49,6 +51,8 @@ public sealed class PermissionAuthorizationTests
         return stub.Object;
     }
 
+    private static IHostEnvironment EnvironmentNamed(string name) => new StubHostEnvironment(name);
+
     private static AuthorizationHandlerContext ContextFor(PermissionRequirement requirement) =>
         new([requirement], new ClaimsPrincipal(new ClaimsIdentity([], "TestAuth")), resource: null);
 
@@ -76,11 +80,15 @@ public sealed class PermissionAuthorizationTests
         context.HasSucceeded.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Enforcement disabled succeeds and logs a warning naming the missing permission")]
-    public async Task Enforcement_disabled_succeeds_with_warning()
+    [Theory(DisplayName = "Enforcement disabled succeeds with warning only in Development/Testing environments")]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    [InlineData("Test")]
+    public async Task Enforcement_disabled_in_dev_or_test_succeeds_with_warning(string environmentName)
     {
         var logger = new CapturingLogger<PermissionAuthorizationHandler>();
-        var handler = new PermissionAuthorizationHandler(UserWith(), Configuration(enforce: false), logger);
+        var handler = new PermissionAuthorizationHandler(
+            UserWith(), Configuration(enforce: false), logger, EnvironmentNamed(environmentName));
         var context = ContextFor(new PermissionRequirement(CourseManage));
 
         await handler.HandleAsync(context);
@@ -89,16 +97,45 @@ public sealed class PermissionAuthorizationTests
         logger.Warnings.Should().ContainSingle().Which.Should().Contain(CourseManage);
     }
 
-    [Fact(DisplayName = "Enforcement defaults to disabled when the setting is absent")]
-    public async Task Enforcement_defaults_to_disabled()
+    [Theory(DisplayName = "Enforcement disabled is disallowed outside Development/Testing environments")]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public async Task Enforcement_disabled_outside_dev_or_test_fails_closed(string environmentName)
     {
+        var logger = new CapturingLogger<PermissionAuthorizationHandler>();
         var handler = new PermissionAuthorizationHandler(
-            UserWith(), Configuration(enforce: null), NullLogger<PermissionAuthorizationHandler>.Instance);
+            UserWith(), Configuration(enforce: false), logger, EnvironmentNamed(environmentName));
         var context = ContextFor(new PermissionRequirement(CourseManage));
 
         await handler.HandleAsync(context);
 
-        context.HasSucceeded.Should().BeTrue();
+        context.HasSucceeded.Should().BeFalse();
+        logger.Errors.Should().ContainSingle().Which.Should().Contain(PermissionAuthorizationHandler.EnforcementConfigurationKey);
+    }
+
+    [Fact(DisplayName = "Enforcement disabled fails closed when host environment is unavailable")]
+    public async Task Enforcement_disabled_without_environment_fails_closed()
+    {
+        var logger = new CapturingLogger<PermissionAuthorizationHandler>();
+        var handler = new PermissionAuthorizationHandler(UserWith(), Configuration(enforce: false), logger);
+        var context = ContextFor(new PermissionRequirement(CourseManage));
+
+        await handler.HandleAsync(context);
+
+        context.HasSucceeded.Should().BeFalse();
+        logger.Errors.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "Enforcement defaults to enabled (fail closed) when the setting is absent")]
+    public async Task Enforcement_defaults_to_enabled()
+    {
+        var handler = new PermissionAuthorizationHandler(
+            UserWith(), Configuration(enforce: null), NullLogger<PermissionAuthorizationHandler>.Instance, EnvironmentNamed("Development"));
+        var context = ContextFor(new PermissionRequirement(CourseManage));
+
+        await handler.HandleAsync(context);
+
+        context.HasSucceeded.Should().BeFalse();
     }
 
     [Fact(DisplayName = "Multiple codes are any-of, not all-of")]
@@ -218,20 +255,49 @@ public sealed class PermissionAuthorizationTests
         permissions.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "GetPermissions reads a comma separated permissions claim")]
-    public void GetPermissions_reads_comma_separated_claim()
+    [Fact(DisplayName = "GetPermissions reads space-separated and JSON-array claims without splitting on commas")]
+    public void GetPermissions_reads_space_and_json_array_without_comma_splitting()
     {
-        var accessor = new StubHttpContextAccessor
+        var spaceAccessor = new StubHttpContextAccessor
         {
             HttpContext = new DefaultHttpContext
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [new Claim("permissions", $"{CourseView}, {CourseManage}")], "TestAuth"))
+                    [new Claim("permissions", $"{CourseView} {CourseManage}")], "TestAuth"))
             }
         };
-        var user = new UserContextService(accessor, NullLogger<UserContextService>.Instance);
+        new UserContextService(spaceAccessor, NullLogger<UserContextService>.Instance)
+            .GetPermissions().Should().BeEquivalentTo(CourseView, CourseManage);
 
-        user.GetPermissions().Should().BeEquivalentTo(CourseView, CourseManage);
+        var jsonAccessor = new StubHttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim("permissions", $"""["{CourseView}","{CourseManage}"]""")], "TestAuth"))
+            }
+        };
+        new UserContextService(jsonAccessor, NullLogger<UserContextService>.Instance)
+            .GetPermissions().Should().BeEquivalentTo(CourseView, CourseManage);
+
+        var commaAccessor = new StubHttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim("permissions", $"{CourseView},{CourseManage}")], "TestAuth"))
+            }
+        };
+        new UserContextService(commaAccessor, NullLogger<UserContextService>.Instance)
+            .GetPermissions().Should().Equal($"{CourseView},{CourseManage}");
+    }
+
+    private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "TestApp";
+        public string ContentRootPath { get; set; } = string.Empty;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private sealed class StubHttpContextAccessor : IHttpContextAccessor
@@ -242,6 +308,7 @@ public sealed class PermissionAuthorizationTests
     private sealed class CapturingLogger<T> : ILogger<T>
     {
         public List<string> Warnings { get; } = [];
+        public List<string> Errors { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -252,6 +319,8 @@ public sealed class PermissionAuthorizationTests
         {
             if (logLevel == LogLevel.Warning)
                 Warnings.Add(formatter(state, exception));
+            else if (logLevel == LogLevel.Error)
+                Errors.Add(formatter(state, exception));
         }
     }
 }

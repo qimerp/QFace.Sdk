@@ -2,10 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace QimErp.Shared.Common.Outbox.Transports;
 
-/// <summary>
-/// Placeholder for RabbitMQ / Kafka until a decision-log-approved bus is wired.
-/// Rows routed here fail and retry so misconfiguration is visible rather than silent.
-/// </summary>
 internal abstract class UnconfiguredBusTransport(string name, ILogger logger) : IEventTransport
 {
     public string Name { get; } = name;

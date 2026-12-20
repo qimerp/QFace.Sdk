@@ -1,8 +1,5 @@
 namespace QimErp.Shared.Common.Events;
 
-/// <summary>
-/// Base implementation for domain events with common properties
-/// </summary>
 public abstract class DomainEvent : IDomainEvent
 {
     public DateTime OccurredOn { get; set; }
@@ -11,7 +8,6 @@ public abstract class DomainEvent : IDomainEvent
     public string UserEmail { get; set; } = string.Empty;
     public string? UserName { get; set; }
 
-    /// <summary>Optional application correlation id (e.g. from <c>X-Correlation-Id</c>) for consumers and tracing.</summary>
     public string? CorrelationId { get; set; }
 
     /// <summary>Source entity optimistic version at publish time. 0 = not supplied (legacy consumers apply unconditionally).</summary>

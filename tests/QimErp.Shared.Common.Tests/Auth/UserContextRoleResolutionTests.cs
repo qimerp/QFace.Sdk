@@ -126,6 +126,78 @@ public sealed class UserContextRoleResolutionTests : IDisposable
         consumer.AreRolesKnown().Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Role claims containing commas are never split into extra roles")]
+    public void Role_claims_with_commas_are_not_split()
+    {
+        GivenHttpUserWithRoles("Finance, SUPER_ADMIN", "Operations, Admin");
+
+        var roles = _sut.GetUserRoles();
+        roles.Should().BeEquivalentTo("Finance, SUPER_ADMIN", "Operations, Admin");
+        roles.Should().NotContain("SUPER_ADMIN");
+        roles.Should().NotContain("Admin");
+        ((ICurrentUserService)_sut).HasRole("SUPER_ADMIN").Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "CurrentUserServiceExtensions.GetRoles does not split custom implementation role claims on commas")]
+    public void Extension_get_roles_does_not_split_commas()
+    {
+        ICurrentUserService custom = new ClaimsOnlyUser([new Claim("roles", "Staff, SUPER_ADMIN")]);
+
+        custom.GetRoles().Should().Equal("Staff, SUPER_ADMIN");
+        custom.HasRole("SUPER_ADMIN").Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "JSON array role claims are parsed safely without splitting commas inside elements")]
+    public void Json_array_role_claims_are_parsed_safely()
+    {
+        GivenHttpUserWithRoles("""["HR_ADMIN", "Finance, Manager"]""");
+
+        _sut.GetUserRoles().Should().BeEquivalentTo("HR_ADMIN", "Finance, Manager");
+    }
+
+    [Fact(DisplayName = "IsAuthenticated requires User.Identity.IsAuthenticated to be true")]
+    public void IsAuthenticated_checks_identity_is_authenticated()
+    {
+        _accessor.HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "spoofed-user")]))
+        };
+        _sut.IsAuthenticated.Should().BeFalse("an identity without an authenticationType is not authenticated");
+
+        GivenHttpUserWithRoles("Employee");
+        _sut.IsAuthenticated.Should().BeTrue();
+
+        _sut.SetContext(TenantId, "bg@system", "BG Worker", "system");
+        _sut.IsAuthenticated.Should().BeFalse("system background context is not an authenticated user");
+    }
+
+    private sealed class ClaimsOnlyUser(IEnumerable<Claim> claims) : ICurrentUserService
+    {
+        public string GetCorrelationId() => string.Empty;
+        public void SetContext(string tenantId, string userEmail, string? userName = null, string? userId = null) { }
+        public void ClearContext() { }
+        public bool IsAuthenticated => true;
+        public string GetUserId() => "u-1";
+        public string? GetRole() => null;
+        public List<string> GetUserRoles() => [];
+        public string GetTenantId() => TenantId;
+        public string? GetToken() => null;
+        public IEnumerable<Claim> GetClaims() => claims;
+        public string GetUserEmail() => string.Empty;
+        public string GetUserName() => string.Empty;
+        public string? GetDomainName() => null;
+        public string? GetLanguage() => null;
+        public string? GetTimeZone() => null;
+        public string? GetCompanyName() => null;
+        public string? GetEmployeeId() => null;
+        public string? GetRankId() => null;
+        public string? GetRankName() => null;
+        public string? GetOrganizationalUnitId() => null;
+        public string? GetOrganizationalUnitName() => null;
+        public List<string> GetRoleIds() => [];
+        public IReadOnlyList<string> GetPermissions() => [];
+    }
+
     private sealed class AlwaysResolvesRoles : ICurrentUserService
     {
         public string GetCorrelationId() => string.Empty;

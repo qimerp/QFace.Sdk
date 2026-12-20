@@ -1,11 +1,6 @@
 namespace QimErp.Shared.Common.Sync;
 
-/// <summary>
-/// Applies a People-owned <see cref="Contracts.EmployeeSyncProjection"/> onto a local
-/// <see cref="Entities.EmployeeBase"/> mirror. Used by module sync activities after
-/// fetching from the owner (DATA-11) — never from a Temporal event payload.
-/// </summary>
-// DATA-07: updates EmployeeBase live mirror only; never apply to owned VOs on transactional work rows.
+/// <summary>Applies an owner-fetched projection to the EmployeeBase live mirror only; never from an event payload or onto owned VOs on work rows.</summary>
 public static class EmployeeSyncProjectionApplier
 {
     public static void Apply(EmployeeBase target, EmployeeSyncProjection projection)
@@ -13,14 +8,16 @@ public static class EmployeeSyncProjectionApplier
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(projection);
 
+        if (!string.IsNullOrWhiteSpace(projection.Code))
+            target.WithCode(projection.Code);
+
         target.UpdateBasicInfo(
             projection.FirstName,
             projection.LastName,
             projection.MiddleName,
             projection.Email);
 
-        if (!string.IsNullOrWhiteSpace(projection.ProfilePicture))
-            target.WithProfilePicture(projection.ProfilePicture);
+        target.WithProfilePicture(string.IsNullOrWhiteSpace(projection.ProfilePicture) ? null : projection.ProfilePicture);
 
         target.UpdateCurrentSupervisor(
             projection.SupervisorId,

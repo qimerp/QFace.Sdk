@@ -1,13 +1,8 @@
 namespace QimErp.Shared.Common.Services.Notifications;
 
-/// <summary>
-/// Single source of truth for design-system email template token contracts.
-/// Aligned with <c>qimerp-saas-frontend/design_system/sessions/email-templates/catalog.js</c>.
-/// </summary>
+/// <summary>Must stay aligned with <c>qimerp-saas-frontend/design_system/sessions/email-templates/catalog.js</c>.</summary>
 public static class EmailTemplateCatalog
 {
-    // ── Workflow approvals ────────────────────────────────────────────────────
-
     public static readonly EmailTemplateDefinition WorkflowStarted = new(
         "workflow-started",
         ["ItemTitle", "ItemCode", "FirstName", "Department", "WorkflowName", "Total", "ApproverName", "NextApprover", "ExpectedDate", "Link"],
@@ -42,8 +37,6 @@ public static class EmailTemplateCatalog
         "approval-reminder",
         ["ItemTitle", "FullName", "AvatarUrl", "Department", "ApproverName", "N", "Link"],
         []);
-
-    // ── Onboarding / offboarding ──────────────────────────────────────────────
 
     public static readonly EmailTemplateDefinition OnboardingWelcome = new(
         "onboarding-welcome",
@@ -85,8 +78,6 @@ public static class EmailTemplateCatalog
         ["FirstName", "AvatarUrl", "Link"],
         []);
 
-    // ── Payroll & leave ─────────────────────────────────────────────────────
-
     public static readonly EmailTemplateDefinition PayrollPayslip = new(
         "payroll-payslip",
         ["FullName", "FirstName", "AvatarUrl", "Department", "Period", "NetPay", "GrossPay", "Deductions", "Link"],
@@ -101,8 +92,6 @@ public static class EmailTemplateCatalog
         "leave-rejected",
         ["FirstName", "AvatarUrl", "Department", "LeaveType", "FromDate", "ToDate", "Manager", "Reason"],
         []);
-
-    // ── Account & access ──────────────────────────────────────────────────────
 
     public static readonly EmailTemplateDefinition AccountWelcome = new(
         "account-welcome",
@@ -124,14 +113,10 @@ public static class EmailTemplateCatalog
         ["FirstName", "IpAddress", "LoginCity", "LoginCountry", "LoginTime", "Browser", "Device"],
         []);
 
-    // ── App Store ──────────────────────────────────────────────────────────────
-
     public static readonly EmailTemplateDefinition AppStoreItemInstalled = new(
         "app-store-item-installed",
         ["FirstName", "ItemName", "ItemTypeLabel", "ItemInitial", "PriceLabel"],
         ["Link", "Portal", "InstalledByName"]);
-
-    // ── Support desk ──────────────────────────────────────────────────────────
 
     public static readonly EmailTemplateDefinition SupportTicketCreated = new(
         "support-ticket-created",
@@ -162,8 +147,6 @@ public static class EmailTemplateCatalog
         "support-ticket-queued",
         ["TicketNumber", "Subject", "TenantName", "Priority", "Module"],
         []);
-
-    // ── Tenant onboarding ─────────────────────────────────────────────────────
 
     public static readonly EmailTemplateDefinition TenantApproved = new(
         "tenant-approved",

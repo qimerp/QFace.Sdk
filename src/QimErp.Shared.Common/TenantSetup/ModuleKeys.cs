@@ -15,11 +15,6 @@ public static class ModuleKeys
     public const string WorkforcePlanning    = "WorkforcePlanning";
     public const string Workflow             = "Workflow";
 
-    // Added for the App Store catalog — these modules previously had no ModuleKeys constant
-    // at all. Accounting is 5 separate sub-ledgers in TenantBilling's PricingModule catalog
-    // (COREACCOUNTING/ACCOUNTSPAYABLE/ACCOUNTSRECEIVABLE/BUDGETPLANNING/CASHMANAGEMENT) and 3
-    // separate TenantOnboardingWorkflow steps (SetupAccountingGlTenant/ApTenant/ArTenant) — kept
-    // as 5 separate constants here to match, not lumped into one generic "Accounting".
     public const string CoreAccounting       = "CoreAccounting";
     public const string AccountsPayable      = "AccountsPayable";
     public const string AccountsReceivable   = "AccountsReceivable";

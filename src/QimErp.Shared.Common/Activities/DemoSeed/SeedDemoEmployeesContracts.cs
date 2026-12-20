@@ -2,18 +2,12 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// CoreHr-side child workflow that scaffolds org structure and bulk-seeds N realistic
-/// employees for a demo tenant. Owned by qimerp-corehr-demo-seed task queue. Invoked
-/// from the platform parent <see cref="IDemoTenantSeedWorkflow"/>.
-/// </summary>
 [Workflow("SeedDemoEmployeesWorkflow")]
 public interface ISeedDemoEmployeesWorkflow
 {
     [WorkflowRun]
     Task<SeedDemoEmployeesResult> RunAsync(SeedDemoEmployeesRequest request);
 
-    /// <summary>Live progress for parent-workflow signalling and status polling.</summary>
     [WorkflowQuery]
     SeedProgress GetProgress();
 }
@@ -35,12 +29,7 @@ public sealed class SeedDemoEmployeesRequest
     public required string WorkEmailDomain { get; set; }
     public string? ParentWorkflowId { get; set; }
 
-    /// <summary>
-    /// Company display name (e.g. "Cal Bank", "Analic Systems Ltd"). Threaded into the
-    /// row factory so static profile descriptions / responsibilities / KPIs that carry
-    /// the {Company} placeholder render naturally for each tenant. When missing, the
-    /// row factory falls back to "the company" so descriptions still read sensibly.
-    /// </summary>
+    /// <summary>Null makes seeded descriptions fall back to "the company".</summary>
     public string? CompanyName { get; set; }
 }
 

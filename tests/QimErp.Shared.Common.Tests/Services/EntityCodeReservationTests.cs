@@ -196,14 +196,15 @@ public sealed class EntityCodeReservationTests : IDisposable
         var reserved = await harness.Service.TryReserveManualAsync(
             Tenant, "ChartOfAccount", "2000", "token-ttl", TimeSpan.FromHours(2),
             validateFormat: false);
+        var after = DateTimeOffset.UtcNow;
         reserved.Reserved.Should().BeTrue();
 
         var row = await harness.Db.Set<EntityCodeReservation>()
             .IgnoreQueryFilters()
             .SingleAsync(r => r.TenantId == Tenant && r.Code == "2000" && r.DataStatus == DataState.Active);
 
-        row.ExpiresAt.Should().BeOnOrBefore(before.Add(EntityCodeReservation.MaxTtl).AddSeconds(5));
-        row.ExpiresAt.Should().BeOnOrAfter(before.Add(EntityCodeReservation.MaxTtl).AddSeconds(-5));
+        row.ExpiresAt.Should().BeOnOrAfter(before.Add(EntityCodeReservation.MaxTtl));
+        row.ExpiresAt.Should().BeOnOrBefore(after.Add(EntityCodeReservation.MaxTtl));
     }
 
     [Fact(DisplayName = "TryReserveManualAsync rejects when active reservation cap is reached")]

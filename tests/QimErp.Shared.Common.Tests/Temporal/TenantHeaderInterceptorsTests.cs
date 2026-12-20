@@ -58,7 +58,8 @@ public sealed class TenantHeaderInterceptorsTests
             client => client.ExecuteWorkflowAsync((TenantEchoWorkflow wf) => wf.RunAsync(), Options()));
 
         var failure = (await act.Should().ThrowAsync<WorkflowFailedException>()).Which;
-        failure.InnerException.Should().BeOfType<ApplicationFailureException>()
+        failure.InnerException.Should().BeOfType<ActivityFailureException>()
+            .Which.InnerException.Should().BeOfType<ApplicationFailureException>()
             .Which.ErrorType.Should().Be("TenantScopeRequired");
         scope.Calls.Should().BeEmpty("no activity may run without a tenant");
     }
@@ -78,13 +79,11 @@ public sealed class TenantHeaderInterceptorsTests
     }
 
     [Fact]
-    public void The_sdk_worker_registration_does_not_add_the_header_interceptor_by_itself()
+    public void The_sdk_worker_registration_adds_the_header_interceptor_by_default()
     {
         var source = File.ReadAllText(FindSource("TemporalWorkerServiceCollectionExtensions.cs"));
 
-        source.Should().Contain(nameof(TenantContextActivityInterceptor));
-        source.Should().NotContain(nameof(TenantHeaderWorkerInterceptor),
-            "the header interceptor refuses every activity without a tenant header, so a worker opts in explicitly");
+        source.Should().Contain(nameof(TenantHeaderWorkerInterceptor));
     }
 
     private static async Task<string?> RunAsync(

@@ -4,16 +4,13 @@ using QimErp.Shared.Common.Outbox.Transports;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// Claims, completes, and retries outbox rows. Uses <c>FOR UPDATE SKIP LOCKED</c> on
-/// PostgreSQL; falls back to a tracked LINQ claim for InMemory / non-relational providers.
-/// </summary>
 public sealed class OutboxStore
 {
     private readonly DbContext _db;
     private readonly ILogger<OutboxStore> _logger;
     private readonly InProcessEventTypeCatalog? _inProcessTypes;
     private readonly OutboxOrigin _origin;
+    private readonly OutboxTableName _table;
 
     internal OutboxStore(
         DbContext db,
@@ -25,6 +22,8 @@ public sealed class OutboxStore
         _logger = logger;
         _inProcessTypes = inProcessTypes;
         _origin = origin;
+        var entity = db.Model.FindEntityType(typeof(OutboxMessage));
+        _table = new OutboxTableName(entity?.GetSchema(), entity?.GetTableName() ?? "OutboxMessages");
     }
 
     public async Task<List<OutboxMessage>> ClaimAsync(
@@ -147,7 +146,7 @@ public sealed class OutboxStore
         for (var batch = 0; batch < maxBatches; batch++)
         {
             var deleted = CanUsePostgresClaim()
-                ? await _db.Database.ExecuteSqlAsync(PurgeSql(_origin, retention, batchSize), cancellationToken)
+                ? await _db.Database.ExecuteSqlAsync(PurgeSql(_table, _origin, retention, batchSize), cancellationToken)
                 : await PurgeWithLinqAsync(retention, batchSize, cancellationToken);
 
             total += deleted;
@@ -158,16 +157,16 @@ public sealed class OutboxStore
         return total;
     }
 
-    internal static FormattableString PurgeSql(OutboxOrigin origin, TimeSpan retention, int batchSize)
+    internal static FormattableString PurgeSql(OutboxTableName table, OutboxOrigin origin, TimeSpan retention, int batchSize)
     {
         var originFilter = origin.IsDeployed
             ? "(\"Origin\" = {2} OR \"Origin\" IS NULL)"
             : "\"Origin\" = {2}";
         return FormattableStringFactory.Create(
             $$"""
-            DELETE FROM "OutboxMessages"
+            DELETE FROM {{table}}
              WHERE "Id" IN (
-                   SELECT "Id" FROM "OutboxMessages"
+                   SELECT "Id" FROM {{table}}
                     WHERE "ProcessedAt" IS NOT NULL
                       AND "DeadAt" IS NULL
                       AND "ProcessedAt" < now() - ({0} * interval '1 second')
@@ -212,7 +211,7 @@ public sealed class OutboxStore
         IReadOnlyList<string>? known,
         CancellationToken cancellationToken)
     {
-        var sql = ClaimSql(_origin, node, batchSize, lease, known);
+        var sql = ClaimSql(_table, _origin, node, batchSize, lease, known);
 
         return await _db.Set<OutboxMessage>()
             .FromSql(sql)
@@ -221,6 +220,7 @@ public sealed class OutboxStore
     }
 
     internal static FormattableString ClaimSql(
+        OutboxTableName table,
         OutboxOrigin origin,
         string node,
         int batchSize,
@@ -232,11 +232,11 @@ public sealed class OutboxStore
             : "\"Origin\" = {6}";
         return FormattableStringFactory.Create(
             $$"""
-            UPDATE "OutboxMessages" m
+            UPDATE {{table}} m
                SET "LockedUntil" = now() + ({0} * interval '1 second'),
                    "LockedBy" = {1}
              WHERE m."Id" IN (
-                   SELECT "Id" FROM "OutboxMessages"
+                   SELECT "Id" FROM {{table}}
                     WHERE "ProcessedAt" IS NULL AND "DeadAt" IS NULL
                       AND {{originFilter}}
                       AND "NextAttemptAt" <= now()

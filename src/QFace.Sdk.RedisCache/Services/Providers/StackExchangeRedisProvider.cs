@@ -3,9 +3,6 @@ using QFace.Sdk.RedisCache.Models;
 
 namespace QFace.Sdk.RedisCache.Services.Providers;
 
-/// <summary>
-/// StackExchange.Redis provider implementation using TCP connection
-/// </summary>
 public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
 {
     private readonly StackExchangeOptions _options;
@@ -37,6 +34,18 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
             DescribeEndpoints(configurationOptions), options.Database);
     }
 
+    internal StackExchangeRedisProvider(
+        StackExchangeOptions options,
+        IConnectionMultiplexer connection,
+        IDatabase database,
+        ILogger<StackExchangeRedisProvider> logger)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _database = database ?? throw new ArgumentNullException(nameof(database));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
     internal static string DescribeEndpoints(ConfigurationOptions configurationOptions) =>
         string.Join(",", configurationOptions.EndPoints.Select(e => e switch
         {
@@ -55,25 +64,31 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
 
     async Task<(bool Found, T Value)> IRedisValueProbe.TryGetAsync<T>(string key)
     {
+        var (outcome, value) = await ((IRedisValueProbe)this).ProbeAsync<T>(key);
+        return outcome == RedisReadOutcome.Found ? (true, value) : (false, default!);
+    }
+
+    async Task<(RedisReadOutcome Outcome, T Value)> IRedisValueProbe.ProbeAsync<T>(string key)
+    {
         var value = await _database.StringGetAsync(key);
         if (!value.HasValue)
-            return (false, default!);
+            return (RedisReadOutcome.Missing, default!);
 
         if (value.IsNullOrEmpty)
-            return (true, default!);
+            return (RedisReadOutcome.Found, default!);
 
         var stringValue = value.ToString();
         if (typeof(T) == typeof(string))
-            return (true, (T)(object)stringValue);
+            return (RedisReadOutcome.Found, (T)(object)stringValue);
 
         try
         {
-            return (true, JsonConvert.DeserializeObject<T>(stringValue, RedisJsonSettings.Settings)!);
+            return (RedisReadOutcome.Found, JsonConvert.DeserializeObject<T>(stringValue, RedisJsonSettings.Settings)!);
         }
         catch (Exception ex)
         {
             _logger.LogWarning("Failed to deserialize cached value for key {Key} as {Type} ({ExceptionType})", key, typeof(T).Name, ex.GetType().Name);
-            return (false, default!);
+            return (RedisReadOutcome.Unreadable, default!);
         }
     }
 
@@ -118,16 +133,26 @@ public class StackExchangeRedisProvider : IRedisProvider, IRedisValueProbe
         if (items == null || items.Count == 0)
             return;
 
+        if (expiration.HasValue)
+        {
+            // Pipeline individual SET ... PX commands so each key receives its TTL atomically.
+            var batch = _database.CreateBatch();
+            var tasks = new Task[items.Count];
+            var i = 0;
+            foreach (var kvp in items)
+            {
+                tasks[i++] = batch.StringSetAsync(kvp.Key, Serialize(kvp.Value), expiration.Value);
+            }
+
+            batch.Execute();
+            await Task.WhenAll(tasks);
+            return;
+        }
+
         var keyValuePairs = items.Select(kvp =>
             new KeyValuePair<RedisKey, RedisValue>(kvp.Key, Serialize(kvp.Value))).ToArray();
 
         await _database.StringSetAsync(keyValuePairs);
-
-        if (expiration.HasValue)
-        {
-            var tasks = items.Keys.Select(key => _database.KeyExpireAsync(key, expiration.Value));
-            await Task.WhenAll(tasks);
-        }
     }
 
     public async Task RemoveManyAsync(params string[] keys)

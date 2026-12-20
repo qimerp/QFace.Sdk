@@ -2,11 +2,6 @@ using Temporalio.Workflows;
 
 namespace QimErp.Shared.Common.Activities.DemoSeed;
 
-/// <summary>
-/// Talent-side child workflow that seeds demo talent profiles, succession
-/// plans, skills inventory, and career paths for the seeded tenant.
-/// Owned by qimerp-corehr-talent-demo-seed task queue.
-/// </summary>
 [Workflow("SeedDemoTalentWorkflow")]
 public interface ISeedDemoTalentWorkflow
 {

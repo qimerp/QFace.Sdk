@@ -2,11 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// Configures <see cref="OutboxProcessorBackgroundService{TContext}"/>. Binds from the
-/// "OutboxProcessor" configuration section; falls back to these defaults when the section
-/// is absent.
-/// </summary>
 public class OutboxProcessorOptions
 {
     public const string SectionName = "OutboxProcessor";

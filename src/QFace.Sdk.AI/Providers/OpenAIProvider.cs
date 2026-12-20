@@ -7,29 +7,19 @@ using QFace.Sdk.AI.Services;
 
 namespace QFace.Sdk.AI.Providers;
 
-/// <summary>
-/// OpenAI-compatible LLM provider (OpenAI API, Vercel AI Gateway, etc.)
-/// </summary>
 public class OpenAIProvider : ILLMProvider
 {
     private readonly IAIOptionsProvider _optionsProvider;
     private readonly ILogger<OpenAIProvider> _logger;
 
-    /// <summary>
-    /// Provider name
-    /// </summary>
     public string ProviderName => "OpenAI";
 
-    /// <summary>
-    /// Initializes a new instance of OpenAIProvider
-    /// </summary>
     public OpenAIProvider(IAIOptionsProvider optionsProvider, ILogger<OpenAIProvider> logger)
     {
         _optionsProvider = optionsProvider;
         _logger = logger;
     }
 
-    /// <inheritdoc />
     public async Task<bool> InitializeAsync()
     {
         var options = await _optionsProvider.GetOptionsAsync();
@@ -42,11 +32,9 @@ public class OpenAIProvider : ILLMProvider
         return true;
     }
 
-    /// <inheritdoc />
     public Task<LLMResponse> GenerateCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
         => GenerateChatCompletionAsync(request, cancellationToken);
 
-    /// <inheritdoc />
     public async Task<LLMResponse> GenerateChatCompletionAsync(LLMRequest request, CancellationToken cancellationToken = default)
     {
         var options = await _optionsProvider.GetOptionsAsync(cancellationToken);
@@ -99,7 +87,6 @@ public class OpenAIProvider : ILLMProvider
         }
     }
 
-    /// <inheritdoc />
     public async Task<bool> IsAvailableAsync()
     {
         var options = await _optionsProvider.GetOptionsAsync();

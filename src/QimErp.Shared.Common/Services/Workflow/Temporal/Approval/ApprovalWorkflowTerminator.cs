@@ -3,21 +3,6 @@ using QFace.Sdk.Temporal.Helpers;
 
 namespace QimErp.Shared.Common.Services.Workflow.Temporal.Approval;
 
-/// <summary>
-/// Concrete implementation of IApprovalWorkflowTerminator.
-/// Signals Temporal to cancel/terminate then updates the Platform DB.
-/// The DB update is a deliberate domain concern — the SDK's IWorkflowTerminator
-/// only speaks to Temporal, this class also speaks to the workflow record.
-///
-/// Note: The Platform DB update (marking Workflow as Cancelled) is done via
-/// a direct WorkflowApplicationDbContext call. This class is registered in the
-/// Platform Workflow module — not in QimErp.Shared.Common directly.
-/// The interface lives in Shared.Common; the implementation that touches the DB
-/// lives in Platform.Workflow (or wherever the DbContext is available).
-///
-/// For modules that only need to cancel Temporal (no DB access), they can
-/// implement IApprovalWorkflowTerminator themselves with just the signal calls.
-/// </summary>
 internal sealed class ApprovalWorkflowTerminator(
     IWorkflowTerminator terminator,
     ILogger<ApprovalWorkflowTerminator> logger) : IApprovalWorkflowTerminator
@@ -32,17 +17,12 @@ internal sealed class ApprovalWorkflowTerminator(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowTerminator] Cancelling. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
+            "Cancelling. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
             workflowId, reason, cancelledByEmail);
 
         var result = await terminator.CancelAsync(workflowId, reason, cancellationToken);
 
-        // Note: Platform DB update (mark Workflow record as Cancelled) is the
-        // responsibility of the caller — typically an admin endpoint in the
-        // Platform Workflow WebApi that has access to WorkflowApplicationDbContext.
-        // This class only handles the Temporal side.
-        // The DB update must happen in the same operation as the cancellation
-        // to keep the Platform record in sync with Temporal state.
+        // Temporal only: the caller must mark the Platform Workflow record Cancelled in the same operation.
 
         return new ApprovalWorkflowTerminationResult
         {
@@ -62,7 +42,7 @@ internal sealed class ApprovalWorkflowTerminator(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogWarning(
-            "[ApprovalWorkflowTerminator] TERMINATING. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
+            "TERMINATING. WorkflowId={WorkflowId}, Reason={Reason}, By={By}",
             workflowId, reason, terminatedByEmail);
 
         var result = await terminator.TerminateAsync(workflowId, reason, cancellationToken);

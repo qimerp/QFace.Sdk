@@ -2,9 +2,6 @@ using Temporalio.Activities;
 
 namespace QimErp.Shared.Common.Services.Workflow.Temporal;
 
-/// <summary>
-/// Module-implemented Temporal activities: apply approval workflow outcomes to the module's own database.
-/// </summary>
 public interface IModuleApprovalActivity
 {
     [Activity]

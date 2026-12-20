@@ -8,9 +8,6 @@ using QimErp.Shared.Common.Outbox.Actors;
 
 namespace QimErp.Shared.Common.Outbox;
 
-/// <summary>
-/// Boots a dedicated Akka system: poller → consistent-hash pool of dispatch workers (Appendix 1), plus the processed-row purge.
-/// </summary>
 internal sealed class OutboxRelayHostedService(
     IServiceProvider rootServices,
     IOptions<OutboxOptions> options,

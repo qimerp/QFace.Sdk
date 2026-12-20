@@ -7,8 +7,7 @@ internal sealed class ApprovalWorkflowSignaller(
     IWorkflowSignaller signaller,
     ILogger<ApprovalWorkflowSignaller> logger) : IApprovalWorkflowSignaller
 {
-    // Signal method names must exactly match the [WorkflowSignal] method names
-    // defined on ApprovalWorkflow. If these drift, signals silently go nowhere.
+    // Must match the [WorkflowSignal] method names on ApprovalWorkflow exactly, or signals silently go nowhere.
     private const string ApproveSignal  = "ApproveStepAsync";
     private const string RejectSignal   = "RejectStepAsync";
     private const string ReturnSignal   = "ReturnStepAsync";
@@ -23,7 +22,7 @@ internal sealed class ApprovalWorkflowSignaller(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowSignaller] Sending approve signal. WorkflowId={WorkflowId}, Step={StepCode}",
+            "Sending approve signal. WorkflowId={WorkflowId}, Step={StepCode}",
             workflowId, signal.StepCode);
 
         var result = await signaller.SendSignalAsync(
@@ -46,7 +45,7 @@ internal sealed class ApprovalWorkflowSignaller(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowSignaller] Sending reject signal. WorkflowId={WorkflowId}, Step={StepCode}",
+            "Sending reject signal. WorkflowId={WorkflowId}, Step={StepCode}",
             workflowId, signal.StepCode);
 
         var result = await signaller.SendSignalAsync(
@@ -69,7 +68,7 @@ internal sealed class ApprovalWorkflowSignaller(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowSignaller] Sending return signal. WorkflowId={WorkflowId}, Step={StepCode}",
+            "Sending return signal. WorkflowId={WorkflowId}, Step={StepCode}",
             workflowId, signal.StepCode);
 
         var result = await signaller.SendSignalAsync(
@@ -95,7 +94,7 @@ internal sealed class ApprovalWorkflowSignaller(
         var workflowId = TemporalNaming.WorkflowId("approval", entityType, entityId);
 
         logger.LogInformation(
-            "[ApprovalWorkflowSignaller] Sending reassign signal. WorkflowId={WorkflowId}, Step={StepCode}, NewApproverId={NewApproverId}",
+            "Sending reassign signal. WorkflowId={WorkflowId}, Step={StepCode}, NewApproverId={NewApproverId}",
             workflowId, stepCode, newApproverId);
 
         var payload = new ReassignSignal
