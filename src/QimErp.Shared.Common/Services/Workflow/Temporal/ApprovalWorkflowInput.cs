@@ -10,6 +10,8 @@ public class ApprovalWorkflowInput
     public string EntityId { get; set; } = "";
     public string EntityName { get; set; } = "";
     public string WorkflowCode { get; set; } = "";
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompanyId { get; set; }
     public string TenantId { get; set; } = "";
     public string Module { get; set; } = "";
     public string? InitiatedBy { get; set; }
@@ -41,6 +43,7 @@ public class ApprovalWorkflowInput
         EntityName      = message.EntityName,
         WorkflowCode    = message.WorkflowCode,
         TenantId        = message.TenantId,
+        CompanyId       = message.CompanyId,
         Module          = message.Module,
         InitiatedBy     = message.InitiatedBy,
         InitiatedByName = message.UserName,
