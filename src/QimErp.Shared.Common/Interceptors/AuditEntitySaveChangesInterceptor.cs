@@ -1263,6 +1263,7 @@ public class AuditEntitySaveChangesInterceptor(
                     Module = GetModuleFor(entity),
                     EntityData = GetEntityData(entry),
                     TenantId = resolvedTenantId,
+                    CompanyId = await ResolveWorkflowCompanyAsync(context, entity, resolvedTenantId, cancellationToken),
                     TriggeredBy = currentUser,
                     UserName = userContextService?.GetUserName(),
                     CurrentState = currentState,
@@ -1887,6 +1888,11 @@ public class AuditEntitySaveChangesInterceptor(
     }
 
     protected virtual string GetModuleName() => GetModuleFromConfiguration();
+
+    /// <summary>Opt in only after validating the persisted subject against its authenticated company.</summary>
+    protected virtual Task<string?> ResolveWorkflowCompanyAsync(
+        DbContext context, IWorkflowEnabled entity, string tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<string?>(null);
 
     protected virtual string GetModuleFor(IWorkflowEnabled entity) => GetModuleFromConfiguration();
 

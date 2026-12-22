@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Workflow.Entities;
 
-public class WorkflowConfiguration: GuidAuditableEntity
+public class WorkflowConfiguration : GuidAuditableEntity, ITenantWideEntity
 {
     /// <summary>Required: EntityType alone collides across modules.</summary>
     public string Module { get; set; } = "";
