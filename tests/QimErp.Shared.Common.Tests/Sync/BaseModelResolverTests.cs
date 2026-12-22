@@ -250,8 +250,10 @@ public class BaseModelResolverTests
         ModuleKeys.CashManagement,
         ModuleKeys.Inventory,
         ModuleKeys.Project,
+        ModuleKeys.Procurement,
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
+        ModuleKeys.QimAI,
     ];
 }

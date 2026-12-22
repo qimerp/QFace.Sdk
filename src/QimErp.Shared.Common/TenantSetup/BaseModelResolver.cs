@@ -26,9 +26,11 @@ public static class BaseModelResolver
         ModuleKeys.CashManagement,
         ModuleKeys.Inventory,
         ModuleKeys.Project,
+        ModuleKeys.Procurement,
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
+        ModuleKeys.QimAI,
     };
 
     public static IReadOnlyList<string> Resolve(IReadOnlyList<string>? selectedModules)
