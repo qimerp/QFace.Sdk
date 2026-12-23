@@ -116,6 +116,17 @@ public class WorkflowTriggerConditionEvaluatorTests
         act.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("USD", 50000, 12, true)]
+    [InlineData("NGN", 150000, 0.01, false)]
+    public void MoneyIsComparedInTheCompanyCurrency(string currency, decimal amount, decimal rate, bool expected)
+    {
+        var document = Spend();
+        document.Total = Money.Of(amount, currency).WithExchangeRate(rate);
+
+        WorkflowTriggerConditionEvaluator.EvaluateAll(document, [Rule("Total", GreaterThan, "100000")]).Should().Be(expected);
+    }
+
     [Fact]
     public void ValueTheDocumentShouldNeverHold_IsRefusedNotReadAsNotMet()
     {
