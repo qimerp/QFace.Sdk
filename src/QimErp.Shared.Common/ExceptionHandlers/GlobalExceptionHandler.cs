@@ -99,6 +99,23 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        if (exception is WorkflowDocumentLockedException locked)
+        {
+            logger.LogWarning(
+                "Change refused by approval status in {Endpoint} (TenantId={TenantId}, EntityType={EntityType}, Status={Status})",
+                endpoint, locked.TenantId, locked.EntityType, locked.Status);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = "This record is locked by its approval",
+                Status = StatusCodes.Status409Conflict,
+                Detail = locked.Message
+            }, cancellationToken);
+
+            return true;
+        }
+
         if (exception is WorkflowApprovalStateUnavailableException approvalUnavailable)
         {
             logger.LogWarning(

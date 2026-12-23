@@ -1425,6 +1425,7 @@ public class AuditEntitySaveChangesInterceptor(
             };
 
             if (operation == null) continue;
+            if (operation == "UPDATE" && WorkflowFieldChangeDetector.ChangesOnlySystemMaintained(entry, removedValues)) continue;
 
             var tenantId = ResolveTenantIdForEntity(entity);
 
@@ -1494,23 +1495,11 @@ public class AuditEntitySaveChangesInterceptor(
                 if (IsUserExcluded(config, currentUser, userRoles))
                     continue;
 
-                if (operation == "UPDATE")
-                {
-                    var canEdit = await ValidateCanEditAsync(entity, config);
-                    if (!canEdit.IsSuccess)
-                    {
-                        throw new InvalidOperationException(canEdit.Error!.Message);
-                    }
-                }
+                if (operation == "UPDATE" && !entity.CanBeEdited())
+                    throw WorkflowDocumentLockedException.ForEdit(entity);
 
-                if (entry.State == EntityState.Deleted)
-                {
-                    var canDelete = await ValidateCanDeleteAsync(entity, config);
-                    if (!canDelete.IsSuccess)
-                    {
-                        throw new InvalidOperationException(canDelete.Error!.Message);
-                    }
-                }
+                if (entry.State == EntityState.Deleted && !entity.CanBeDeleted())
+                    throw WorkflowDocumentLockedException.ForDelete(entity);
 
                 workflowCode = operation.ToUpperInvariant() switch
                 {
@@ -1847,30 +1836,6 @@ public class AuditEntitySaveChangesInterceptor(
             return true;
 
         return userRoles.Any(role => config.ExcludeRoles.Contains(role));
-    }
-
-    private Task<Result> ValidateCanEditAsync(IWorkflowEnabled entity, EntityWorkflowConfig config)
-    {
-        if (!entity.CanBeEdited())
-        {
-            return Task.FromResult(Result.WithFailure(new Error(
-                "WorkflowValidation.CannotEdit",
-                $"Entity cannot be edited in current workflow status: {entity.WorkflowStatus}")));
-        }
-
-        return Task.FromResult(Result.WithSuccess());
-    }
-
-    private Task<Result> ValidateCanDeleteAsync(IWorkflowEnabled entity, EntityWorkflowConfig config)
-    {
-        if (!entity.CanBeDeleted())
-        {
-            return Task.FromResult(Result.WithFailure(new Error(
-                "WorkflowValidation.CannotDelete",
-                $"Entity cannot be deleted in current workflow status: {entity.WorkflowStatus}")));
-        }
-
-        return Task.FromResult(Result.WithSuccess());
     }
 
     protected virtual string GetModuleFromConfiguration()
