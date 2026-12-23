@@ -59,6 +59,9 @@ public class PurchaseOrderCommittedLineData
     public decimal TaxRate { get; set; }
     public Guid? ExpenseAccountId { get; set; }
     public Guid? CostCenterId { get; set; }
+
+    // Null means the sender did not say, which is not the same as false.
+    public bool? ConfirmedBySignOff { get; set; }
 }
 
 [Workflow(PurchaseOrderCommittedSync.WorkflowType)]
