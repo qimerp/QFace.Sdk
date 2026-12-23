@@ -12,10 +12,10 @@ internal static partial class WorkflowConditionValue
     public static bool CanHold(WorkflowConditionField field, string value) => field.Type switch
     {
         WorkflowConditionFieldType.Number => ReadNumber(value) is not null,
-        WorkflowConditionFieldType.Date => ReadDate(value) is not null,
+        WorkflowConditionFieldType.Date => ReadDate(value) is { } date && date.Moment != default,
         WorkflowConditionFieldType.Boolean => bool.TryParse(value, out _),
         WorkflowConditionFieldType.Choice => IsOption(field, value),
-        WorkflowConditionFieldType.Id => Guid.TryParse(value, out _),
+        WorkflowConditionFieldType.Id => Guid.TryParse(value, out var id) && id != Guid.Empty,
         WorkflowConditionFieldType.Text => true,
         _ => false
     };
@@ -62,6 +62,12 @@ internal static partial class WorkflowConditionValue
         _ => ParseNumber(Text(value))
     };
 
+    /// <summary>True for "10,500" in a list, which could mean one number or two.</summary>
+    public static bool HasUnclearComma(string list) => UnclearComma().IsMatch(list);
+
+    [GeneratedRegex("[0-9],[0-9]{3}(?![0-9])")]
+    private static partial Regex UnclearComma();
+
     private static decimal? ParseNumber(string text) =>
         decimal.TryParse(
             GroupedNumber().IsMatch(text) ? text.Replace(",", "") : text,
@@ -69,8 +75,8 @@ internal static partial class WorkflowConditionValue
             ? number
             : null;
 
-    // "10,000" is ten thousand; "10,5" stays unreadable because it could mean ten and a half.
-    [GeneratedRegex(@"^[+-]?[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$")]
+    // "10,000" is ten thousand; "10,5" and "0,500" stay unreadable because the comma could be a decimal point.
+    [GeneratedRegex(@"^[+-]?[1-9][0-9]{0,2}(,[0-9]{3})+(\.[0-9]+)?$")]
     private static partial Regex GroupedNumber();
 
     private static (DateTime Moment, bool IsDay)? ReadDate(object value)

@@ -77,6 +77,8 @@ public class WorkflowTriggerConditionEvaluatorTests
     [InlineData("NeededAt", GreaterThan, "2026-12-23", false)]
     [InlineData("NeededAt", GreaterThan, "2026-12-23T15:00:00Z", true)]
     [InlineData("Department", WorkflowOperators.Equals, "", true)]
+    [InlineData("CategoryId", WorkflowOperators.Equals, "", false)]
+    [InlineData("NeededAt", NotEquals, "", true)]
     [InlineData("Department", NotEquals, "Works", true)]
     public void ComparesByValue(string field, WorkflowOperators @operator, string value, bool expected)
     {
@@ -92,6 +94,10 @@ public class WorkflowTriggerConditionEvaluatorTests
     [InlineData("Details", WorkflowOperators.Equals, "x")]
     [InlineData("Total", GreaterThanOrEqual, "a lot")]
     [InlineData("Total", GreaterThan, "10,5")]
+    [InlineData("Total", GreaterThan, "0,500")]
+    [InlineData("Total", In, "5, 10,500")]
+    [InlineData("CategoryId", WorkflowOperators.Equals, "00000000-0000-0000-0000-000000000000")]
+    [InlineData("NeededAt", WorkflowOperators.Equals, "0001-01-01")]
     [InlineData("CategoryId", WorkflowOperators.Equals, "Travel")]
     [InlineData("CategoryId", StartsWith, "5f0c")]
     [InlineData("Tags", WorkflowOperators.Equals, "Rush")]
@@ -120,6 +126,7 @@ public class WorkflowTriggerConditionEvaluatorTests
         var kind = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unknownKind, [Rule("Kind", WorkflowOperators.Equals, "Capital")]);
         var date = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unsetDate, [Rule("NeededAt", GreaterThan, "2026-01-01")]);
 
+        WorkflowTriggerConditionEvaluator.EvaluateAll(unsetDate, [Rule("NeededAt", WorkflowOperators.Equals, "")]).Should().BeTrue();
         kind.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
         date.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
     }

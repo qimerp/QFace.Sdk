@@ -30,6 +30,11 @@ public static class WorkflowConditionEvaluator
                 ? null
                 : $"The rule on {field.Name} needs a value.";
 
+        if (field.Type == WorkflowConditionFieldType.Number
+            && condition.Operator is WorkflowOperators.In or WorkflowOperators.NotIn
+            && WorkflowConditionValue.HasUnclearComma(condition.Value!))
+            return $"The rule on {field.Name} lists numbers unclearly. Write each number without separators and put a space after each comma.";
+
         return expected.All(value => CouldMatch(field, condition.Operator, value))
             ? null
             : $"The rule on {field.Name} has a value that field cannot have.";

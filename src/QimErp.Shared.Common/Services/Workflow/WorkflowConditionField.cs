@@ -44,10 +44,12 @@ public sealed record WorkflowConditionField(
 
         var underlying = Nullable.GetUnderlyingType(property.PropertyType);
         var type = underlying ?? property.PropertyType;
+        var fieldType = TypeOf(type);
         return new(
             property.Name,
-            TypeOf(type),
-            underlying is not null || !type.IsValueType,
+            fieldType,
+            underlying is not null || !type.IsValueType
+                || fieldType is WorkflowConditionFieldType.Id or WorkflowConditionFieldType.Date,
             type.IsEnum ? Enum.GetNames(type) : null);
     }
 
