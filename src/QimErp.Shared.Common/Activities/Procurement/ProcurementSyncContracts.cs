@@ -59,6 +59,9 @@ public class PurchaseOrderCommittedLineData
     public decimal TaxRate { get; set; }
     public Guid? ExpenseAccountId { get; set; }
     public Guid? CostCenterId { get; set; }
+
+    // True: a service sign-off completes the line. False: a goods receipt does. Null: the sender did not say.
+    public bool? ConfirmedBySignOff { get; set; }
 }
 
 [Workflow(PurchaseOrderCommittedSync.WorkflowType)]
