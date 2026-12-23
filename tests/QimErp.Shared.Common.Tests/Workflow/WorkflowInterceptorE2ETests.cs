@@ -416,6 +416,11 @@ public class WorkflowInterceptorE2ETests
 
         entity.WorkflowCode.Should().Be("UPDATE-DETAILS");
         entity.WorkflowStatus.Should().Be(WorkflowStatus.InProgress);
+        (await harness.Context.OutboxMessages.CountAsync(m => m.EventType == WorkflowApprovalOutboxTemporalHandler.EventTypeName))
+            .Should().Be(1);
+
+        ChangeLabel("After");
+        await harness.Context.SaveChangesAsync();
 
         ChangeLabel("Changed while waiting for approval");
         await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<InvalidOperationException>();

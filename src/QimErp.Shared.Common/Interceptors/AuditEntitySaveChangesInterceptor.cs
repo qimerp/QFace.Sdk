@@ -1415,7 +1415,8 @@ public class AuditEntitySaveChangesInterceptor(
                 EntityState.Added => "CREATE",
                 EntityState.Modified => "UPDATE",
                 // EF leaves a document Unchanged when only an owned value such as Money was edited.
-                EntityState.Unchanged when ownersWithModifiedOwned.Contains(entity) => "UPDATE",
+                EntityState.Unchanged when ownersWithModifiedOwned.Contains(entity)
+                    && WorkflowFieldChangeDetector.DetectChangedFields(entry).Count > 0 => "UPDATE",
                 EntityState.Deleted => "DELETE",
                 _ => null
             };
