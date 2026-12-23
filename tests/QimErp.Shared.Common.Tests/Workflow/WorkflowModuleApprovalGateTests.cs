@@ -566,14 +566,15 @@ public class WorkflowModuleApprovalGateTests
     }
 
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("  ", false)]
-    [InlineData("CREATE-WF", true)]
-    public void ConfigRequiresCreateApproval_NeedsAWorkflowCode(string? code, bool expected)
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void ConfigRequiresCreateApproval_SwitchedOnWithoutAWorkflow_IsRefused(string? code)
     {
         var config = new EntityWorkflowConfig { EnableWorkflowForCreate = true, CreateWorkflowCode = code };
 
-        WorkflowInterceptDecisions.ConfigRequiresCreateApproval(config, NewEntity()).Should().Be(expected);
+        var act = () => WorkflowInterceptDecisions.ConfigRequiresCreateApproval(config, NewEntity());
+
+        act.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeFalse();
         WorkflowInterceptDecisions.ConfigRequiresCreateApproval(null, NewEntity()).Should().BeFalse();
     }
 

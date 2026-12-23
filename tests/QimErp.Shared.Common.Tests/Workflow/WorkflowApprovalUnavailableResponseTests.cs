@@ -50,4 +50,23 @@ public class WorkflowApprovalUnavailableResponseTests
         detail.Should().Be(exception.Message).And.Contain("Employee");
         detail.Should().NotContain("tenant-1").And.NotContain("OLD-WF").And.NotContain("CREATE-WF");
     }
+
+    [Fact]
+    public async Task ApprovalRuleThatCannotBeChecked_MapsToPermanent409_WithoutTenantData()
+    {
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+        var exception = WorkflowTriggerConditionException.MissingWorkflow(new TestWorkflowEntity { TenantId = "tenant-1" });
+
+        await new GlobalExceptionHandler(NullLogger<GlobalExceptionHandler>.Instance)
+            .TryHandleAsync(context, exception, default);
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        context.Response.Headers.ContainsKey("Retry-After").Should().BeFalse();
+
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        body.RootElement.GetProperty("title").GetString().Should().Be("Approval settings need correcting");
+        body.RootElement.GetProperty("detail").GetString().Should().Be(exception.Message).And.NotContain("tenant-1");
+    }
 }
