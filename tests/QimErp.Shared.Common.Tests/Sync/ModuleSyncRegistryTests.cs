@@ -184,7 +184,7 @@ public class ModuleSyncRegistryTests
     public void FilterByInstalled_PersonErasure_includes_all_external_employee_mirror_modules_and_CoreHr()
     {
         var runtime = ModuleSyncRegistry.GetRuntimeSubscribers(SyncType.PersonErasure);
-        runtime.Should().HaveCount(12);
+        runtime.Should().HaveCount(13);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreHR);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.CoreAccounting);
         runtime.Should().NotContain(s => s.ModuleKey == ModuleKeys.CashManagement);
@@ -196,6 +196,7 @@ public class ModuleSyncRegistryTests
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Project);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Inventory);
         runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Procurement);
+        runtime.Should().Contain(s => s.ModuleKey == ModuleKeys.Fleet);
         runtime.Should().Contain(s => s.ActivitySuffix == "IAM" && !s.RequiresModuleSelection);
         runtime.Should().Contain(s => s.ActivitySuffix == "TenantBilling" && !s.RequiresModuleSelection);
 
@@ -212,8 +213,9 @@ public class ModuleSyncRegistryTests
                 ModuleKeys.Project,
                 ModuleKeys.Inventory,
                 ModuleKeys.Procurement,
+                ModuleKeys.Fleet,
             ]);
-        subscribers.Should().HaveCount(12);
+        subscribers.Should().HaveCount(13);
         subscribers.Should().Contain(s =>
             s.ModuleKey == ModuleKeys.CoreHR
             && s.TaskQueue == ModuleSyncWorkflowQueues.PersonErasureParent
@@ -454,5 +456,46 @@ public class ModuleSyncRegistryTests
         vendorSubs.Should().ContainSingle(s =>
             s.ModuleKey == ModuleKeys.Procurement
             && s.TaskQueue == "qimerp-inventory-vendor-sync");
+    }
+
+    [Fact]
+    public void Fleet_InstallsAloneInAnyCountry()
+    {
+        ModuleSyncRegistry.TryResolveItemKey(ModuleKeys.Fleet).Should().Be("fleet");
+        ModuleSyncRegistry.GetRequiredModule("fleet").RequiresItemKey.Should().BeNull();
+        ModuleSyncRegistry.ResolvePrerequisites("fleet").Should().BeEmpty();
+        ModuleSyncRegistry.IsCountrySupported("fleet", "KE").Should().BeTrue();
+
+        ModuleSyncRegistry.ResolveSetupSteps("fleet").Should().Equal("SetupOperationsFleetTenant");
+        ModuleSyncRegistry.ResolveSetupStepQueue("SetupOperationsFleetTenant")
+            .Should().Be("qimerp-operations-fleet-tenant-setup");
+        ModuleSyncRegistry.ResolveSetupStepQueue("EnsureEmployeeInFleet")
+            .Should().Be("qimerp-operations-project-employee-sync");
+        ModuleSyncRegistry.TryResolveEmployeeBackfillStep(
+                ModuleSyncRegistry.ResolveEmployeeBackfillStep("fleet")!)!
+            .ModuleKey.Should().Be(ModuleKeys.Fleet);
+        ModuleSyncRegistry.TryResolveAdminBackfillStep(
+                ModuleSyncRegistry.ResolveAdminDataBackfillStep("fleet")!)!
+            .ModuleKey.Should().Be(ModuleKeys.Fleet);
+    }
+
+    [Fact]
+    public void Fleet_SubscribesOnlyToEmployeeAdminVendorAndErasureSyncs()
+    {
+        var fleet = Enum.GetValues<SyncType>()
+            .SelectMany(type => ModuleSyncRegistry.FilterByInstalled(type, [ModuleKeys.Fleet]))
+            .Where(s => s.ModuleKey == ModuleKeys.Fleet);
+
+        fleet.Should().BeEquivalentTo(new SyncSubscription[]
+        {
+            new(SyncType.Employee, ModuleKeys.Fleet, "qimerp-operations-project-employee-sync", "Fleet"),
+            new(SyncType.AdminData, ModuleKeys.Fleet, "qimerp-operations-project-employee-sync", "Fleet"),
+            new(SyncType.Vendor, ModuleKeys.Fleet, "qimerp-inventory-vendor-sync", "Fleet"),
+            new(SyncType.PersonErasure, ModuleKeys.Fleet, "qimerp-operations-project-employee-sync", "Fleet"),
+        });
+
+        Enum.GetValues<SyncType>()
+            .SelectMany(type => ModuleSyncRegistry.FilterByInstalled(type, [ModuleKeys.Inventory]))
+            .Should().NotContain(s => s.ModuleKey == ModuleKeys.Fleet);
     }
 }
