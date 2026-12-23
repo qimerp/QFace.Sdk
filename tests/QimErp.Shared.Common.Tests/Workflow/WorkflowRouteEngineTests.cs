@@ -18,6 +18,9 @@ public class TestWorkflowEntity : WorkflowEnabledEntity
     public string Status { get; set; } = "";
     public TestOwnedDetails? Details { get; set; }
 
+    [SystemMaintained]
+    public TestOwnedDetails? RunningTotal { get; set; }
+
     public TestWorkflowEntity()
     {
         DisableWorkflowForSeeding();
@@ -45,6 +48,7 @@ public class TestWorkflowDbContext : DbContext
             entity.Ignore(e => e.CustomFields);
             entity.Ignore(e => e.DomainEvents);
             entity.OwnsOne(e => e.Details);
+            entity.OwnsOne(e => e.RunningTotal);
         });
     }
 }

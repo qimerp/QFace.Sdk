@@ -36,6 +36,15 @@ public static class WorkflowFieldChangeDetector
         "DataStatus",
     };
 
+    private static readonly HashSet<string> SaveStamps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "LastModified",
+        "LastModifiedByUserId",
+        "LastModifiedByEmail",
+        "LastModifiedByName",
+        "Version",
+    };
+
     private static readonly HashSet<string> BaseProperties =
         typeof(WorkflowEnabledEntity).GetProperties().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -47,6 +56,19 @@ public static class WorkflowFieldChangeDetector
         context.ChangeTracker.Entries()
             .Where(e => e.State == EntityState.Deleted && e.Metadata.IsOwned())
             .ToList();
+
+    /// <summary>True when a save touches only <see cref="SystemMaintainedAttribute"/> fields. Any other change, approval status included, makes it false.</summary>
+    public static bool ChangesOnlySystemMaintained(EntityEntry entry, List<EntityEntry> removedValues)
+    {
+        var changed = ModifiedProperties(entry)
+            .Select(p => p.Metadata.Name)
+            .Where(name => !SaveStamps.Contains(name))
+            .Concat(ChangedOwnedValues(entry, removedValues))
+            .ToList();
+
+        return changed.Count > 0
+               && changed.All(name => entry.Metadata.ClrType.GetProperty(name)?.IsDefined(typeof(SystemMaintainedAttribute), true) == true);
+    }
 
     /// <summary>Names the top-level fields that changed. Calculated fields are not stored, so they are named whenever anything else changed.</summary>
     public static HashSet<string> DetectChangedFields(EntityEntry entry, List<EntityEntry> removedValues)
@@ -76,9 +98,14 @@ public static class WorkflowFieldChangeDetector
             {
                 EntityState.Added => p.CurrentValue is not null,
                 EntityState.Deleted => true,
-                _ => p.IsModified && !p.Metadata.GetValueComparer().Equals(p.OriginalValue, p.CurrentValue)
+                _ => IsDifferent(p)
             })
             .Select(p => p.Metadata.Name);
+
+    private static IEnumerable<PropertyEntry> ModifiedProperties(EntityEntry entry) => entry.Properties.Where(IsDifferent);
+
+    private static bool IsDifferent(PropertyEntry property) =>
+        property.IsModified && !property.Metadata.GetValueComparer().Equals(property.OriginalValue, property.CurrentValue);
 
     private static IEnumerable<string> ChangedOwnedValues(EntityEntry entry, List<EntityEntry> removedValues)
     {

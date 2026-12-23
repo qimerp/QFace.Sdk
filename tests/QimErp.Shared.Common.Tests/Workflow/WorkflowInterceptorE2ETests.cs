@@ -200,8 +200,8 @@ public class WorkflowInterceptorE2ETests
         entity.Amount = 500;
         var act = () => harness.Context.SaveChangesAsync();
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*cannot be edited*");
+        await act.Should().ThrowAsync<WorkflowDocumentLockedException>()
+            .WithMessage("This record is waiting for approval*");
         harness.Bridge.Messages.Should().BeEmpty();
     }
 
@@ -423,7 +423,7 @@ public class WorkflowInterceptorE2ETests
         await harness.Context.SaveChangesAsync();
 
         ChangeLabel("Changed while waiting for approval");
-        await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<InvalidOperationException>();
+        await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<WorkflowDocumentLockedException>();
 
         void ChangeLabel(string label)
         {
@@ -432,6 +432,26 @@ public class WorkflowInterceptorE2ETests
             else
                 entity.Details!.Label = label;
         }
+    }
+
+    [Fact]
+    public async Task A_total_the_system_keeps_can_move_while_the_document_waits_but_nothing_else_can()
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig());
+        var entity = await SeedApprovedEntityAsync(harness, new TestOwnedDetails { Label = "Before" });
+        entity.WorkflowStatus = WorkflowStatus.InProgress;
+        using (WorkflowEngineScope.Enter())
+            await harness.Context.SaveChangesAsync();
+
+        entity.RunningTotal = new TestOwnedDetails { Label = "250" };
+        await harness.Context.SaveChangesAsync();
+        entity.WorkflowStatus.Should().Be(WorkflowStatus.InProgress);
+
+        entity.RunningTotal = new TestOwnedDetails { Label = "300" };
+        entity.Details = new TestOwnedDetails { Label = "Slipped in with a total" };
+        (await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<WorkflowDocumentLockedException>())
+            .WithMessage("This record is waiting for approval*");
     }
 
     private static InterceptorE2EHarness CreateHarness(string moduleName = ModuleName) =>
