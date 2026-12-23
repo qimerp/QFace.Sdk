@@ -3,8 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QFace.Sdk.Temporal.Interceptors;
+using QimErp.Shared.Common.Activities.Inventory;
 using QimErp.Shared.Common.Services.MultiTenancy;
 using Temporalio.Activities;
+using Temporalio.Converters;
 using Temporalio.Worker.Interceptors;
 using Xunit;
 
@@ -49,6 +51,26 @@ public sealed class CompanyScopeActivityInterceptorTests
         scope.MultiCompanyEnabled.Should().BeTrue();
         scope.ActiveCompanyId.Should().Be(CompanyA);
         scope.AllowedCompanyIds.Should().BeEquivalentTo([string.Empty, CompanyA]);
+    }
+
+    [Fact(DisplayName = "A supplier sync read from its Temporal payload runs in the owning company's scope")]
+    public async Task Vendor_sync_request_seeds_company_scope()
+    {
+        var scope = await RunAsync(ThroughTemporal(
+            new VendorSyncRequest { TenantId = TenantA, CompanyId = CompanyA, CompanyStated = true }));
+
+        scope!.FilterActive.Should().BeTrue();
+        scope.ActiveCompanyId.Should().Be(CompanyA);
+    }
+
+    [Fact(DisplayName = "A supplier sync stated as shared leaves the company filter inactive")]
+    public async Task Shared_vendor_sync_request_leaves_filter_inactive()
+    {
+        var scope = await RunAsync(ThroughTemporal(
+            new VendorSyncRequest { TenantId = TenantA, CompanyStated = true }));
+
+        scope!.FilterActive.Should().BeFalse();
+        scope.ActiveCompanyId.Should().BeNull();
     }
 
     [Fact(DisplayName = "Activity request without CompanyId leaves the company filter inactive")]
@@ -97,6 +119,12 @@ public sealed class CompanyScopeActivityInterceptorTests
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static VendorSyncRequest ThroughTemporal(VendorSyncRequest request)
+    {
+        var converter = DataConverter.Default.PayloadConverter;
+        return (VendorSyncRequest)converter.ToValue(converter.ToPayload(request), typeof(VendorSyncRequest))!;
+    }
 
     private static ExecuteActivityInput MakeInput(object payload, string? tenantHeader = TenantA)
     {
