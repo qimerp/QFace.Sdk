@@ -216,6 +216,14 @@ public class BaseModelResolverTests
     }
 
     [Fact]
+    public void Resolve_Fleet_IsKeptWithoutPullingInventory()
+    {
+        var resolved = BaseModelResolver.Resolve([ModuleKeys.Fleet]);
+
+        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Workflow, ModuleKeys.Fleet]);
+    }
+
+    [Fact]
     public void Resolve_NeverYieldsAModuleKeyOutsideTheAllowList()
     {
         foreach (var definition in ModuleSyncRegistry.GetAllModules())
@@ -251,6 +259,7 @@ public class BaseModelResolverTests
         ModuleKeys.Inventory,
         ModuleKeys.Project,
         ModuleKeys.Procurement,
+        ModuleKeys.Fleet,
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
