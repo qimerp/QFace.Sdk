@@ -116,12 +116,25 @@ public class WorkflowTriggerConditionEvaluatorTests
         act.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("USD", 50000, 12, true)]
+    [InlineData("NGN", 150000, 0.01, false)]
+    public void MoneyIsComparedInTheCompanyCurrency(string currency, decimal amount, decimal rate, bool expected)
+    {
+        var document = Spend();
+        document.Total = Money.Of(amount, currency).WithExchangeRate(rate);
+
+        WorkflowTriggerConditionEvaluator.EvaluateAll(document, [Rule("Total", GreaterThan, "100000")]).Should().Be(expected);
+    }
+
     [Fact]
     public void ValueTheDocumentShouldNeverHold_IsRefusedNotReadAsNotMet()
     {
         var unknownKind = Spend((SpendKind)99);
         var unsetDate = Spend();
         unsetDate.NeededAt = default;
+        var zeroRate = Spend(total: 500000);
+        zeroRate.Total!.ExchangeRate = 0;
 
         var kind = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unknownKind, [Rule("Kind", WorkflowOperators.Equals, "Capital")]);
         var date = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unsetDate, [Rule("NeededAt", GreaterThan, "2026-01-01")]);
@@ -129,6 +142,8 @@ public class WorkflowTriggerConditionEvaluatorTests
         WorkflowTriggerConditionEvaluator.EvaluateAll(unsetDate, [Rule("NeededAt", WorkflowOperators.Equals, "")]).Should().BeTrue();
         kind.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
         date.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
+        var rate = () => WorkflowTriggerConditionEvaluator.EvaluateAll(zeroRate, [Rule("Total", GreaterThan, "100000")]);
+        rate.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
     }
 
     [Fact]
