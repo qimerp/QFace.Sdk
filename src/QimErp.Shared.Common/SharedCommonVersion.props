@@ -1,6 +1,6 @@
 <Project>
     <!-- Bump here for a Shared.Common release; QimErp.Shared.Common.Testing ships the same version and pins it exactly. -->
     <PropertyGroup>
-        <QimErpSharedCommonVersion>4.27.0-fleet.2</QimErpSharedCommonVersion>
+        <QimErpSharedCommonVersion>4.28.0-suppliers.1</QimErpSharedCommonVersion>
     </PropertyGroup>
 </Project>
