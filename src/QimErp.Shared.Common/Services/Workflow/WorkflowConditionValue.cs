@@ -56,6 +56,7 @@ internal static partial class WorkflowConditionValue
 
     private static decimal? ReadNumber(object value) => value switch
     {
+        Money { BaseCurrencyAmount: null, ExchangeRate: <= 0 } => null,
         Money money => money.GetBaseCurrencyAmount(),
         AmountWithoutCurrency amount => amount.Amount,
         decimal number => number,

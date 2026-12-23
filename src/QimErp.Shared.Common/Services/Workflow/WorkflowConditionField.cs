@@ -11,7 +11,7 @@ public enum WorkflowConditionFieldType
     Id
 }
 
-/// <summary>A document field an approval rule can check. Options are the only values a Choice can hold. Money is checked in the company's currency, so a foreign amount must carry its exchange rate.</summary>
+/// <summary>A document field an approval rule can check. Options are the only values a Choice can hold. Money is checked in the company's currency, so a foreign amount must carry its exchange rate and a company-currency amount must have rate 1.</summary>
 public sealed record WorkflowConditionField(
     string Name,
     WorkflowConditionFieldType Type,
