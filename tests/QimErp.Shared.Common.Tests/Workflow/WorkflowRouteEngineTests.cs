@@ -258,15 +258,15 @@ public class WorkflowRouteResolverTests
     }
 
     [Fact]
-    public void R10_EmptyRoutesList_ReturnsNull()
+    public void R10_SwitchedOnWithNoRoutes_IsRefused()
     {
         var config = new EntityWorkflowConfig { EnableWorkflowForUpdate = true, UpdateWorkflowRoutes = [] };
-        var route = WorkflowRouteResolver.ResolveUpdateRoute(
+        var act = () => WorkflowRouteResolver.ResolveUpdateRoute(
             config,
             new HashSet<string>(["Amount"], StringComparer.OrdinalIgnoreCase),
             new TestWorkflowEntity());
 
-        route.Should().BeNull();
+        act.Should().Throw<WorkflowTriggerConditionException>();
     }
 
     [Fact]

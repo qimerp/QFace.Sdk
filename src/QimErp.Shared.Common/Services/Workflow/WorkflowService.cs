@@ -60,15 +60,13 @@ public class WorkflowService(
             return withoutConfig == WorkflowApprovalGateState.On;
         }
 
-        var (enabled, conditions) = operation switch
+        return operation switch
         {
-            "CREATE" => (config.EnableWorkflowForCreate, config.CreateTriggerConditions),
-            "UPDATE" => (config.EnableWorkflowForUpdate, []),
-            "DELETE" => (config.EnableWorkflowForDelete, []),
-            _ => (false, new List<WorkflowTriggerCondition>())
+            "CREATE" => WorkflowInterceptDecisions.ConfigRequiresCreateApproval(config, entity),
+            "UPDATE" => config.EnableWorkflowForUpdate,
+            "DELETE" => config.EnableWorkflowForDelete,
+            _ => false
         };
-
-        return enabled && WorkflowTriggerConditionEvaluator.EvaluateAll(entity, conditions);
     }
 
     public Task InitiateWorkflowAsync(IWorkflowEnabled entity, string operation, WorkflowDefinition? workflowDefinition = null)
