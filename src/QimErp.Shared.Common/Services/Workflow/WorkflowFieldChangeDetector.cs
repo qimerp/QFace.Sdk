@@ -40,16 +40,18 @@ public static class WorkflowFieldChangeDetector
         typeof(WorkflowEnabledEntity).GetProperties().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>False for bookkeeping fields, which are never reported as changed, so a route watching one would never match.</summary>
-    public static bool CanWatch(string field) => !ExcludedProperties.Contains(field);
+    public static bool CanWatch(string field) => !ExcludedProperties.Contains(field) && !BaseProperties.Contains(field);
 
-    /// <summary>Names the top-level fields that changed. Calculated fields are not stored, so they are named whenever anything else changed.</summary>
-    public static HashSet<string> DetectChangedFields(EntityEntry entry)
-    {
-        var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var removedValues = entry.Context.ChangeTracker.Entries()
+    /// <summary>Scans everything tracked: read it once per save, not once per document.</summary>
+    public static List<EntityEntry> RemovedOwnedValues(DbContext context) =>
+        context.ChangeTracker.Entries()
             .Where(e => e.State == EntityState.Deleted && e.Metadata.IsOwned())
             .ToList();
 
+    /// <summary>Names the top-level fields that changed. Calculated fields are not stored, so they are named whenever anything else changed.</summary>
+    public static HashSet<string> DetectChangedFields(EntityEntry entry, List<EntityEntry> removedValues)
+    {
+        var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         changed.UnionWith(ChangedProperties(entry, isDocument: true));
         changed.UnionWith(ChangedOwnedValues(entry, removedValues));
         if (changed.Count > 0)
@@ -69,7 +71,7 @@ public static class WorkflowFieldChangeDetector
     private static IEnumerable<string> ChangedProperties(EntityEntry entry, bool isDocument) =>
         entry.Properties
             .Where(p => !p.Metadata.IsPrimaryKey()
-                        && !(isDocument ? ExcludedProperties.Contains(p.Metadata.Name) : p.Metadata.IsForeignKey()))
+                        && !(isDocument ? ExcludedProperties.Contains(p.Metadata.Name) : IsLinkToOwner(p)))
             .Where(p => entry.State switch
             {
                 EntityState.Added => p.CurrentValue is not null,
@@ -94,6 +96,9 @@ public static class WorkflowFieldChangeDetector
         }
     }
 
+    private static bool IsLinkToOwner(PropertyEntry property) =>
+        property.EntityEntry.Metadata.FindOwnership()!.Properties.Contains(property.Metadata);
+
     private static bool IsRemovedFrom(EntityEntry owner, INavigationBase navigation, List<EntityEntry> removedValues) =>
         removedValues.Any(removed =>
             removed.Metadata.FindOwnership() is { } ownership
@@ -110,7 +115,7 @@ public static class WorkflowFieldChangeDetector
 
     private static bool HasSameValues(EntityEntry added, EntityEntry replaced) =>
         added.Properties
-            .Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey())
+            .Where(p => !p.Metadata.IsPrimaryKey() && !IsLinkToOwner(p))
             .All(p => p.Metadata.GetValueComparer().Equals(replaced.Property(p.Metadata.Name).OriginalValue, p.CurrentValue));
 
     private static IEnumerable<string> CalculatedFields(EntityEntry entry) =>

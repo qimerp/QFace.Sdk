@@ -18,6 +18,7 @@ public class WorkflowFieldChangeDetectorOwnedValueTests
         { "nested value cleared", o => o.Delivery!.Contact = null, ["Delivery"] },
         { "line added", o => o.Lines.Add(new OrderLine { Quantity = 1 }), ["Lines"] },
         { "line edited", o => o.Lines[0].Quantity = 9, ["Lines"] },
+        { "record a line links to changed", o => o.Lines[0].ProductId = Guid.NewGuid(), ["Lines"] },
         { "line removed", o => o.Lines.RemoveAt(0), ["Lines"] },
         { "tag list changed", o => o.Tags = ["urgent"], ["Tags"] },
         { "linked record changed", o => o.CustomerId = Guid.NewGuid(), ["CustomerId"] },
@@ -48,7 +49,7 @@ public class WorkflowFieldChangeDetectorOwnedValueTests
         context.ChangeTracker.DetectChanges();
 
         string[] withCalculated = expected.Length == 0 ? [] : [.. expected, nameof(Order.TotalQuantity)];
-        WorkflowFieldChangeDetector.DetectChangedFields(context.Entry(order)).Should().BeEquivalentTo(withCalculated, edit);
+        WorkflowFieldChangeDetector.DetectChangedFields(context.Entry(order), WorkflowFieldChangeDetector.RemovedOwnedValues(context)).Should().BeEquivalentTo(withCalculated, edit);
     }
 
     public sealed class Order : WorkflowEnabledEntity
@@ -81,6 +82,7 @@ public class WorkflowFieldChangeDetectorOwnedValueTests
     public sealed class OrderLine
     {
         public int Quantity { get; set; }
+        public Guid? ProductId { get; set; }
     }
 
     private sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : DbContext(options)
@@ -94,7 +96,7 @@ public class WorkflowFieldChangeDetectorOwnedValueTests
                 order.Ignore(o => o.DomainEvents);
                 order.OwnsOne(o => o.Fee);
                 order.OwnsOne(o => o.Delivery, d => d.OwnsOne(x => x.Contact));
-                order.OwnsMany(o => o.Lines);
+                order.OwnsMany(o => o.Lines, line => line.HasOne<Customer>().WithMany().HasForeignKey(l => l.ProductId));
                 order.HasOne<Customer>().WithMany().HasForeignKey(o => o.CustomerId);
             });
     }
