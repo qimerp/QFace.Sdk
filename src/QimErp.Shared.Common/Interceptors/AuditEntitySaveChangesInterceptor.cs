@@ -1405,6 +1405,7 @@ public class AuditEntitySaveChangesInterceptor(
         var workflowEntities = context.ChangeTracker.Entries<IWorkflowEnabled>()
             .Where(e => e.Entity.IsWorkflowEnabled && !IsAnonymous(e.Entity))
             .ToList();
+        var ownersWithModifiedOwned = CollectOwnersWithModifiedOwnedEntries(context);
 
         foreach (var entry in workflowEntities)
         {
@@ -1413,6 +1414,8 @@ public class AuditEntitySaveChangesInterceptor(
             {
                 EntityState.Added => "CREATE",
                 EntityState.Modified => "UPDATE",
+                // EF leaves a document Unchanged when only an owned value such as Money was edited.
+                EntityState.Unchanged when ownersWithModifiedOwned.Contains(entity) => "UPDATE",
                 EntityState.Deleted => "DELETE",
                 _ => null
             };
@@ -1487,7 +1490,7 @@ public class AuditEntitySaveChangesInterceptor(
                 if (IsUserExcluded(config, currentUser, userRoles))
                     continue;
 
-                if (entry.State == EntityState.Modified)
+                if (operation == "UPDATE")
                 {
                     var canEdit = await ValidateCanEditAsync(entity, config);
                     if (!canEdit.IsSuccess)

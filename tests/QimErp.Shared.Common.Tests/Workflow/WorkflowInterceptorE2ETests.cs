@@ -392,6 +392,43 @@ public class WorkflowInterceptorE2ETests
     private static WorkflowTriggerCondition UncheckableRule() =>
         new() { Field = "NoSuchField", Operator = WorkflowOperators.Equals, Value = "x" };
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Update_ThatChangesOnlyAnOwnedValue_FollowsTheUpdateRules(bool replaceTheValue)
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig(
+            updateRoutes:
+            [
+                new WorkflowOperationRoute
+                {
+                    Priority = 1,
+                    WorkflowCode = "UPDATE-DETAILS",
+                    SignificantFields = [nameof(TestWorkflowEntity.Details)]
+                }
+            ]));
+        harness.DefinitionProvider.SetDefinition("UPDATE-DETAILS", ActiveDefinition("DETAILS-STEP"));
+
+        var entity = await SeedApprovedEntityAsync(harness, new TestOwnedDetails { Label = "Before" });
+        ChangeLabel("After");
+        await harness.Context.SaveChangesAsync();
+
+        entity.WorkflowCode.Should().Be("UPDATE-DETAILS");
+        entity.WorkflowStatus.Should().Be(WorkflowStatus.InProgress);
+
+        ChangeLabel("Changed while waiting for approval");
+        await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<InvalidOperationException>();
+
+        void ChangeLabel(string label)
+        {
+            if (replaceTheValue)
+                entity.Details = new TestOwnedDetails { Label = label };
+            else
+                entity.Details!.Label = label;
+        }
+    }
+
     private static InterceptorE2EHarness CreateHarness(string moduleName = ModuleName) =>
         new(TenantId, moduleName);
 
@@ -408,9 +445,11 @@ public class WorkflowInterceptorE2ETests
         return entity;
     }
 
-    private static async Task<TestWorkflowEntity> SeedApprovedEntityAsync(InterceptorE2EHarness harness)
+    private static async Task<TestWorkflowEntity> SeedApprovedEntityAsync(
+        InterceptorE2EHarness harness, TestOwnedDetails? details = null)
     {
         var entity = NewEntity();
+        entity.Details = details;
         entity.EnableWorkflowAfterSeeding();
         harness.Context.Add(entity);
         await harness.Context.SaveChangesAsync();
