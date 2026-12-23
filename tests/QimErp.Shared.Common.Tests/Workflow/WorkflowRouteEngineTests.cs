@@ -107,7 +107,7 @@ public class WorkflowFieldChangeDetectorTests
         mutate(entity);
         context.Update(entity);
         var entry = context.Entry(entity);
-        return WorkflowFieldChangeDetector.DetectChangedFields(entry);
+        return WorkflowFieldChangeDetector.DetectChangedFields(entry, WorkflowFieldChangeDetector.RemovedOwnedValues(context));
     }
 
     private static HashSet<string> DetectAdded(TestWorkflowEntity entity)
@@ -115,7 +115,7 @@ public class WorkflowFieldChangeDetectorTests
         using var context = CreateContext();
         context.Add(entity);
         var entry = context.Entry(entity);
-        return WorkflowFieldChangeDetector.DetectChangedFields(entry);
+        return WorkflowFieldChangeDetector.DetectChangedFields(entry, WorkflowFieldChangeDetector.RemovedOwnedValues(context));
     }
 
     private static TestWorkflowDbContext CreateContext()
