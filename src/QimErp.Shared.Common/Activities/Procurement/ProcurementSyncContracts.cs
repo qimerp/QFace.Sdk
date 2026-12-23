@@ -60,7 +60,7 @@ public class PurchaseOrderCommittedLineData
     public Guid? ExpenseAccountId { get; set; }
     public Guid? CostCenterId { get; set; }
 
-    // Null means the sender did not say, which is not the same as false.
+    // True: a service sign-off completes the line. False: a goods receipt does. Null: the sender did not say.
     public bool? ConfirmedBySignOff { get; set; }
 }
 
