@@ -1,7 +1,7 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
 /// <summary>Reads and compares rule values by what they mean, not by how they are written.</summary>
-internal static class WorkflowConditionValue
+internal static partial class WorkflowConditionValue
 {
     private static readonly string[] MomentFormats =
     [
@@ -14,9 +14,24 @@ internal static class WorkflowConditionValue
         WorkflowConditionFieldType.Number => ReadNumber(value) is not null,
         WorkflowConditionFieldType.Date => ReadDate(value) is not null,
         WorkflowConditionFieldType.Boolean => bool.TryParse(value, out _),
-        WorkflowConditionFieldType.Choice => field.Options is null || field.Options.Contains(value, StringComparer.OrdinalIgnoreCase),
+        WorkflowConditionFieldType.Choice => IsOption(field, value),
+        WorkflowConditionFieldType.Id => Guid.TryParse(value, out _),
         WorkflowConditionFieldType.Text => true,
         _ => false
+    };
+
+    public static bool IsOption(WorkflowConditionField field, string value) =>
+        field.Options is null || field.Options.Contains(value, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True for an id or date that was never set, which still holds its .NET default.</summary>
+    public static bool IsEmpty(object? value) => value switch
+    {
+        null => true,
+        Guid id => id == Guid.Empty,
+        DateTime moment => moment == default,
+        DateTimeOffset moment => moment == default,
+        DateOnly day => day == default,
+        _ => string.IsNullOrWhiteSpace(Text(value))
     };
 
     /// <summary>Null when either side cannot be read as the field's type.</summary>
@@ -27,6 +42,9 @@ internal static class WorkflowConditionValue
             : null,
         WorkflowConditionFieldType.Date => CompareDates(ReadDate(actual), ReadDate(expected)),
         WorkflowConditionFieldType.Boolean => bool.TryParse(Text(actual), out var left) && bool.TryParse(expected, out var right)
+            ? left.CompareTo(right)
+            : null,
+        WorkflowConditionFieldType.Id => Guid.TryParse(Text(actual), out var left) && Guid.TryParse(expected, out var right)
             ? left.CompareTo(right)
             : null,
         WorkflowConditionFieldType.Choice or WorkflowConditionFieldType.Text =>
@@ -41,8 +59,19 @@ internal static class WorkflowConditionValue
         Money money => money.Amount,
         AmountWithoutCurrency amount => amount.Amount,
         decimal number => number,
-        _ => decimal.TryParse(Text(value), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null
+        _ => ParseNumber(Text(value))
     };
+
+    private static decimal? ParseNumber(string text) =>
+        decimal.TryParse(
+            GroupedNumber().IsMatch(text) ? text.Replace(",", "") : text,
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
+
+    // "10,000" is ten thousand; "10,5" stays unreadable because it could mean ten and a half.
+    [GeneratedRegex(@"^[+-]?[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$")]
+    private static partial Regex GroupedNumber();
 
     private static (DateTime Moment, bool IsDay)? ReadDate(object value)
     {

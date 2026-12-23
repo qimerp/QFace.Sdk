@@ -23,7 +23,7 @@ public static class WorkflowTriggerConditionEvaluator
             if (decided is null)
                 undecided.Add(rule.Field);
             return decided;
-        }) ?? throw WorkflowTriggerConditionException.EmptyFields(entity, undecided.Distinct());
+        }) ?? throw WorkflowTriggerConditionException.UnclearFields(entity, undecided.Distinct());
     }
 
     /// <summary>Kept for step conditions inside running approvals; changing its answers breaks their replay.</summary>

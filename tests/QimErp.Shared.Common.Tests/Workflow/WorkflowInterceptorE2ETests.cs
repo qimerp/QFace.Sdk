@@ -355,6 +355,43 @@ public class WorkflowInterceptorE2ETests
         harness.Bridge.Messages.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task CreateWithARuleThatCannotBeChecked_SavesNothing()
+    {
+        await using var harness = CreateHarness();
+        var config = CreateConfig(enableCreate: true, createCode: "CREATE-WF");
+        config.CreateTriggerConditions = [UncheckableRule()];
+        harness.ConfigCache.SetConfig(ModuleName, config);
+        harness.DefinitionProvider.SetDefinition("CREATE-WF", ActiveDefinition("CREATE-STEP"));
+        harness.Context.Add(NewEntity());
+
+        var save = () => harness.Context.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<WorkflowTriggerConditionException>();
+        harness.Context.ChangeTracker.Clear();
+        (await harness.Context.Entities.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UpdateWithARuleThatCannotBeChecked_SavesNothing()
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig(
+            updateRoutes: [new WorkflowOperationRoute { Priority = 1, WorkflowCode = "UPDATE-WF", Conditions = [UncheckableRule()] }]));
+        harness.DefinitionProvider.SetDefinition("UPDATE-WF", ActiveDefinition("UPDATE-STEP"));
+        var entity = await SeedApprovedEntityAsync(harness);
+        entity.Amount = 9000;
+
+        var save = () => harness.Context.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<WorkflowTriggerConditionException>();
+        harness.Context.ChangeTracker.Clear();
+        (await harness.Context.Entities.SingleAsync()).Amount.Should().Be(100);
+    }
+
+    private static WorkflowTriggerCondition UncheckableRule() =>
+        new() { Field = "NoSuchField", Operator = WorkflowOperators.Equals, Value = "x" };
+
     private static InterceptorE2EHarness CreateHarness(string moduleName = ModuleName) =>
         new(TenantId, moduleName);
 

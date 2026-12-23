@@ -7,7 +7,8 @@ public enum WorkflowConditionFieldType
     Number,
     Date,
     Boolean,
-    Choice
+    Choice,
+    Id
 }
 
 /// <summary>A document field an approval rule can check. Options are the only values a Choice can hold.</summary>
@@ -53,9 +54,13 @@ public sealed record WorkflowConditionField(
     private static WorkflowConditionFieldType TypeOf(Type type)
     {
         if (type.IsEnum)
-            return WorkflowConditionFieldType.Choice;
-        if (type == typeof(string) || type == typeof(Guid))
+            return type.IsDefined(typeof(FlagsAttribute), false)
+                ? WorkflowConditionFieldType.Unsupported
+                : WorkflowConditionFieldType.Choice;
+        if (type == typeof(string))
             return WorkflowConditionFieldType.Text;
+        if (type == typeof(Guid))
+            return WorkflowConditionFieldType.Id;
         if (type == typeof(bool))
             return WorkflowConditionFieldType.Boolean;
         if (type == typeof(DateTime) || type == typeof(DateTimeOffset) || type == typeof(DateOnly))

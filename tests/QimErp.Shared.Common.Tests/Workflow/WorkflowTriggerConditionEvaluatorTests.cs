@@ -13,6 +13,11 @@ public class WorkflowTriggerConditionEvaluatorTests
 {
     private enum SpendKind { Operating, Capital }
 
+    [Flags]
+    private enum Tags { None = 0, Rush = 1, Fragile = 2 }
+
+    private static readonly Guid Category = Guid.Parse("5f0c2b1e-6a0d-4c57-9b8e-2f4f6f3a1d77");
+
     private sealed class SpendRequest : TestWorkflowEntity
     {
         public SpendKind Kind { get; set; }
@@ -20,6 +25,8 @@ public class WorkflowTriggerConditionEvaluatorTests
         public string? Department { get; set; }
         public DateTime NeededAt { get; set; } = new(2026, 12, 23, 15, 30, 0, DateTimeKind.Utc);
         public bool IsUrgent { get; set; }
+        public Guid CategoryId { get; set; } = Category;
+        public Tags Tags { get; set; } = Tags.Rush | Tags.Fragile;
     }
 
     private static WorkflowTriggerCondition Rule(
@@ -60,7 +67,10 @@ public class WorkflowTriggerConditionEvaluatorTests
     [Theory]
     [InlineData("total", WorkflowOperators.Equals, "50000", true)]
     [InlineData("Total", GreaterThan, "50000", false)]
+    [InlineData("Total", GreaterThan, "10,000", true)]
     [InlineData("Total", In, "10, 50000.00", true)]
+    [InlineData("Kind", StartsWith, "oper", true)]
+    [InlineData("CategoryId", WorkflowOperators.Equals, "5F0C2B1E6A0D4C579B8E2F4F6F3A1D77", true)]
     [InlineData("Kind", NotIn, "capital", true)]
     [InlineData("IsUrgent", WorkflowOperators.Equals, "true", true)]
     [InlineData("NeededAt", WorkflowOperators.Equals, "2026-12-23", true)]
@@ -81,7 +91,11 @@ public class WorkflowTriggerConditionEvaluatorTests
     [InlineData("Missing", WorkflowOperators.Equals, "x")]
     [InlineData("Details", WorkflowOperators.Equals, "x")]
     [InlineData("Total", GreaterThanOrEqual, "a lot")]
-    [InlineData("Total", GreaterThan, "100,000")]
+    [InlineData("Total", GreaterThan, "10,5")]
+    [InlineData("CategoryId", WorkflowOperators.Equals, "Travel")]
+    [InlineData("CategoryId", StartsWith, "5f0c")]
+    [InlineData("Tags", WorkflowOperators.Equals, "Rush")]
+    [InlineData("Kind", Contains, "Captial")]
     [InlineData("Total", Contains, "5")]
     [InlineData("Kind", GreaterThan, "Capital")]
     [InlineData("Kind", WorkflowOperators.Equals, "Captial")]
@@ -94,6 +108,20 @@ public class WorkflowTriggerConditionEvaluatorTests
             [Rule("Kind", WorkflowOperators.Equals, "Capital"), Rule(field, @operator, value, WorkflowLogicOperator.Or)]);
 
         act.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ValueTheDocumentShouldNeverHold_IsRefusedNotReadAsNotMet()
+    {
+        var unknownKind = Spend((SpendKind)99);
+        var unsetDate = Spend();
+        unsetDate.NeededAt = default;
+
+        var kind = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unknownKind, [Rule("Kind", WorkflowOperators.Equals, "Capital")]);
+        var date = () => WorkflowTriggerConditionEvaluator.EvaluateAll(unsetDate, [Rule("NeededAt", GreaterThan, "2026-01-01")]);
+
+        kind.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
+        date.Should().Throw<WorkflowTriggerConditionException>().Which.IsDocumentIncomplete.Should().BeTrue();
     }
 
     [Fact]
