@@ -1,8 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace QimErp.Shared.Common.Entities.Helpers;
 
 public class ContactInformation
 {
+    [JsonInclude]
     public string Email { get; private set; }
+    [JsonInclude]
     public string PhoneNumber { get; private set; }
 
     public ContactInformation()

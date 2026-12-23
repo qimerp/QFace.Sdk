@@ -1,8 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace QimErp.Shared.Common.Entities.Helpers;
 
 public class Note
 {
+    [JsonInclude]
     public string? Internal { get; private set; }
+    [JsonInclude]
     public string? External { get; private set; }
 
     public static readonly string[] InitialMessages =
