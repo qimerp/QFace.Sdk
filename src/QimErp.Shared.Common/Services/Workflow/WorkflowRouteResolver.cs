@@ -35,7 +35,9 @@ public static class WorkflowRouteResolver
             if (!RouteMatches(route, changedFields, entity))
                 continue;
 
-            return route;
+            return string.IsNullOrWhiteSpace(route.WorkflowCode)
+                ? throw WorkflowTriggerConditionException.MissingWorkflow(entity)
+                : route;
         }
 
         return null;

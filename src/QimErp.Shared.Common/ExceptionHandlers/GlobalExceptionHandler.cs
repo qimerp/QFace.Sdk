@@ -79,6 +79,26 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        if (exception is WorkflowTriggerConditionException undecidable)
+        {
+            logger.LogWarning(
+                "Approval rule could not be checked in {Endpoint} (TenantId={TenantId}, EntityType={EntityType}, DocumentIncomplete={DocumentIncomplete})",
+                endpoint, undecidable.TenantId, undecidable.EntityType, undecidable.IsDocumentIncomplete);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = undecidable.IsDocumentIncomplete
+                    ? "More details are needed for approval"
+                    : "Approval settings need correcting",
+                Detail = undecidable.Message,
+                Status = StatusCodes.Status409Conflict,
+                Instance = httpContext.Request.Path,
+            }, cancellationToken);
+
+            return true;
+        }
+
         if (exception is WorkflowApprovalStateUnavailableException approvalUnavailable)
         {
             logger.LogWarning(

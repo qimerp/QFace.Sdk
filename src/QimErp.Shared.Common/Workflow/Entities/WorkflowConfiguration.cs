@@ -63,4 +63,7 @@ public class WorkflowTriggerCondition
     public WorkflowOperators Operator { get; set; } = WorkflowOperators.Equals;
     public string Value { get; set; } = "";
     public string? Description { get; set; }
+
+    /// <summary>How this rule joins the ones above it. Null, as in every rule stored before Or existed, means And.</summary>
+    public WorkflowLogicOperator? Logic { get; set; }
 }
