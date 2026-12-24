@@ -25,7 +25,7 @@ public sealed class WorkflowApprovalRecipientTests
 
         await using var context = new TestWorkflowDbContext(new DbContextOptionsBuilder<TestWorkflowDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        var entity = new TestWorkflowEntity { Title = "Office chairs", WorkflowInitiatedByEmail = requester };
+        var entity = new TestWorkflowEntity { Title = "Office chairs", WorkflowInitiatedByEmail = $" {requester} " };
         context.Entities.Add(entity);
         await context.SaveChangesAsync();
 
@@ -45,7 +45,7 @@ public sealed class WorkflowApprovalRecipientTests
                         RequiredApprovers = [new WorkflowApprover { Value = approver }, new WorkflowApprover { Value = broken }]
                     }
                 ],
-                Notifications = new WorkflowNotificationSettings { OnApproval = [observer, broken] }
+                Notifications = new WorkflowNotificationSettings { OnApproval = [$" {observer} ", broken] }
             }
         });
 
