@@ -79,6 +79,9 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        if (exception is WorkflowCompanyMissingException companyMissing)
+            return await WriteCompanyMissingAsync(httpContext, companyMissing, endpoint, cancellationToken);
+
         if (exception is WorkflowTriggerConditionException undecidable)
         {
             logger.LogWarning(
@@ -146,6 +149,25 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             Title = "An unexpected error occurred",
             Detail = "The request could not be completed. Please try again later.",
             Status = StatusCodes.Status500InternalServerError,
+            Instance = httpContext.Request.Path,
+        }, cancellationToken);
+
+        return true;
+    }
+
+    private async ValueTask<bool> WriteCompanyMissingAsync(
+        HttpContext httpContext, WorkflowCompanyMissingException missing, string endpoint, CancellationToken cancellationToken)
+    {
+        logger.LogWarning(
+            "Approval refused in {Endpoint}: the document has no company (TenantId={TenantId}, Module={Module}, EntityType={EntityType})",
+            endpoint, missing.TenantId, missing.Module, missing.EntityType);
+
+        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+        await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Title = "This record has no company",
+            Detail = missing.Message,
+            Status = StatusCodes.Status409Conflict,
             Instance = httpContext.Request.Path,
         }, cancellationToken);
 

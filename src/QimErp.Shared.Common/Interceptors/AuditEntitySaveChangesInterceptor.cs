@@ -1296,6 +1296,7 @@ public class AuditEntitySaveChangesInterceptor(
                 }
                 else
                 {
+                    WorkflowDocumentCompany.ApplyOrRefuse(entity, workflowMessage, logger);
                     var entityGuid = OutboxEntityId.FromValue(GetEntityId(entity));
                     approvalOutbox.Add(
                         WorkflowApprovalOutboxTemporalHandler.EventTypeName,
@@ -1861,7 +1862,6 @@ public class AuditEntitySaveChangesInterceptor(
 
     protected virtual string GetModuleName() => GetModuleFromConfiguration();
 
-    /// <summary>Opt in only after validating the persisted subject against its authenticated company.</summary>
     protected virtual Task<string?> ResolveWorkflowCompanyAsync(
         DbContext context, IWorkflowEnabled entity, string tenantId, CancellationToken cancellationToken) =>
         Task.FromResult<string?>(null);

@@ -1,9 +1,9 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
 /// <summary>Approval is switched on but its rules cannot be checked; retrying cannot succeed until the settings or the document are corrected. The message names the rule, never the document's values.</summary>
-public sealed class WorkflowTriggerConditionException : Exception
+public class WorkflowTriggerConditionException : Exception
 {
-    private WorkflowTriggerConditionException(string message, string? tenantId, string? entityType, bool isDocumentIncomplete)
+    protected WorkflowTriggerConditionException(string message, string? tenantId, string? entityType, bool isDocumentIncomplete)
         : base(message)
     {
         TenantId = tenantId;
