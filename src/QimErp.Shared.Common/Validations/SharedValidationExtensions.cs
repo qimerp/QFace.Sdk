@@ -12,6 +12,8 @@ public static class SharedValidationExtensions
         new("^[\\w!#$%&'*+/=?`{|}~^-]+(?:\\.[\\w!#$%&'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,63}\\z",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    internal static bool IsValidEmail(string? email) =>
+        !string.IsNullOrWhiteSpace(email) && EmailRegex.IsMatch(email);
 
     public static IRuleBuilderOptions<T, string> MustBeValidPhoneNumber<T>(this IRuleBuilder<T, string> ruleBuilder, string region = "GH")
     {

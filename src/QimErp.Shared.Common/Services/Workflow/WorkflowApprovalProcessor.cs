@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using QimErp.Shared.Common.Options;
 using QimErp.Shared.Common.Services.Notifications;
+using QimErp.Shared.Common.Validations;
 
 namespace QimErp.Shared.Common.Services.Workflow;
 
@@ -211,6 +212,7 @@ public class WorkflowApprovalProcessor(
                 {
                     var validTypeRecipients = typeRecipients
                         .Where(r => !string.IsNullOrWhiteSpace(r) && IsValidEmail(r))
+                        .Select(r => r.Trim())
                         .ToList();
                     
                     if (validTypeRecipients.Count > 0)
@@ -602,7 +604,7 @@ public class WorkflowApprovalProcessor(
             var message = new UnifiedMessageModel
             {
                 MessageType = "templated_email",
-                ToEmail = entity.WorkflowInitiatedByEmail,
+                ToEmail = entity.WorkflowInitiatedByEmail.Trim(),
                 Subject = $"Workflow {notificationType}: {entityDisplayName}",
                 TemplateCode = templateName,
                 Replacements = replacements,
@@ -655,19 +657,8 @@ public class WorkflowApprovalProcessor(
         return entity.EntityType;
     }
 
-    private static bool IsValidEmail(string? email)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            return false;
-        }
-
-        var emailRegex = new Regex(
-            "^[\\w!#$%&'*+/=?`{|}~^-]+(?:\\.[\\w!#$%&'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,6}$",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        return emailRegex.IsMatch(email.Trim());
-    }
+    private static bool IsValidEmail(string? email) =>
+        SharedValidationExtensions.IsValidEmail(email?.Trim());
 
     private List<string> ExtractEmailsFromApprovers(List<WorkflowApprover> approvers)
     {
