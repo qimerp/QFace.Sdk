@@ -121,7 +121,7 @@ public sealed class WorkflowCompanyScopeTests : IDisposable
 
         (await DeliverAsync(harness)).CompanyId.Should().BeNull();
         WorkflowCompanyOptionalTypes.All.Should().Contain([("HR", "CompanyNews"), ("Leave", "LeaveType")])
-            .And.NotContain(("Payroll", "SalaryStructure"));
+            .And.NotContain([("Payroll", "SalaryStructure"), ("Payroll", "GradeSalaryStep"), ("Performance", "AppraisalPeriod")]);
     }
 
     [Fact]
