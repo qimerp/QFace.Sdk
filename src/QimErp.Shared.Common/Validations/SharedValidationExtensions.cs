@@ -9,7 +9,7 @@ public static class SharedValidationExtensions
         new("^[a-z ,.'-]+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly Regex EmailRegex =
-        new("^[\\w!#$%&’*+/=?`{|}~^-]+(?:\\.[\\w!#$%&’*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,6}$",
+        new("^[\\w!#$%&'*+/=?`{|}~^-]+(?:\\.[\\w!#$%&'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,63}\\z",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 
