@@ -24,6 +24,7 @@ public static class ModuleKeys
     public const string Project              = "Project";
     public const string Procurement          = "Procurement";
     public const string Fleet                = "Fleet";
+    public const string Sales                = "Sales";
     public const string Attendance           = "Attendance";
     public const string POS                  = "POS";
     public const string QimAI                = "QimAI";

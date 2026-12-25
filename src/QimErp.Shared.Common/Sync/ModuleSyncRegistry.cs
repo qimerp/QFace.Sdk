@@ -104,6 +104,7 @@ public static class ModuleSyncRegistry
             AdminDataBackfillStep: "EnsureAdminDataInFleet"),
 
         new("attendance", ModuleKeys.Attendance, ["SetupAttendanceTenant"]),
+        new("sales", ModuleKeys.Sales, [], RequiresItemKey: "inventory", PrerequisiteItemKeys: ["inventory"]),
         new("qim-ai", ModuleKeys.QimAI, []),
         new("reporting", ModuleKeys.Reporting, []),
 
