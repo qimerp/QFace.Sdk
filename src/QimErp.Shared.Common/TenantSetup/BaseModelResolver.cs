@@ -28,6 +28,7 @@ public static class BaseModelResolver
         ModuleKeys.Project,
         ModuleKeys.Procurement,
         ModuleKeys.Fleet,
+        ModuleKeys.Sales,
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,
