@@ -592,13 +592,19 @@ public class FileUploadService : IFileUploadService
             (name: "lg",    width: 512, height: 512),
         };
 
-        var variantTasks = variants.Select(async v =>
+        // Every copy is made before anything is stored, so a refused picture leaves no file behind.
+        var copies = new List<(string name, byte[] bytes)>();
+        foreach (var v in variants)
         {
             using var srcStream = new MemoryStream(sourceBytes);
-            var webpBytes = await _imageResizeService.ResizeToWebPAsync(srcStream, v.width, v.height, 85, cancellationToken);
-            var s3Key = $"{folder.TrimEnd('/')}/{baseFileName}_{v.name}.webp";
-            var cdnUrl = await UploadBytesPublicAsync(webpBytes, s3Key, "image/webp", cancellationToken);
-            return (v.name, cdnUrl);
+            copies.Add((v.name, await _imageResizeService.ResizeToWebPAsync(srcStream, v.width, v.height, 85, cancellationToken)));
+        }
+
+        var variantTasks = copies.Select(async copy =>
+        {
+            var s3Key = $"{folder.TrimEnd('/')}/{baseFileName}_{copy.name}.webp";
+            var cdnUrl = await UploadBytesPublicAsync(copy.bytes, s3Key, "image/webp", cancellationToken);
+            return (copy.name, cdnUrl);
         }).ToList();
 
         var originalKey = $"{folder.TrimEnd('/')}/{baseFileName}_original.{extension}";

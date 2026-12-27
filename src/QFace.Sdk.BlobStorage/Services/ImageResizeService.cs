@@ -5,6 +5,13 @@ namespace QFace.Sdk.BlobStorage.Services;
 
 public sealed class ImageResizeService : IImageResizeService
 {
+    /// <summary>The largest width × height that is decoded.</summary>
+    public const long MaxSourcePixels = 25_000_000;
+
+    // A cubic filter skips source pixels when shrinking, so small copies need mipmaps.
+    private static readonly SKSamplingOptions Shrink = new(SKFilterMode.Linear, SKMipmapMode.Nearest);
+    private static readonly SKSamplingOptions Enlarge = new(SKCubicResampler.Mitchell);
+
     private readonly ILogger<ImageResizeService> _logger;
 
     public ImageResizeService(ILogger<ImageResizeService> logger)
@@ -23,10 +30,10 @@ public sealed class ImageResizeService : IImageResizeService
 
         try
         {
-            using var sourceBitmap = SKBitmap.Decode(imageStream);
+            using var sourceBitmap = Decode(imageStream);
             if (sourceBitmap is null)
             {
-                _logger.LogError("SKBitmap.Decode returned null — the stream may not be a supported image format");
+                _logger.LogError("The picture could not be decoded — the stream may not be a supported image format");
                 throw new InvalidOperationException("Failed to decode image: unsupported format or corrupt data.");
             }
 
@@ -39,7 +46,7 @@ public sealed class ImageResizeService : IImageResizeService
 
             using var resizedBitmap = sourceBitmap.Resize(
                 new SKImageInfo(targetWidth, targetHeight),
-                SKFilterQuality.High);
+                scale < 1f ? Shrink : Enlarge);
 
             if (resizedBitmap is null)
             {
@@ -57,5 +64,21 @@ public sealed class ImageResizeService : IImageResizeService
             _logger.LogError(ex, "Unexpected error resizing image to {W}x{H}", width, height);
             throw;
         }
+    }
+
+    private SKBitmap? Decode(Stream imageStream)
+    {
+        using var codec = SKCodec.Create(imageStream);
+        if (codec is null)
+            return null;
+
+        if ((long)codec.Info.Width * codec.Info.Height > MaxSourcePixels)
+        {
+            _logger.LogWarning("Refused to decode a {W}x{H} picture: the limit is {MaxPixels} pixels",
+                codec.Info.Width, codec.Info.Height, MaxSourcePixels);
+            throw new InvalidOperationException($"The picture is too large. Use one with at most {MaxSourcePixels / 1_000_000} million pixels.");
+        }
+
+        return SKBitmap.Decode(codec);
     }
 }
