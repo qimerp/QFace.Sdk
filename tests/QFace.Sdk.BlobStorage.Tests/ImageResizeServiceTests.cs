@@ -1,5 +1,12 @@
+using System.Buffers.Binary;
+using Amazon.S3;
+using Amazon.S3.Model;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using QFace.Sdk.BlobStorage.Models;
 using QFace.Sdk.BlobStorage.Services;
 using SkiaSharp;
 using Xunit;
@@ -67,6 +74,60 @@ public sealed class ImageResizeServiceTests
         var act = () => _service.ResizeToWebPAsync(source, 48, 48);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData(5000, 5000, true)]
+    [InlineData(5000, 5001, false)]
+    [InlineData(65000, 65000, false)]
+    public async Task ResizeToWebP_Refuses_A_Picture_That_Claims_Too_Many_Pixels(int width, int height, bool accepted)
+    {
+        using var source = new MemoryStream(JpegClaiming(width, height));
+
+        var act = () => _service.ResizeToWebPAsync(source, 48, 48);
+
+        if (accepted)
+            await act.Should().NotThrowAsync();
+        else
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("The picture is too large*");
+    }
+
+    [Fact]
+    public async Task UploadProfileImageVariants_Stores_Nothing_When_The_Picture_Is_Too_Large()
+    {
+        var storage = new Mock<IAmazonS3>();
+        var uploads = new FileUploadService(
+            storage.Object,
+            Options.Create(new BlobStorageOptions
+            {
+                Provider = "CloudflareR2",
+                Region = "auto",
+                ServiceURL = "https://example.r2.cloudflarestorage.com",
+                Bucket = new BlobStorageBucketOptions { Name = "qimerp-bucket", CdnBaseDomain = "cdn.example" }
+            }),
+            NullLogger<FileUploadService>.Instance,
+            _service);
+        var bytes = JpegClaiming(5000, 5001);
+        var file = new Mock<IFormFile>();
+        file.SetupGet(f => f.FileName).Returns("photo.jpg");
+        file.SetupGet(f => f.ContentType).Returns("image/jpeg");
+        file.SetupGet(f => f.Length).Returns(bytes.Length);
+        file.Setup(f => f.CopyToAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .Returns<Stream, CancellationToken>((target, ct) => target.WriteAsync(bytes, ct).AsTask());
+
+        var act = () => uploads.UploadProfileImageVariantsAsync(file.Object, "profiles", "u1");
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("The picture is too large*");
+        storage.Verify(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static byte[] JpegClaiming(int width, int height)
+    {
+        var jpeg = Picture(64, 64, SKEncodedImageFormat.Jpeg, (_, _) => SKColors.Gray);
+        var frame = jpeg.AsSpan().IndexOf(new byte[] { 0xFF, 0xC0 });
+        BinaryPrimitives.WriteUInt16BigEndian(jpeg.AsSpan(frame + 5), (ushort)height);
+        BinaryPrimitives.WriteUInt16BigEndian(jpeg.AsSpan(frame + 7), (ushort)width);
+        return jpeg;
     }
 
     private static byte[] Picture(int width, int height, SKEncodedImageFormat format, Func<int, int, SKColor> colour)
