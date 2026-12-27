@@ -5,6 +5,10 @@ namespace QFace.Sdk.BlobStorage.Services;
 
 public sealed class ImageResizeService : IImageResizeService
 {
+    // A cubic filter skips source pixels when shrinking, so small copies need mipmaps.
+    private static readonly SKSamplingOptions Shrink = new(SKFilterMode.Linear, SKMipmapMode.Nearest);
+    private static readonly SKSamplingOptions Enlarge = new(SKCubicResampler.Mitchell);
+
     private readonly ILogger<ImageResizeService> _logger;
 
     public ImageResizeService(ILogger<ImageResizeService> logger)
@@ -39,7 +43,7 @@ public sealed class ImageResizeService : IImageResizeService
 
             using var resizedBitmap = sourceBitmap.Resize(
                 new SKImageInfo(targetWidth, targetHeight),
-                SKFilterQuality.High);
+                scale < 1f ? Shrink : Enlarge);
 
             if (resizedBitmap is null)
             {
