@@ -509,6 +509,19 @@ public class AuditEntitySaveChangesInterceptor(
             return;
         }
 
+        // Shared catalogs default to "" for tenant-wide writers/seeders; restricted company writers fall through to their own company.
+        if (scope.IsTenantWideWriter || BulkSeedScope.IsSuppressed)
+        {
+            foreach (var entry in entriesToStamp.Where(e => e.Entity is ISharedCatalogEntity && e.Entity.CompanyId != string.Empty))
+                entry.Entity.CompanyId = string.Empty;
+
+            entriesToStamp.RemoveAll(e => e.Entity is ISharedCatalogEntity);
+            if (entriesToStamp.Count == 0)
+            {
+                return;
+            }
+        }
+
         // Flag off must never throw: every row is tenant-shared, exactly as before multi-company.
         if (!scope.MultiCompanyEnabled)
         {
@@ -712,6 +725,15 @@ public class AuditEntitySaveChangesInterceptor(
                 ? string.Empty
                 : property.OriginalValue as string ?? string.Empty;
             var currentCompanyId = property.CurrentValue as string ?? string.Empty;
+
+            if (entry.Entity is ISharedCatalogEntity
+                && (currentCompanyId.Length == 0
+                    || (entry.State != EntityState.Added && originalCompanyId.Length == 0)))
+            {
+                throw new CrossCompanyWriteException(
+                    $"SaveChanges aborted: {entityTypeName} is a tenant-shared catalog row and requires " +
+                    $"tenant-wide write access. State: {entry.State}.");
+            }
 
             if (entry.State is EntityState.Added or EntityState.Modified
                 && currentCompanyId.Length > 0
