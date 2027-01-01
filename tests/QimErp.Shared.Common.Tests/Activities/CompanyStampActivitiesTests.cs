@@ -25,16 +25,30 @@ public sealed class CompanyStampActivitiesTests : IDisposable
         public string Name { get; set; } = string.Empty;
     }
 
+    private sealed class SharedCatalogRow : GuidAuditableEntity, ISharedCatalogEntity
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
     private sealed class StampDbContext(DbContextOptions<StampDbContext> options) : DbContext(options)
     {
         public DbSet<CompanyScopedRow> CompanyScopedRows { get; set; } = null!;
         public DbSet<TenantWideRow> TenantWideRows { get; set; } = null!;
+        public DbSet<SharedCatalogRow> SharedCatalogRows { get; set; } = null!;
+        public DbSet<AppSetting> Settings { get; set; } = null!;
+        public DbSet<EntityCodeConfig> EntityCodeConfigs { get; set; } = null!;
+        public DbSet<EntityCodeReservation> EntityCodeReservations { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<CompanyScopedRow>().Ignore(e => e.CustomFields);
             modelBuilder.Entity<TenantWideRow>().Ignore(e => e.CustomFields);
+            modelBuilder.Entity<SharedCatalogRow>().Ignore(e => e.CustomFields);
+            modelBuilder.ApplyConfiguration(new QimErp.Shared.Common.Database.Configurations.AppSettingConfiguration());
+            modelBuilder.Entity<AppSetting>().Ignore(e => e.CustomFields);
+            modelBuilder.Entity<EntityCodeConfig>().Ignore(e => e.CustomFields);
+            modelBuilder.Entity<EntityCodeReservation>().Ignore(e => e.CustomFields);
         }
     }
 
@@ -62,6 +76,43 @@ public sealed class CompanyStampActivitiesTests : IDisposable
         rows.Single(r => r.TenantId == OtherTenant).CompanyId.Should().BeEmpty("another tenant's rows are not this tenant's to stamp");
         (await _db.TenantWideRows.AsNoTracking().SingleAsync()).CompanyId
             .Should().BeEmpty("ITenantWideEntity rows must never be company-stamped");
+    }
+
+    [Fact]
+    public async Task LeavesSharedCatalogAndBaselineConfigRowsAtTenantShared()
+    {
+        _db.CompanyScopedRows.Add(Row<CompanyScopedRow>(Tenant, string.Empty));
+        _db.SharedCatalogRows.Add(Row<SharedCatalogRow>(Tenant, string.Empty));
+
+        var baselineSetting = AppSetting.Create("default.currency", "GHS", "Finance");
+        baselineSetting.TenantId = Tenant;
+        baselineSetting.CompanyId = string.Empty;
+        _db.Settings.Add(baselineSetting);
+
+        var baselineCodeConfig = EntityCodeConfig.Create(Tenant, "Invoice");
+        baselineCodeConfig.CompanyId = string.Empty;
+        _db.EntityCodeConfigs.Add(baselineCodeConfig);
+
+        var baselineReservation = EntityCodeReservation.Create(Tenant, "Invoice", "INV-0001", "tok-1", TimeSpan.FromMinutes(5));
+        baselineReservation.CompanyId = string.Empty;
+        _db.EntityCodeReservations.Add(baselineReservation);
+
+        await _db.SaveChangesAsync();
+
+        var result = await RunAsync(new CompanyStampRequest { TenantId = Tenant, CompanyId = Company });
+
+        result.Success.Should().BeTrue();
+        result.RowsStamped.Should().Be(1);
+
+        (await _db.CompanyScopedRows.AsNoTracking().SingleAsync()).CompanyId.Should().Be(Company);
+        (await _db.SharedCatalogRows.AsNoTracking().SingleAsync()).CompanyId
+            .Should().BeEmpty("ISharedCatalogEntity rows must stay tenant-shared");
+        (await _db.Settings.AsNoTracking().SingleAsync()).CompanyId
+            .Should().BeEmpty("baseline AppSetting rows must stay tenant-shared");
+        (await _db.EntityCodeConfigs.AsNoTracking().SingleAsync()).CompanyId
+            .Should().BeEmpty("baseline EntityCodeConfig rows must stay tenant-shared");
+        (await _db.EntityCodeReservations.AsNoTracking().SingleAsync()).CompanyId
+            .Should().BeEmpty("baseline EntityCodeReservation rows must stay tenant-shared");
     }
 
     [Fact]

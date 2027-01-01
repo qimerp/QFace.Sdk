@@ -20,9 +20,9 @@ public sealed class CompanyStampActivities<TContext>(TContext context, ILogger<C
     {
         var ct = ActivityExecutionContext.Current.CancellationToken;
 
-        if (string.IsNullOrWhiteSpace(request.CompanyId))
+        if (string.IsNullOrWhiteSpace(request.TenantId) || string.IsNullOrWhiteSpace(request.CompanyId))
         {
-            return new CompanyStampResult { Success = false, ErrorMessage = "CompanyId is required to stamp existing rows." };
+            return new CompanyStampResult { Success = false, ErrorMessage = "TenantId and CompanyId are required to stamp existing rows." };
         }
 
         using var stamp = CompanyStampScope.Enter(request.CompanyId);
@@ -31,7 +31,11 @@ public sealed class CompanyStampActivities<TContext>(TContext context, ILogger<C
         var targets = context.Model.GetEntityTypes()
             .Where(t => t.ClrType is { IsAbstract: false }
                         && typeof(AuditableEntity).IsAssignableFrom(t.ClrType)
-                        && !typeof(ITenantWideEntity).IsAssignableFrom(t.ClrType))
+                        && !typeof(ITenantWideEntity).IsAssignableFrom(t.ClrType)
+                        && !typeof(ISharedCatalogEntity).IsAssignableFrom(t.ClrType)
+                        && !typeof(AppSetting).IsAssignableFrom(t.ClrType)
+                        && !typeof(EntityCodeConfig).IsAssignableFrom(t.ClrType)
+                        && !typeof(EntityCodeReservation).IsAssignableFrom(t.ClrType))
             .Select(t => t.ClrType)
             .Distinct()
             .ToList();
@@ -59,7 +63,7 @@ public sealed class CompanyStampActivities<TContext>(TContext context, ILogger<C
         where TEntity : AuditableEntity
     {
         var rows = await context.Set<TEntity>()
-            .Where(e => e.TenantId == tenantId && e.CompanyId == string.Empty)
+            .Where(e => e.TenantId == tenantId && e.CompanyId == string.Empty && !e.IsGlobal)
             .ToListAsync(ct);
 
         foreach (var row in rows) row.CompanyId = companyId;

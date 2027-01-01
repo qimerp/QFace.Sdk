@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Services.Workflow;
 
-/// <summary>First matching route wins; no match means no workflow (there is no fallback code).</summary>
+/// <summary>First matching route wins; no match means no workflow (there is no fallback code). Switched on with no routes at all is refused.</summary>
 public static class WorkflowRouteResolver
 {
     public static WorkflowOperationRoute? ResolveUpdateRoute(
@@ -8,7 +8,7 @@ public static class WorkflowRouteResolver
         IReadOnlySet<string> changedFields,
         IWorkflowEnabled entity)
     {
-        if (!config.EnableWorkflowForUpdate || config.UpdateWorkflowRoutes.Count == 0)
+        if (!config.EnableWorkflowForUpdate)
             return null;
 
         return ResolveRoute(config.UpdateWorkflowRoutes, changedFields, entity);
@@ -19,23 +19,28 @@ public static class WorkflowRouteResolver
         IReadOnlySet<string> changedFields,
         IWorkflowEnabled entity)
     {
-        if (!config.EnableWorkflowForDelete || config.DeleteWorkflowRoutes.Count == 0)
+        if (!config.EnableWorkflowForDelete)
             return null;
 
         return ResolveRoute(config.DeleteWorkflowRoutes, changedFields, entity);
     }
 
     private static WorkflowOperationRoute? ResolveRoute(
-        IEnumerable<WorkflowOperationRoute> routes,
+        List<WorkflowOperationRoute> routes,
         IReadOnlySet<string> changedFields,
         IWorkflowEnabled entity)
     {
+        if (routes.Count == 0)
+            throw WorkflowTriggerConditionException.MissingWorkflow(entity);
+
         foreach (var route in routes.OrderBy(r => r.Priority))
         {
             if (!RouteMatches(route, changedFields, entity))
                 continue;
 
-            return route;
+            return string.IsNullOrWhiteSpace(route.WorkflowCode)
+                ? throw WorkflowTriggerConditionException.MissingWorkflow(entity)
+                : route;
         }
 
         return null;

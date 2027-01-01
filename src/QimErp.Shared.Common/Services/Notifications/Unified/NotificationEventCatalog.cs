@@ -12,9 +12,10 @@ public sealed record NotificationEventDefinition(
     bool DefaultAllowUserOverride,
     bool ActionRequired,
     IReadOnlyList<string>? AudienceOptions = null,
-    string? DefaultAudience = null);
+    string? DefaultAudience = null,
+    string? RequiredModuleKey = null);
 
-public static class NotificationEventCatalog
+public static partial class NotificationEventCatalog
 {
     private static readonly NotificationChannelKind[] InAppOnly = [NotificationChannelKind.InApp];
     private static readonly NotificationChannelKind[] InAppAndEmail = [NotificationChannelKind.InApp, NotificationChannelKind.Email];
@@ -290,6 +291,7 @@ public static class NotificationEventCatalog
         new("operations.pos.cashier_pin_changed", "operations", "POS Controls", "POS cashier PIN changed",
             "A cashier point-of-sale PIN was reset or updated.",
             NotificationEventTier.Mandatory, InAppAndEmail, NotificationDeliveryMode.Instant, false, false),
+        .. FleetDefinitions(),
 
         // Platform Security, Workflows & Billing (platform)
         new("platform.security.role_changed", "platform", "Security", "Account roles or permissions changed",

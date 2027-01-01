@@ -25,10 +25,16 @@ public sealed class CompanyStampInterceptorTests : IDisposable
         public string Name { get; set; } = string.Empty;
     }
 
+    private sealed class SharedCatalogRow : GuidAuditableEntity, ISharedCatalogEntity
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
     private sealed class CompanyDbContext(DbContextOptions<CompanyDbContext> options) : DbContext(options)
     {
         public DbSet<EntityCodeConfig> Configs { get; set; } = null!;
         public DbSet<TenantWideRow> TenantWideRows { get; set; } = null!;
+        public DbSet<SharedCatalogRow> SharedCatalogRows { get; set; } = null!;
         public DbSet<TenantPluginFlag> TenantPluginFlags { get; set; } = null!;
         public DbSet<AppSetting> Settings { get; set; } = null!;
 
@@ -38,6 +44,7 @@ public sealed class CompanyStampInterceptorTests : IDisposable
             modelBuilder.Entity<EntityCodeConfig>().Ignore(e => e.CustomFields);
             modelBuilder.Entity<EntityCodeReservation>().Ignore(e => e.CustomFields);
             modelBuilder.Entity<TenantWideRow>().Ignore(e => e.CustomFields);
+            modelBuilder.Entity<SharedCatalogRow>().Ignore(e => e.CustomFields);
             modelBuilder.Entity<TenantPluginFlag>().Ignore(e => e.CustomFields);
             modelBuilder.ApplyConfiguration(new QimErp.Shared.Common.Database.Configurations.AppSettingConfiguration());
             modelBuilder.Entity<AppSetting>().Ignore(e => e.CustomFields);
@@ -712,6 +719,83 @@ public sealed class CompanyStampInterceptorTests : IDisposable
 
         await act.Should().NotThrowAsync();
         row.CompanyId.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "ISharedCatalogEntity defaults to shared for tenant-wide writers, allows shared edits, and preserves explicit company")]
+    public async Task SharedCatalogEntity_TenantWideWriter_DefaultsToShared_AndPreservesExplicitCompany()
+    {
+        using var harness = new Harness();
+        SetScope(CompanyScope.AllCompanies(CompanyA));
+
+        var shared = new SharedCatalogRow { Name = "DefaultCatalog" };
+        var companySpecific = new SharedCatalogRow { Name = "CompanyACatalog" };
+        companySpecific.WithCompanyId(CompanyA);
+        harness.Db.SharedCatalogRows.AddRange(shared, companySpecific);
+        await harness.Db.SaveChangesAsync();
+
+        shared.CompanyId.Should().BeEmpty();
+        companySpecific.CompanyId.Should().Be(CompanyA);
+
+        shared.Name = "DefaultCatalogUpdated";
+        await harness.Db.SaveChangesAsync();
+        shared.CompanyId.Should().BeEmpty();
+
+        var owner = EntityCodeConfig.Create(string.Empty, "Invoice");
+        harness.Db.Configs.Add(owner);
+        await harness.Db.SaveChangesAsync();
+
+        var overridden = new SharedCatalogRow { Name = "PriorityScopedCatalog" };
+        harness.Db.SharedCatalogRows.Add(overridden);
+        using (CompanyStampScope.EnterCompanyOf(owner))
+        {
+            await harness.Db.SaveChangesAsync();
+        }
+
+        overridden.CompanyId.Should().Be(CompanyA);
+    }
+
+    [Theory(DisplayName = "Restricted company writer cannot modify, delete, or narrow a tenant-shared ISharedCatalogEntity")]
+    [InlineData("modify")]
+    [InlineData("delete")]
+    [InlineData("narrow")]
+    public async Task SharedCatalogEntity_RestrictedWriter_CannotMutateSharedRow(string operation)
+    {
+        using var harness = new Harness();
+        SetScope(CompanyScope.AllCompanies(CompanyA));
+
+        var shared = new SharedCatalogRow { Name = "SharedCatalog" };
+        harness.Db.SharedCatalogRows.Add(shared);
+        await harness.Db.SaveChangesAsync();
+        shared.CompanyId.Should().BeEmpty();
+
+        SetScope(CompanyScope.ForCompanies([CompanyA], CompanyA));
+
+        if (operation == "modify") shared.Name = "Tampered";
+        if (operation == "delete") harness.Db.SharedCatalogRows.Remove(shared);
+        if (operation == "narrow") shared.WithCompanyId(CompanyA);
+
+        var act = async () => await harness.Db.SaveChangesAsync();
+        await act.Should().ThrowAsync<CrossCompanyWriteException>();
+    }
+
+    [Fact(DisplayName = "Restricted company writer stamps own company on blank ISharedCatalogEntity and cannot write to another company")]
+    public async Task SharedCatalogEntity_RestrictedWriter_StampsOwnCompany_AndRejectsOtherCompany()
+    {
+        using var harness = new Harness();
+        SetScope(CompanyScope.ForCompanies([CompanyA], CompanyA));
+
+        var blank = new SharedCatalogRow { Name = "CompanyACatalog" };
+        harness.Db.SharedCatalogRows.Add(blank);
+        await harness.Db.SaveChangesAsync();
+
+        blank.CompanyId.Should().Be(CompanyA);
+
+        var unauthorized = new SharedCatalogRow { Name = "CompanyBCatalog" };
+        unauthorized.WithCompanyId(CompanyB);
+        harness.Db.SharedCatalogRows.Add(unauthorized);
+
+        var act = async () => await harness.Db.SaveChangesAsync();
+        await act.Should().ThrowAsync<CrossCompanyWriteException>();
     }
 
     [Fact(DisplayName = "Synchronous SaveChanges throws when no TenantId can be resolved")]

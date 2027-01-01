@@ -18,6 +18,9 @@ public class TestWorkflowEntity : WorkflowEnabledEntity
     public string Status { get; set; } = "";
     public TestOwnedDetails? Details { get; set; }
 
+    [SystemMaintained]
+    public TestOwnedDetails? RunningTotal { get; set; }
+
     public TestWorkflowEntity()
     {
         DisableWorkflowForSeeding();
@@ -45,6 +48,7 @@ public class TestWorkflowDbContext : DbContext
             entity.Ignore(e => e.CustomFields);
             entity.Ignore(e => e.DomainEvents);
             entity.OwnsOne(e => e.Details);
+            entity.OwnsOne(e => e.RunningTotal);
         });
     }
 }
@@ -107,7 +111,7 @@ public class WorkflowFieldChangeDetectorTests
         mutate(entity);
         context.Update(entity);
         var entry = context.Entry(entity);
-        return WorkflowFieldChangeDetector.DetectChangedFields(entry);
+        return WorkflowFieldChangeDetector.DetectChangedFields(entry, WorkflowFieldChangeDetector.RemovedOwnedValues(context));
     }
 
     private static HashSet<string> DetectAdded(TestWorkflowEntity entity)
@@ -115,7 +119,7 @@ public class WorkflowFieldChangeDetectorTests
         using var context = CreateContext();
         context.Add(entity);
         var entry = context.Entry(entity);
-        return WorkflowFieldChangeDetector.DetectChangedFields(entry);
+        return WorkflowFieldChangeDetector.DetectChangedFields(entry, WorkflowFieldChangeDetector.RemovedOwnedValues(context));
     }
 
     private static TestWorkflowDbContext CreateContext()
@@ -258,15 +262,15 @@ public class WorkflowRouteResolverTests
     }
 
     [Fact]
-    public void R10_EmptyRoutesList_ReturnsNull()
+    public void R10_SwitchedOnWithNoRoutes_IsRefused()
     {
         var config = new EntityWorkflowConfig { EnableWorkflowForUpdate = true, UpdateWorkflowRoutes = [] };
-        var route = WorkflowRouteResolver.ResolveUpdateRoute(
+        var act = () => WorkflowRouteResolver.ResolveUpdateRoute(
             config,
             new HashSet<string>(["Amount"], StringComparer.OrdinalIgnoreCase),
             new TestWorkflowEntity());
 
-        route.Should().BeNull();
+        act.Should().Throw<WorkflowTriggerConditionException>();
     }
 
     [Fact]

@@ -8,6 +8,7 @@ using QFace.Sdk.Temporal.Options;
 using QimErp.Shared.Common.Extensions;
 using QimErp.Shared.Common.Services.MultiTenancy;
 using QimErp.Shared.Common.Services.Notifications.Unified;
+using QimErp.Shared.Common.TenantSetup;
 using Temporalio.Client;
 using Xunit;
 
@@ -90,6 +91,32 @@ public sealed partial class UnifiedNotificationCatalogTests
         NotificationEventCatalog.Find("does.not.exist").Should().BeNull();
         NotificationEventCatalog.Find("").Should().BeNull();
         NotificationEventCatalog.ByModule("unknown").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Only the five Fleet events name a required module, and it is Fleet")]
+    public void OnlyFleetEvents_RequireAModule()
+    {
+        NotificationEventCatalog.All
+            .Where(d => d.RequiredModuleKey is not null)
+            .Select(d => (d.EventKey, d.RequiredModuleKey, Email: d.DefaultChannels.Contains(NotificationChannelKind.Email)))
+            .Should().BeEquivalentTo(new[]
+            {
+                ("operations.fleet.vehicle_blocked", ModuleKeys.Fleet, false),
+                ("operations.fleet.driver_changed", ModuleKeys.Fleet, true),
+                ("operations.fleet.document_expiring", ModuleKeys.Fleet, true),
+                ("operations.fleet.incident_reported", ModuleKeys.Fleet, true),
+                ("operations.fleet.disposal_requested", ModuleKeys.Fleet, true)
+            });
+
+        NotificationEventCatalog.All
+            .Where(d => d.EventKey.StartsWith("operations.fleet.", StringComparison.OrdinalIgnoreCase))
+            .Should().HaveCount(5)
+            .And.OnlyContain(d => d.Module == "operations"
+                && d.Category == "Fleet"
+                && d.DefaultChannels.Contains(NotificationChannelKind.InApp)
+                && d.Tier != NotificationEventTier.Mandatory
+                && d.DefaultAllowUserOverride
+                && d.RequiredModuleKey == ModuleKeys.Fleet);
     }
 
     [Fact(DisplayName = "WorkflowId is deterministic, lowercase hex, and scoped by tenant, event key, and occurrence")]

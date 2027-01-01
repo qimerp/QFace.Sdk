@@ -48,6 +48,10 @@ public class ProductCatalogSnapshotData
     public decimal? SalesPrice { get; set; }
     public decimal? PurchasePrice { get; set; }
     public string? ImageUrl { get; set; }
+    public Guid? ImageFileId { get; set; }
+    public string? ImageStorageKey { get; set; }
+    public string? ImageFileName { get; set; }
+    public string? ImageContentType { get; set; }
     public string? Description { get; set; }
     public string? PurchaseTaxId { get; set; }
     public string? PurchaseTaxName { get; set; }

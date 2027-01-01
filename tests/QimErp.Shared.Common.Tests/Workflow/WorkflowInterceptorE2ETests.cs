@@ -200,8 +200,8 @@ public class WorkflowInterceptorE2ETests
         entity.Amount = 500;
         var act = () => harness.Context.SaveChangesAsync();
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*cannot be edited*");
+        await act.Should().ThrowAsync<WorkflowDocumentLockedException>()
+            .WithMessage("This record is waiting for approval*");
         harness.Bridge.Messages.Should().BeEmpty();
     }
 
@@ -355,6 +355,105 @@ public class WorkflowInterceptorE2ETests
         harness.Bridge.Messages.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task CreateWithARuleThatCannotBeChecked_SavesNothing()
+    {
+        await using var harness = CreateHarness();
+        var config = CreateConfig(enableCreate: true, createCode: "CREATE-WF");
+        config.CreateTriggerConditions = [UncheckableRule()];
+        harness.ConfigCache.SetConfig(ModuleName, config);
+        harness.DefinitionProvider.SetDefinition("CREATE-WF", ActiveDefinition("CREATE-STEP"));
+        harness.Context.Add(NewEntity());
+
+        var save = () => harness.Context.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<WorkflowTriggerConditionException>();
+        harness.Context.ChangeTracker.Clear();
+        (await harness.Context.Entities.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UpdateWithARuleThatCannotBeChecked_SavesNothing()
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig(
+            updateRoutes: [new WorkflowOperationRoute { Priority = 1, WorkflowCode = "UPDATE-WF", Conditions = [UncheckableRule()] }]));
+        harness.DefinitionProvider.SetDefinition("UPDATE-WF", ActiveDefinition("UPDATE-STEP"));
+        var entity = await SeedApprovedEntityAsync(harness);
+        entity.Amount = 9000;
+
+        var save = () => harness.Context.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<WorkflowTriggerConditionException>();
+        harness.Context.ChangeTracker.Clear();
+        (await harness.Context.Entities.SingleAsync()).Amount.Should().Be(100);
+    }
+
+    private static WorkflowTriggerCondition UncheckableRule() =>
+        new() { Field = "NoSuchField", Operator = WorkflowOperators.Equals, Value = "x" };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Update_ThatChangesOnlyAnOwnedValue_FollowsTheUpdateRules(bool replaceTheValue)
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig(
+            updateRoutes:
+            [
+                new WorkflowOperationRoute
+                {
+                    Priority = 1,
+                    WorkflowCode = "UPDATE-DETAILS",
+                    SignificantFields = [nameof(TestWorkflowEntity.Details)]
+                }
+            ]));
+        harness.DefinitionProvider.SetDefinition("UPDATE-DETAILS", ActiveDefinition("DETAILS-STEP"));
+
+        var entity = await SeedApprovedEntityAsync(harness, new TestOwnedDetails { Label = "Before" });
+        ChangeLabel("After");
+        await harness.Context.SaveChangesAsync();
+
+        entity.WorkflowCode.Should().Be("UPDATE-DETAILS");
+        entity.WorkflowStatus.Should().Be(WorkflowStatus.InProgress);
+        (await harness.Context.OutboxMessages.CountAsync(m => m.EventType == WorkflowApprovalOutboxTemporalHandler.EventTypeName))
+            .Should().Be(1);
+
+        ChangeLabel("After");
+        await harness.Context.SaveChangesAsync();
+
+        ChangeLabel("Changed while waiting for approval");
+        await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<WorkflowDocumentLockedException>();
+
+        void ChangeLabel(string label)
+        {
+            if (replaceTheValue)
+                entity.Details = new TestOwnedDetails { Label = label };
+            else
+                entity.Details!.Label = label;
+        }
+    }
+
+    [Fact]
+    public async Task A_total_the_system_keeps_can_move_while_the_document_waits_but_nothing_else_can()
+    {
+        await using var harness = CreateHarness();
+        harness.ConfigCache.SetConfig(ModuleName, CreateConfig());
+        var entity = await SeedApprovedEntityAsync(harness, new TestOwnedDetails { Label = "Before" });
+        entity.WorkflowStatus = WorkflowStatus.InProgress;
+        using (WorkflowEngineScope.Enter())
+            await harness.Context.SaveChangesAsync();
+
+        entity.RunningTotal = new TestOwnedDetails { Label = "250" };
+        await harness.Context.SaveChangesAsync();
+        entity.WorkflowStatus.Should().Be(WorkflowStatus.InProgress);
+
+        entity.RunningTotal = new TestOwnedDetails { Label = "300" };
+        entity.Details = new TestOwnedDetails { Label = "Slipped in with a total" };
+        (await harness.Context.Invoking(c => c.SaveChangesAsync()).Should().ThrowAsync<WorkflowDocumentLockedException>())
+            .WithMessage("This record is waiting for approval*");
+    }
+
     private static InterceptorE2EHarness CreateHarness(string moduleName = ModuleName) =>
         new(TenantId, moduleName);
 
@@ -371,9 +470,11 @@ public class WorkflowInterceptorE2ETests
         return entity;
     }
 
-    private static async Task<TestWorkflowEntity> SeedApprovedEntityAsync(InterceptorE2EHarness harness)
+    private static async Task<TestWorkflowEntity> SeedApprovedEntityAsync(
+        InterceptorE2EHarness harness, TestOwnedDetails? details = null)
     {
         var entity = NewEntity();
+        entity.Details = details;
         entity.EnableWorkflowAfterSeeding();
         harness.Context.Add(entity);
         await harness.Context.SaveChangesAsync();

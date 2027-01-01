@@ -2,27 +2,31 @@ namespace QimErp.Shared.Common.Services.Workflow;
 
 public static class WorkflowTriggerConditionEvaluator
 {
+    /// <summary>Throws <see cref="WorkflowTriggerConditionException"/> when a rule cannot be checked; it is never read as "not met".</summary>
     public static bool EvaluateAll(IWorkflowEnabled entity, IEnumerable<WorkflowTriggerCondition> conditions)
     {
-        foreach (var condition in conditions)
+        var rules = conditions.ToList();
+        var type = entity.GetType();
+        foreach (var rule in rules)
         {
-            if (!Evaluate(entity, condition))
-                return false;
+            if (WorkflowConditionEvaluator.Problem(type, rule) is { } problem)
+                throw WorkflowTriggerConditionException.BrokenRule(entity, problem);
         }
 
-        return true;
+        var undecided = new List<string>();
+        return WorkflowConditionEvaluator.Combine(rules, rule =>
+        {
+            var decided = WorkflowConditionEvaluator.Decide(
+                WorkflowConditionField.Find(type, rule.Field)!,
+                rule,
+                WorkflowConditionField.FindProperty(type, rule.Field)!.GetValue(entity));
+            if (decided is null)
+                undecided.Add(rule.Field);
+            return decided;
+        }) ?? throw WorkflowTriggerConditionException.UnclearFields(entity, undecided.Distinct());
     }
 
-    public static bool Evaluate(IWorkflowEnabled entity, WorkflowTriggerCondition condition)
-    {
-        var property = entity.GetType().GetProperty(condition.Field);
-        if (property == null)
-            return false;
-
-        var actualValue = property.GetValue(entity);
-        return EvaluateValue(actualValue, condition.Operator, condition.Value);
-    }
-
+    /// <summary>Kept for step conditions inside running approvals; changing its answers breaks their replay.</summary>
     public static bool EvaluateValue(object? actualValue, WorkflowOperators @operator, object expectedValue)
     {
         return @operator switch

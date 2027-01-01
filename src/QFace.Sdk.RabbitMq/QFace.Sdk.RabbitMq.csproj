@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <PackageId>QFace.Sdk.RabbitMq</PackageId>
+        <Version>1.1.5</Version>
+        <Authors>IAmQwame</Authors>
+        <Company>QFace</Company>
+        <Description>A robust, actor-based integration with RabbitMQ for .NET applications that provides a simple, declarative approach to working with message queues.</Description>
+        <PackageTags>rabbitmq;messaging;queue;actor;qface</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>RabbitMQ.md</PackageReadmeFile>
+        <PackageProjectUrl>https://github.com/qimerp/QFace.Sdk</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/qimerp/QFace.Sdk</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+
+    <ItemGroup>
+        <PackageReference Include="RabbitMQ.Client" Version="6.5.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.2.0" />
+    </ItemGroup>
+
+
+    <ItemGroup>
+      <InternalsVisibleTo Include="QFace.Sdk.RabbitMq.Tests" />
+      <PackageReference Include="QFace.Sdk.ActorSystems" Version="1.0.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="RabbitMQ.md" Pack="true" PackagePath="/" />
+    </ItemGroup>
+</Project>
