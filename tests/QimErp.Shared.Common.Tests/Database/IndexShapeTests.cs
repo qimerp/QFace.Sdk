@@ -27,6 +27,7 @@ public sealed class IndexShapeTests
                 entity.Ignore(e => e.CustomFields);
                 entity.Ignore(e => e.DomainEvents);
                 entity.OwnsOne(e => e.Details);
+                entity.OwnsOne(e => e.RunningTotal);
             });
             modelBuilder.ApplyConfiguration(new TestWorkflowEntityConfiguration());
         }
@@ -51,6 +52,7 @@ public sealed class IndexShapeTests
                 entity.Ignore(e => e.CustomFields);
                 entity.Ignore(e => e.DomainEvents);
                 entity.OwnsOne(e => e.Details);
+                entity.OwnsOne(e => e.RunningTotal);
             });
             modelBuilder.ApplyConfiguration(new LeanWorkflowEntityConfiguration());
         }

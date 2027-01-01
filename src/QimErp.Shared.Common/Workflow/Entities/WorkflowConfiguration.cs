@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Workflow.Entities;
 
-public class WorkflowConfiguration: GuidAuditableEntity
+public class WorkflowConfiguration : GuidAuditableEntity, ITenantWideEntity
 {
     /// <summary>Required: EntityType alone collides across modules.</summary>
     public string Module { get; set; } = "";
@@ -63,4 +63,7 @@ public class WorkflowTriggerCondition
     public WorkflowOperators Operator { get; set; } = WorkflowOperators.Equals;
     public string Value { get; set; } = "";
     public string? Description { get; set; }
+
+    /// <summary>How this rule joins the ones above it. Null, as in every rule stored before Or existed, means And.</summary>
+    public WorkflowLogicOperator? Logic { get; set; }
 }

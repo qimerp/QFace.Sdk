@@ -114,6 +114,21 @@ workflow, so it must be fixed by the caller, not retried. Refusals are counted o
 `QimErp.Shared.Common.Workflow` meter: `workflow.approval_gate.state_unreadable` for the 503 cases
 and `workflow.approval_gate.preset_code_mismatch` for the 409.
 
+An approval message carries the `CompanyId` of the saved document. In a tenant with several
+companies, a document without a company is refused with a 409 (`WorkflowCompanyMissingException`)
+unless its module and entity type are in `WorkflowCompanyOptionalTypes`. Set the document's company
+before saving it. The document's company always wins; a module's `ResolveWorkflowCompanyAsync` is only
+for a document that has none. Approvals started directly through `ApprovalWorkflowInput` are not
+checked here and must set `CompanyId` themselves.
+
+A tenant with one company is never refused, but its documents can carry a company, and the message
+then carries it too. Do not take this version in a service before Platform's company rule for
+approvals is live.
+
+`WorkflowCompanyMissingException` is a `WorkflowTriggerConditionException`, so code that already lets
+that one through needs no change. Both are permanent. Temporal matches the exact type name, so a retry
+policy's `NonRetryableErrorTypes` must list `WorkflowCompanyMissingException` as well.
+
 ## Consumers: test suites
 
 There is no runtime switch to turn the marker rule off. Test projects use the

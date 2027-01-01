@@ -509,6 +509,19 @@ public class AuditEntitySaveChangesInterceptor(
             return;
         }
 
+        // Shared catalogs default to "" for tenant-wide writers/seeders; restricted company writers fall through to their own company.
+        if (scope.IsTenantWideWriter || BulkSeedScope.IsSuppressed)
+        {
+            foreach (var entry in entriesToStamp.Where(e => e.Entity is ISharedCatalogEntity && e.Entity.CompanyId != string.Empty))
+                entry.Entity.CompanyId = string.Empty;
+
+            entriesToStamp.RemoveAll(e => e.Entity is ISharedCatalogEntity);
+            if (entriesToStamp.Count == 0)
+            {
+                return;
+            }
+        }
+
         // Flag off must never throw: every row is tenant-shared, exactly as before multi-company.
         if (!scope.MultiCompanyEnabled)
         {
@@ -712,6 +725,15 @@ public class AuditEntitySaveChangesInterceptor(
                 ? string.Empty
                 : property.OriginalValue as string ?? string.Empty;
             var currentCompanyId = property.CurrentValue as string ?? string.Empty;
+
+            if (entry.Entity is ISharedCatalogEntity
+                && (currentCompanyId.Length == 0
+                    || (entry.State != EntityState.Added && originalCompanyId.Length == 0)))
+            {
+                throw new CrossCompanyWriteException(
+                    $"SaveChanges aborted: {entityTypeName} is a tenant-shared catalog row and requires " +
+                    $"tenant-wide write access. State: {entry.State}.");
+            }
 
             if (entry.State is EntityState.Added or EntityState.Modified
                 && currentCompanyId.Length > 0
@@ -1263,6 +1285,7 @@ public class AuditEntitySaveChangesInterceptor(
                     Module = GetModuleFor(entity),
                     EntityData = GetEntityData(entry),
                     TenantId = resolvedTenantId,
+                    CompanyId = await ResolveWorkflowCompanyAsync(context, entity, resolvedTenantId, cancellationToken),
                     TriggeredBy = currentUser,
                     UserName = userContextService?.GetUserName(),
                     CurrentState = currentState,
@@ -1295,6 +1318,7 @@ public class AuditEntitySaveChangesInterceptor(
                 }
                 else
                 {
+                    WorkflowDocumentCompany.ApplyOrRefuse(entity, workflowMessage, logger);
                     var entityGuid = OutboxEntityId.FromValue(GetEntityId(entity));
                     approvalOutbox.Add(
                         WorkflowApprovalOutboxTemporalHandler.EventTypeName,
@@ -1404,6 +1428,10 @@ public class AuditEntitySaveChangesInterceptor(
         var workflowEntities = context.ChangeTracker.Entries<IWorkflowEnabled>()
             .Where(e => e.Entity.IsWorkflowEnabled && !IsAnonymous(e.Entity))
             .ToList();
+        if (workflowEntities.Count == 0) return;
+
+        var ownersWithModifiedOwned = CollectOwnersWithModifiedOwnedEntries(context);
+        var removedValues = WorkflowFieldChangeDetector.RemovedOwnedValues(context);
 
         foreach (var entry in workflowEntities)
         {
@@ -1412,11 +1440,15 @@ public class AuditEntitySaveChangesInterceptor(
             {
                 EntityState.Added => "CREATE",
                 EntityState.Modified => "UPDATE",
+                // EF leaves a document Unchanged when only an owned value such as Money was edited.
+                EntityState.Unchanged when ownersWithModifiedOwned.Contains(entity)
+                    && WorkflowFieldChangeDetector.DetectChangedFields(entry, removedValues).Count > 0 => "UPDATE",
                 EntityState.Deleted => "DELETE",
                 _ => null
             };
 
             if (operation == null) continue;
+            if (operation == "UPDATE" && WorkflowFieldChangeDetector.ChangesOnlySystemMaintained(entry, removedValues)) continue;
 
             var tenantId = ResolveTenantIdForEntity(entity);
 
@@ -1481,28 +1513,16 @@ public class AuditEntitySaveChangesInterceptor(
             entityWorkflowConfig = config;
             if (config != null && (string.IsNullOrWhiteSpace(presetCode) || WorkflowInterceptDecisions.ConfigRequiresCreateApproval(config, null)))
             {
-                var changedFields = WorkflowFieldChangeDetector.DetectChangedFields(entry);
+                var changedFields = WorkflowFieldChangeDetector.DetectChangedFields(entry, removedValues);
 
                 if (IsUserExcluded(config, currentUser, userRoles))
                     continue;
 
-                if (entry.State == EntityState.Modified)
-                {
-                    var canEdit = await ValidateCanEditAsync(entity, config);
-                    if (!canEdit.IsSuccess)
-                    {
-                        throw new InvalidOperationException(canEdit.Error!.Message);
-                    }
-                }
+                if (operation == "UPDATE" && !entity.CanBeEdited())
+                    throw WorkflowDocumentLockedException.ForEdit(entity);
 
-                if (entry.State == EntityState.Deleted)
-                {
-                    var canDelete = await ValidateCanDeleteAsync(entity, config);
-                    if (!canDelete.IsSuccess)
-                    {
-                        throw new InvalidOperationException(canDelete.Error!.Message);
-                    }
-                }
+                if (entry.State == EntityState.Deleted && !entity.CanBeDeleted())
+                    throw WorkflowDocumentLockedException.ForDelete(entity);
 
                 workflowCode = operation.ToUpperInvariant() switch
                 {
@@ -1841,30 +1861,6 @@ public class AuditEntitySaveChangesInterceptor(
         return userRoles.Any(role => config.ExcludeRoles.Contains(role));
     }
 
-    private Task<Result> ValidateCanEditAsync(IWorkflowEnabled entity, EntityWorkflowConfig config)
-    {
-        if (!entity.CanBeEdited())
-        {
-            return Task.FromResult(Result.WithFailure(new Error(
-                "WorkflowValidation.CannotEdit",
-                $"Entity cannot be edited in current workflow status: {entity.WorkflowStatus}")));
-        }
-
-        return Task.FromResult(Result.WithSuccess());
-    }
-
-    private Task<Result> ValidateCanDeleteAsync(IWorkflowEnabled entity, EntityWorkflowConfig config)
-    {
-        if (!entity.CanBeDeleted())
-        {
-            return Task.FromResult(Result.WithFailure(new Error(
-                "WorkflowValidation.CannotDelete",
-                $"Entity cannot be deleted in current workflow status: {entity.WorkflowStatus}")));
-        }
-
-        return Task.FromResult(Result.WithSuccess());
-    }
-
     protected virtual string GetModuleFromConfiguration()
     {
         if (configuration == null)
@@ -1887,6 +1883,10 @@ public class AuditEntitySaveChangesInterceptor(
     }
 
     protected virtual string GetModuleName() => GetModuleFromConfiguration();
+
+    protected virtual Task<string?> ResolveWorkflowCompanyAsync(
+        DbContext context, IWorkflowEnabled entity, string tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<string?>(null);
 
     protected virtual string GetModuleFor(IWorkflowEnabled entity) => GetModuleFromConfiguration();
 

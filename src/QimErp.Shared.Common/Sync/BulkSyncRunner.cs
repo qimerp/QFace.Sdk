@@ -1,3 +1,4 @@
+using QimErp.Shared.Common.Services.Workflow;
 using Temporalio.Exceptions;
 
 namespace QimErp.Shared.Common.Sync;
@@ -93,6 +94,7 @@ public static class BulkSyncRunner
             case ValidationException:
             case System.ComponentModel.DataAnnotations.ValidationException:
             case InvalidOperationException:
+            case WorkflowTriggerConditionException:
                 return (BulkSyncReasons.Validation, false);
 
             case DbUpdateConcurrencyException:

@@ -1,6 +1,6 @@
 namespace QimErp.Shared.Common.Workflow.Entities;
 
-public class EntityWorkflowStep : GuidAuditableEntity
+public class EntityWorkflowStep : GuidAuditableEntity, ITenantWideEntity
 {
     public string WorkflowCode { get; set; } = string.Empty;
 

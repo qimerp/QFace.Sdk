@@ -79,6 +79,46 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        if (exception is WorkflowCompanyMissingException companyMissing)
+            return await WriteCompanyMissingAsync(httpContext, companyMissing, endpoint, cancellationToken);
+
+        if (exception is WorkflowTriggerConditionException undecidable)
+        {
+            logger.LogWarning(
+                "Approval rule could not be checked in {Endpoint} (TenantId={TenantId}, EntityType={EntityType}, DocumentIncomplete={DocumentIncomplete})",
+                endpoint, undecidable.TenantId, undecidable.EntityType, undecidable.IsDocumentIncomplete);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = undecidable.IsDocumentIncomplete
+                    ? "More details are needed for approval"
+                    : "Approval settings need correcting",
+                Detail = undecidable.Message,
+                Status = StatusCodes.Status409Conflict,
+                Instance = httpContext.Request.Path,
+            }, cancellationToken);
+
+            return true;
+        }
+
+        if (exception is WorkflowDocumentLockedException locked)
+        {
+            logger.LogWarning(
+                "Change refused by approval status in {Endpoint} (TenantId={TenantId}, EntityType={EntityType}, Status={Status})",
+                endpoint, locked.TenantId, locked.EntityType, locked.Status);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+            {
+                Title = "This record is locked by its approval",
+                Status = StatusCodes.Status409Conflict,
+                Detail = locked.Message
+            }, cancellationToken);
+
+            return true;
+        }
+
         if (exception is WorkflowApprovalStateUnavailableException approvalUnavailable)
         {
             logger.LogWarning(
@@ -109,6 +149,25 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             Title = "An unexpected error occurred",
             Detail = "The request could not be completed. Please try again later.",
             Status = StatusCodes.Status500InternalServerError,
+            Instance = httpContext.Request.Path,
+        }, cancellationToken);
+
+        return true;
+    }
+
+    private async ValueTask<bool> WriteCompanyMissingAsync(
+        HttpContext httpContext, WorkflowCompanyMissingException missing, string endpoint, CancellationToken cancellationToken)
+    {
+        logger.LogWarning(
+            "Approval refused in {Endpoint}: the document has no company (TenantId={TenantId}, Module={Module}, EntityType={EntityType})",
+            endpoint, missing.TenantId, missing.Module, missing.EntityType);
+
+        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+        await httpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Title = "This record has no company",
+            Detail = missing.Message,
+            Status = StatusCodes.Status409Conflict,
             Instance = httpContext.Request.Path,
         }, cancellationToken);
 

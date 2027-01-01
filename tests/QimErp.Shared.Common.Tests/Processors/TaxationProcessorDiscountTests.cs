@@ -10,10 +10,14 @@ public sealed class TaxationProcessorDiscountTests
 {
     private readonly TaxationProcessor _processor = new(NullLogger<TaxationProcessor>.Instance);
 
-    private static TaxationShared Tax(string name, decimal rate, int sequence) =>
-        TaxationShared.Create(name, rate).WithSequence(sequence).WithTaxGroup(name)
+    private static TaxationShared Tax(string name, decimal rate, int sequence)
+    {
+        var tax = TaxationShared.Create(name, rate).WithSequence(sequence).WithTaxGroup(name)
             .AddInvoiceDistribution(TaxationConstants.Core.DistributionBaseOnThePercentageOfTheBase, 100m, "GRID", "acc-1", name)
             .AddRefundDistribution(TaxationConstants.Core.DistributionBaseOnThePercentageOfTheBase, 100m, "GRID", "acc-1", name);
+        tax.Id = Guid.CreateVersion7();
+        return tax;
+    }
 
     [Fact]
     public void ComputeTax_AppliesDiscountBeforeTax()
@@ -28,6 +32,7 @@ public sealed class TaxationProcessorDiscountTests
         result.TotalAmount.Should().Be(207.000m);
         result.AfterPrice.Should().Be(180m);
         result.IndividualTaxes.Should().ContainSingle();
+        result.IndividualTaxes[0].Id.Should().Be(taxes[0].Id.ToString());
         result.IndividualTaxes[0].Amount.Should().Be(27.000m);
         result.Distributions.Should().ContainSingle();
         result.Distributions[0].Amount.Should().Be(27.00m);
@@ -125,15 +130,17 @@ public sealed class TaxationProcessorDiscountTests
     {
         var taxes = new List<TaxationShared>
         {
-            Tax("NHIL", 2.5m, 1),
+            Tax("VAT", 15m, 3),
             Tax("GETFund", 2.5m, 2),
-            Tax("VAT", 15m, 3)
+            Tax("NHIL", 2.5m, 1)
         };
 
         var result = _processor.ComputeTax(100m, 1, 10m, taxes);
 
         result.BaseAmount.Should().Be(90m);
         result.IndividualTaxes.Should().HaveCount(3);
+        result.IndividualTaxes.Select(t => t.Id).Should().OnlyHaveUniqueItems()
+            .And.Equal(taxes[2].Id.ToString(), taxes[1].Id.ToString(), taxes[0].Id.ToString());
         result.IndividualTaxes[0].Amount.Should().Be(2.250m);
         result.IndividualTaxes[1].Amount.Should().Be(2.250m);
         result.IndividualTaxes[2].Amount.Should().Be(13.500m);

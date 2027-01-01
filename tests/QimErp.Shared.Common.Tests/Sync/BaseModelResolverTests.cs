@@ -8,6 +8,18 @@ namespace QimErp.Shared.Common.Tests.Sync;
 public class BaseModelResolverTests
 {
     [Fact]
+    public void Sales_requires_inventory_setup_but_keeps_http_access_explicit()
+    {
+        ModuleSyncRegistry.TryResolveItemKey(ModuleKeys.Sales).Should().Be("sales");
+        ModuleSyncRegistry.GetRequiredModule("sales").ModuleKey.Should().Be(ModuleKeys.Sales);
+        ModuleGuard.IsExplicitlySelected(["Sales"], ModuleKeys.Sales).Should().BeTrue();
+        ModuleGuard.IsExplicitlySelected([ModuleKeys.Inventory, ModuleKeys.POS], ModuleKeys.Sales).Should().BeFalse();
+        ModuleGuard.IsExplicitlySelected([ModuleKeys.Sales], ModuleKeys.Inventory).Should().BeFalse();
+        BaseModelResolver.Resolve([ModuleKeys.Sales]).Should()
+            .BeEquivalentTo(BaseModelResolver.Resolve([ModuleKeys.Inventory]).Append(ModuleKeys.Sales));
+    }
+
+    [Fact]
     public void Resolve_AlwaysIncludesBaseModelKeys()
     {
         var resolved = BaseModelResolver.Resolve([]);
@@ -216,6 +228,14 @@ public class BaseModelResolverTests
     }
 
     [Fact]
+    public void Resolve_Fleet_IsKeptWithoutPullingInventory()
+    {
+        var resolved = BaseModelResolver.Resolve([ModuleKeys.Fleet]);
+
+        resolved.Should().BeEquivalentTo([ModuleKeys.CoreHR, ModuleKeys.Leave, ModuleKeys.Reporting, ModuleKeys.Workflow, ModuleKeys.Fleet]);
+    }
+
+    [Fact]
     public void Resolve_NeverYieldsAModuleKeyOutsideTheAllowList()
     {
         foreach (var definition in ModuleSyncRegistry.GetAllModules())
@@ -251,6 +271,8 @@ public class BaseModelResolverTests
         ModuleKeys.Inventory,
         ModuleKeys.Project,
         ModuleKeys.Procurement,
+        ModuleKeys.Fleet,
+        ModuleKeys.Sales,
         ModuleKeys.Attendance,
         ModuleKeys.POS,
         ModuleKeys.Reporting,

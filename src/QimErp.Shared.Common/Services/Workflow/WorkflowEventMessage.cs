@@ -11,6 +11,8 @@ public class WorkflowEventMessage
     public string? InitiatedBy { get; set; }
     public string Module { get; set; } = string.Empty;
     public Dictionary<string, object> EntityData { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompanyId { get; set; }
     public string TenantId { get; set; } = string.Empty;
     public string? TriggeredBy { get; set; }
     public string? UserName { get; set; }
